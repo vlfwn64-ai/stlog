@@ -26,6 +26,18 @@ jobs:
       - run: npm ci
       - run: npx vitest run
       - run: npm run build
+      # 미리보기: 다음 버전 브랜치를 /stlog/preview/ 로 같이 올린다 (실패해도 본 앱 배포는 그대로)
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: v0.6-programs
+          path: preview-src
+      - name: Build preview
+        continue-on-error: true
+        working-directory: preview-src
+        run: |
+          npm ci
+          VITE_BASE=/stlog/preview/ VITE_PREVIEW=1 npm run build -- --outDir ../dist/preview --emptyOutDir
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
