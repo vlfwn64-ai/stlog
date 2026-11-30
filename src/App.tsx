@@ -3,11 +3,12 @@ import { cloudReady, startCloud, useCloud } from './cloud'
 import { deviceLang, setLang } from './i18n'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { Big3, LiftKey } from './logic/program'
-import { useApp } from './store'
+import { hasOhp, useApp } from './store'
 import { TH, setDark } from './theme'
 import Home from './screens/Home'
 import { TierUp, TierView, liftTier, overallTier } from './screens/Tier'
 import Lift from './screens/Lift'
+import { OhpFree } from './screens/Ohp'
 import Menu from './screens/Menu'
 import Onboarding from './screens/Onboarding'
 import Result from './screens/Result'
@@ -120,6 +121,8 @@ export default function App() {
   else if (route.name === 'menu') view = <Menu go={go} />
   else if (route.name === 'admin') view = <Admin go={go} />
   else if (route.name === 'tutorial') view = <Tutorial onDone={() => go({ name: route.back ?? 'home' })} />
+  // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면
+  else if (route.name === 'lift' && route.lift === 'O' && !hasOhp(s)) view = <OhpFree go={go} />
   else if (route.name === 'lift') view = <Lift key={route.lift} lift={route.lift} go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
   else if (route.name === 'workout') view = <Workout go={go} />
   else if (route.name === 'edit') view = <Workout key={route.id} go={go} editId={route.id} back={route.back} />

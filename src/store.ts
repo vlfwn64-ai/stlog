@@ -30,6 +30,8 @@ export interface Settings {
   program?: ProgramId
   /** 성별·키(cm)·몸무게(설정 단위) */
   body?: Body
+  /** OHP 1RM을 직접 정했는지 (안 정했으면 OHP 화면에 처음 들어갈 때 묻는다) */
+  ohpRmSet?: boolean
 }
 
 export interface Body {
@@ -59,6 +61,8 @@ export interface SetRow {
 export interface ActiveWorkout {
   /** 훈련 시작 시각 (ms). 오른쪽 위 운동 시간 */
   start?: number
+  /** 프로그램 밖 자유 기록 (OHP가 없는 프로그램의 OHP). 다음 처방을 바꾸지 않는다 */
+  free?: boolean
   lift: LiftKey
   program?: ProgramId
   date: string
@@ -204,8 +208,11 @@ export function prepare(s: AppState): AppState {
   return { ...o, sessions: o.sessions.map(recalcE1rm) }
 }
 
-/** 지금 프로그램에 OHP 칸이 있는지 */
+/** 지금 프로그램이 OHP를 처방하는지 (아니면 OHP는 자유 기록 + 1RM 추이만) */
 export const hasOhp = (s: AppState) => programOf(s.settings.program).ohp
+
+/** 종목 화면 위쪽 탭 순서: OHP를 처방하는 프로그램이면 Squat 다음에 OHP */
+export const tabLifts = (s: AppState): LiftKey[] => (hasOhp(s) ? ['B', 'D', 'S', 'O'] : ['B', 'D', 'S'])
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)

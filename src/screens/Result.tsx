@@ -109,6 +109,8 @@ export default function Result({ id, go }: { id: string; go: Go }) {
           )}
         </section>
 
+        {/* 자유 기록(처방 없는 OHP)은 다음 훈련이 없다 */}
+        {!log.free && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700 }}>{L('다음 훈련', 'Next workout')}</h2>
           <div style={{ borderRadius: 16, background: th.tint, border: `2px solid ${th.line}`, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -127,6 +129,7 @@ export default function Result({ id, go }: { id: string; go: Go }) {
             ))}
           </div>
         </section>
+        )}
       </main>
       <div style={{ padding: '12px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <button

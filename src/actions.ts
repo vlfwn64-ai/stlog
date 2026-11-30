@@ -42,6 +42,21 @@ export function startWorkout(lift: LiftKey, deload = false) {
   setState((x) => ({ ...x, active: { start: Date.now(), lift, program: prog.id, date: today(), stage: p.stage, deload, sets } }))
 }
 
+/** 프로그램 밖 자유 기록 시작 (OHP가 없는 프로그램의 OHP): 지난번 세트를 그대로, 없으면 1RM 70%로 3×5 */
+export function startFreeWorkout(lift: LiftKey) {
+  const s = getState()
+  const p = s.lifts[lift]
+  const st = step(s)
+  const { bar, unit } = s.settings
+  const last = [...s.sessions].reverse().find((x) => x.lift === lift && !x.deload && x.sets.some((r) => r.type !== 'W' && r.done))
+  const work = last
+    ? last.sets.filter((r) => r.type !== 'W' && r.done).map((r) => row(r.type, r.weight, r.reps))
+    : [0, 1, 2].map(() => row('N', Math.max(st, roundDown(p.oneRM * 0.7, st)), 5))
+  const top = Math.max(...work.map((w) => w.weight))
+  const sets = [...warmups(top, { lift, step: st, bar, unit, heavy: false }).map((w) => row('W', w.weight, w.reps)), ...work]
+  setState((x) => ({ ...x, active: { start: Date.now(), lift, date: today(), stage: p.stage, deload: false, free: true, sets } }))
+}
+
 export function updateSets(fn: (sets: SetRow[]) => SetRow[]) {
   setState((x) => (x.active ? { ...x, active: { ...x.active, sets: fn(x.active.sets) } } : x))
 }
@@ -79,9 +94,10 @@ export function finishWorkout(): string | null {
   const p = s.lifts[a.lift]
   const prog = programOf(a.program)
   const est = sessionE1rm(a.sets)
-  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: est, cycle: p.cycle ?? 1, program: prog.id, ...(a.start ? { start: a.start, end: Date.now() } : {}) }
+  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: a.free ? (est ?? roughE1rm(a.sets)) : est, cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
   let lifts = s.lifts
-  if (!a.deload) {
+  // 자유 기록은 처방을 안 바꾼다
+  if (!a.deload && !a.free) {
     const r = prog.after(a.lift, p, a.sets, st)
     const np = applyResult(prog, a.lift, p, r, st)
     if (r !== null && (r.advanced || r.change !== 0 || r.next !== p)) {
@@ -122,6 +138,8 @@ export function finishTest(lift: LiftKey, attempts: { weight: number; ok: boolea
     mode === 'new' ? { ...initLift(s.settings.program, lift, newRM, step(s)), cycleStart: today(), cycle: (p.cycle ?? 1) + 1 } : { ...p, oneRM: newRM }
   setState((x) => ({
     ...x,
+    // OHP 테스트를 했으면 OHP 1RM은 정한 것
+    settings: lift === 'O' ? { ...x.settings, ohpRmSet: true } : x.settings,
     lifts: { ...x.lifts, [lift]: lp },
     tests: [
       ...x.tests,
@@ -140,6 +158,17 @@ export function finishTest(lift: LiftKey, attempts: { weight: number; ok: boolea
     rmHistory: [...x.rmHistory, { date: today(), lift, rm: newRM }],
   }))
   return id
+}
+
+/** OHP 1RM 정하기 (처음 OHP 화면·설정의 다이얼) */
+export function setOhpRM(rm: number) {
+  if (rm !== getState().lifts.O.oneRM) setOneRM('O', rm)
+  setState((x) => ({ ...x, settings: { ...x.settings, ohpRmSet: true } }))
+}
+
+/** OHP 1RM 묻기를 건너뜀 (처음 값 그대로, 설정에서 바꿀 수 있다) */
+export function skipOhpRM() {
+  setState((x) => ({ ...x, settings: { ...x.settings, ohpRmSet: true } }))
 }
 
 /** 설정에서 1RM을 직접 바꾸면 지금 줄 처방도 다시 계산 */

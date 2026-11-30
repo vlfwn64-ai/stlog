@@ -66,7 +66,9 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const best = testResult(p.oneRM, attempts)
   const others = CARD_ORDER.filter((k) => k !== lift).reduce((a, k) => a + s.lifts[k].oneRM, 0)
   const prog = progOf(s)
-  const midCycle = !atTest(prog, p)
+  // OHP를 처방하지 않는 프로그램이면 OHP 테스트는 1RM만 바꾼다 (사이클 없음)
+  const freeOhp = lift === 'O' && !prog.ohp
+  const midCycle = !freeOhp && !atTest(prog, p)
 
   const commit = (mode: 'new' | 'keep') => {
     const prevRM = s.lifts[lift].oneRM
@@ -212,8 +214,8 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                 {L('어떻게 이어갈까요?', 'How do you want to continue?')}
               </p>
             )}
-            <button onClick={() => commit('new')} style={{ height: 56, borderRadius: 14, background: fg, color: th.testBg, fontSize: 17, fontWeight: 700 }}>
-              {midCycle ? L('새 사이클 시작 (처음부터)', 'New cycle (from the start)') : L('새 사이클 시작', 'Start new cycle')}
+            <button onClick={() => commit(freeOhp ? 'keep' : 'new')} style={{ height: 56, borderRadius: 14, background: fg, color: th.testBg, fontSize: 17, fontWeight: 700 }}>
+              {freeOhp ? L('1RM 저장', 'Save 1RM') : midCycle ? L('새 사이클 시작 (처음부터)', 'New cycle (from the start)') : L('새 사이클 시작', 'Start new cycle')}
             </button>
             {midCycle && (
               <button onClick={() => commit('keep')} style={{ height: 56, borderRadius: 14, background: ghost, color: fg, fontSize: 17, fontWeight: 700 }}>

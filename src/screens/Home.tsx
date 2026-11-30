@@ -208,6 +208,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   const cards = useRef<(HTMLButtonElement | null)[]>([])
   const u = s.settings.unit
   const lastEtc = (s.etcLogs ?? [])[(s.etcLogs ?? []).length - 1]
+  const ohp = ohpCard(s)
   const toggle = () => setMode(mode === 'est' ? 'act' : 'est')
   const series = (['S', 'B', 'D'] as LiftKey[]).map((k) => ({ lift: k, pts: liftPoints(s, k, mode).map((p) => ({ t: p.x, y: p.y })) }))
   const val = (k: LiftKey) => (mode === 'est' ? (latestEst(s, k) ?? s.lifts[k].oneRM) : s.lifts[k].oneRM)
@@ -343,45 +344,30 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
               </button>
             ))}
           </div>
-          {hasOhp(s) ? (
-            // OHP가 있는 프로그램: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄)
-            <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, visibility: anim ? 'hidden' : undefined }}>
-              <HalfCard
-                bg={TH.O.acc}
-                fg={TH.O.on}
-                name="OHP"
-                small={s.active?.lift === 'O' ? L('기록 중', 'In progress') : L('이번 훈련', 'Next')}
-                big={mainText(s, 'O') ?? L('1RM 테스트', '1RM test')}
-                height={fit >= 2 ? 56 : 64}
-                label={L('OHP 훈련', 'OHP workout')}
-                onClick={() => go({ name: 'lift', lift: 'O', from: 'home' })}
-              />
-              <HalfCard
-                bg={ETC_TH.acc}
-                fg={ETC_TH.on}
-                name="ETC"
-                small={s.etcActive ? L('진행 중', 'Live') : lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Free training')}
-                big={s.etcActive ? <Elapsed start={s.etcActive.start} size={15} /> : lastEtc ? L(`${lastEtc.items.length}종목`, `${lastEtc.items.length} exercises`) : L('시작하기', 'Start')}
-                height={fit >= 2 ? 56 : 64}
-                label={L('자유 훈련', 'Free training')}
-                arrow
-                onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
-              />
-            </div>
-          ) : (
-          <button
+          {/* OHP는 늘 있다: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄) */}
+          <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, visibility: anim ? 'hidden' : undefined }}>
+            <HalfCard
+              bg={TH.O.acc}
+              fg={TH.O.on}
+              name="OHP"
+              small={s.active?.lift === 'O' ? L('기록 중', 'In progress') : ohp.small}
+              big={ohp.big}
+              height={fit >= 2 ? 56 : 64}
+              label={L('OHP 훈련', 'OHP workout')}
+              onClick={() => go({ name: 'lift', lift: 'O', from: 'home' })}
+            />
+            <HalfCard
+              bg={ETC_TH.acc}
+              fg={ETC_TH.on}
+              name="ETC"
+              small={s.etcActive ? L('진행 중', 'Live') : lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Free training')}
+              big={s.etcActive ? <Elapsed start={s.etcActive.start} size={15} /> : lastEtc ? L(`${lastEtc.items.length}종목`, `${lastEtc.items.length} exercises`) : L('시작하기', 'Start')}
+              height={fit >= 2 ? 56 : 64}
+              label={L('자유 훈련', 'Free training')}
+              arrow
               onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
-              style={{ marginTop: 8, width: '100%', height: fit >= 2 ? 56 : 64, borderRadius: 16, background: ETC_TH.acc, color: ETC_TH.on, display: 'flex', alignItems: 'center', gap: 14, padding: '0 18px 0 20px', visibility: anim ? 'hidden' : undefined }}
-            >
-              <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: -0.5 }}>ETC</span>
-              <span aria-hidden="true" style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.35)' }} />
-              <span style={{ flex: 1, textAlign: 'left', fontSize: 17, fontWeight: 700 }}>{s.etcActive ? L('자유 훈련 · 진행 중', 'Free training · live') : L('자유 훈련', 'Free training')}</span>
-              {s.etcActive && <span style={{ color: '#fff' }}><Elapsed start={s.etcActive.start} size={15} /></span>}
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </button>
-          )}
+            />
+          </div>
         </section>
           </>
         )}
@@ -484,6 +470,15 @@ export function mainText(s: AppState, k: LiftKey): string | null {
 export const cardEst = (s: AppState, k: LiftKey) => {
   const e = latestEst(s, k)
   return e === null ? s.lifts[k].oneRM : Math.round(e * 10) / 10
+}
+
+/** 홈 OHP 칸 글자: 처방하는 프로그램이면 이번 훈련, 아니면 자유 기록의 지난번 */
+function ohpCard(s: AppState): { small: string; big: string } {
+  if (hasOhp(s)) return { small: L('이번 훈련', 'Next'), big: mainText(s, 'O') ?? L('1RM 테스트', '1RM test') }
+  const last = [...s.sessions].reverse().find((x) => x.lift === 'O' && x.sets.some((r) => r.type !== 'W' && r.done))
+  if (!last) return { small: L('자유 기록', 'Free log'), big: L('시작하기', 'Start') }
+  const b = last.sets.filter((r) => r.type !== 'W' && r.done).reduce((m, r) => (r.weight > m.weight ? r : m))
+  return { small: L(`지난번 ${md(last.date)}`, `Last ${md(last.date)}`), big: `${fmt(b.weight)} × ${b.reps}` }
 }
 
 /** 홈 반쪽 칸 (OHP · ETC): 이름 | 작은 글씨 / 큰 글씨 */

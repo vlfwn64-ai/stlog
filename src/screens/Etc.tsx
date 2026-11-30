@@ -19,9 +19,9 @@ import {
   startEtc,
 } from "../actions";
 import type { AppState, EtcItem, SetRow } from "../store";
-import { hasOhp, progOf, step as stepOf, uid, useApp } from "../store";
-import { atTest, mainSet, repsText } from "../logic/programs";
-import { CARD_ORDER, ETC_TH, TH, fmt, md } from "../theme";
+import { hasOhp, tabLifts, uid, useApp } from "../store";
+import type { LiftKey } from "../logic/program";
+import { ETC_TH, TH, fmt, md } from "../theme";
 import { L, dayTitle } from "../i18n";
 import { Confirm, Sheet } from "../ui";
 import type { Go, Route } from "../App";
@@ -166,7 +166,7 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
         if (dx > 60 && Math.abs(dx) > Math.abs(dy) * 1.5)
           go({
             name: "lift",
-            lift: CARD_ORDER[CARD_ORDER.length - 1],
+            lift: tabLifts(s)[tabLifts(s).length - 1],
             from: "left",
           });
       }}
@@ -187,7 +187,8 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
         <h1 style={{ fontSize: 21, fontWeight: 800 }}>
           {L("자유 훈련", "Free training")}
         </h1>
-        {hasOhp(s) && <OhpPin s={s} go={go} />}
+        {/* OHP를 처방하지 않는 프로그램이면 OHP는 탭 대신 여기 맨 위 */}
+        {!hasOhp(s) && <OhpPin s={s} go={go} />}
         <h2 style={{ fontSize: 16, fontWeight: 700, marginTop: 6 }}>
           {L("종목별 최근 기록", "Latest by exercise")}
         </h2>
@@ -254,10 +255,10 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
 }
 /** 프로그램에 OHP가 있으면 자유 훈련 맨 위에 고정: 누르면 OHP 화면 */
 function OhpPin({ s, go }: { s: AppState; go: Go }) {
-  const prog = progOf(s);
-  const p = s.lifts.O;
-  const m = atTest(prog, p) ? null : mainSet(prog, "O", p, stepOf(s));
   const th = TH.O;
+  // 자유 기록: 지난번 가장 무거운 세트
+  const last = [...s.sessions].reverse().find((x) => x.lift === "O" && x.sets.some((r) => r.type !== "W" && r.done));
+  const best = last?.sets.filter((r) => r.type !== "W" && r.done).reduce((m, r) => (r.weight > m.weight ? r : m));
   return (
     <button
       onClick={() => go({ name: "lift", lift: "O", from: "right" })}
@@ -273,10 +274,12 @@ function OhpPin({ s, go }: { s: AppState; go: Go }) {
         <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.85 }}>
           {s.active?.lift === "O"
             ? L("기록 중", "In progress")
-            : L("프로그램 종목 · 이번 훈련", "Program lift · Next")}
+            : last
+              ? L(`자유 기록 · 지난번 ${md(last.date)}`, `Free log · Last ${md(last.date)}`)
+              : L("자유 기록 · 1RM 추이", "Free log · 1RM trend")}
         </span>
         <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>
-          {m ? `${fmt(m.weight)} × ${repsText(m)}` : L("1RM 테스트", "1RM test")}
+          {best ? `${fmt(best.weight)} × ${best.reps}` : L("기록 시작하기", "Start logging")}
         </span>
       </span>
       <svg
@@ -299,9 +302,10 @@ function OhpPin({ s, go }: { s: AppState; go: Go }) {
 
 let swipeStart: { x: number; y: number } | null = null;
 
-/** 종목 화면 위쪽 탭: Bench · Deadlift · Squat · ETC */
-export function LiftTabs({ cur, go }: { cur: "B" | "D" | "S" | "E"; go: Go }) {
-  const order = [...CARD_ORDER, "E" as const];
+/** 종목 화면 위쪽 탭: Bench · Deadlift · Squat · (OHP) · ETC */
+export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
+  const s = useApp();
+  const order = [...tabLifts(s), "E" as const];
   return (
     <header
       style={{
@@ -368,7 +372,7 @@ export function LiftTabs({ cur, go }: { cur: "B" | "D" | "S" | "E"; go: Go }) {
             >
               <span
                 style={{
-                  fontSize: 16,
+                  fontSize: order.length > 4 ? 15 : 16,
                   fontWeight: on ? 700 : 500,
                   color: on ? th.text : "var(--sub)",
                 }}

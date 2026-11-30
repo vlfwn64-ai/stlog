@@ -1,13 +1,14 @@
 import { L, attemptLabel, setsLabel } from '../i18n'
 import { useRef, useState } from 'react'
-import type { Big3, LiftKey } from '../logic/program'
+import type { LiftKey } from '../logic/program'
 import { deloadSets, firstAttempt, warmups } from '../logic/program'
 import type { Program } from '../logic/programs'
 import { atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle } from '../logic/programs'
 import { cancelWorkout, goNextStage, previewNextStage, startWorkout } from '../actions'
 import type { AppState, SessionLog } from '../store'
-import { progOf, step as stepOf, useApp } from '../store'
-import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
+import { progOf, step as stepOf, tabLifts, useApp } from '../store'
+import { OhpRmSheet } from './Ohp'
+import { ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Confirm, LiftChart, PillToggle, RangeTabs, Sheet, SummaryRows, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
@@ -100,6 +101,10 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const live = s.active?.lift === lift
   const otherLive = !!s.active && !live
   const prog = progOf(s)
+  /** 위쪽 탭: OHP를 처방하는 프로그램이면 B · D · S · OHP */
+  const tabs = tabLifts(s)
+  // OHP 1RM을 아직 안 정했으면 처음 들어올 때 다이얼로 묻는다
+  const [askRm, setAskRm] = useState(lift === 'O' && !s.settings.ohpRmSet)
   const test = atTest(prog, p)
   const main = mainSet(prog, lift, p, st)
   const work = test ? [] : groupSets(prog.sets(lift, p, st))
@@ -158,13 +163,11 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         const dy = t.clientY - st0.y
         // 옆으로 확실히 민 경우만 (세로 스크롤과 구분)
         if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-        // OHP 화면은 종목 탭 밖이라 옆으로 밀어도 안 넘어간다
-        if (lift === 'O') return
-        const i = CARD_ORDER.indexOf(lift)
+        const i = tabs.indexOf(lift)
         const j = i + (dx < 0 ? 1 : -1)
-        if (j === CARD_ORDER.length) return go({ name: 'etc', from: 'right' })
-        if (j < 0 || j > CARD_ORDER.length) return
-        go({ name: 'lift', lift: CARD_ORDER[j], from: dx < 0 ? 'right' : 'left' })
+        if (j === tabs.length) return go({ name: 'etc', from: 'right' })
+        if (j < 0 || j > tabs.length) return
+        go({ name: 'lift', lift: tabs[j], from: dx < 0 ? 'right' : 'left' })
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 0 8px', borderBottom: '1px solid var(--fill)' }}>
@@ -173,26 +176,21 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        {lift === 'O' ? (
-          // OHP: 종목 탭 없이 제목만 (3대 탭 밖)
-          <h1 style={{ flex: 1, fontSize: 18, fontWeight: 800, color: th.text, padding: '10px 0 12px' }}>{L('OHP · 오버헤드프레스', 'OHP · Overhead Press')}</h1>
-        ) : (
-          <nav aria-label={L('종목', 'Lifts')} style={{ display: 'flex', gap: 4, flex: 1 }}>
-            {CARD_ORDER.map((k) => {
-              const on = k === lift
-              return (
-                <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: CARD_ORDER.indexOf(k) > CARD_ORDER.indexOf(lift as Big3) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-                  <span style={{ fontSize: 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
-                  <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
-                </button>
-              )
-            })}
-            <button onClick={() => go({ name: 'etc', from: 'right' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-              <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
-              <span style={{ width: '60%', height: 3, borderRadius: 2, background: ETC_TH.acc }} />
-            </button>
-          </nav>
-        )}
+        <nav aria-label={L('종목', 'Lifts')} style={{ display: 'flex', gap: 4, flex: 1 }}>
+          {tabs.map((k) => {
+            const on = k === lift
+            return (
+              <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: tabs.indexOf(k) > tabs.indexOf(lift) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
+                <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
+                <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
+              </button>
+            )
+          })}
+          <button onClick={() => go({ name: 'etc', from: 'right' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
+            <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
+            <span style={{ width: '60%', height: 3, borderRadius: 2, background: ETC_TH.acc }} />
+          </button>
+        </nav>
       </header>
 
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) both' : slide ? `${slide === 'right' ? 'fromRight' : 'fromLeft'} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}>
@@ -233,7 +231,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             [
               [L('추정 1RM', 'Est. 1RM'), est],
               ['1RM', p.oneRM],
-              [L('목표', 'Goal'), goal],
+              ...(goal === null ? [] : [[L('목표', 'Goal'), goal]]),
             ] as [string, number | null][]
           ).map(([k, v]) => (
             <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -244,6 +242,13 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               </span>
             </div>
           ))}
+          {/* OHP는 목표 대신 1RM 바꾸기 (다이얼) */}
+          {goal === null && (
+            <button type="button" onClick={() => setAskRm(true)} style={{ display: 'flex', flexDirection: 'column', gap: 0, textAlign: 'left' }}>
+              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('1RM', '1RM')}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: th.text, lineHeight: '25px' }}>{L('바꾸기 ›', 'Change ›')}</span>
+            </button>
+          )}
         </div>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -357,6 +362,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         </button>
       </div>
 
+      {askRm && <OhpRmSheet first={!s.settings.ohpRmSet} onClose={() => setAskRm(false)} />}
       {openId && <DaySheet sessionId={openId} go={go} back={{ name: 'lift', lift }} onClose={() => setOpenId(null)} />}
       {pop === 'start' && (
         <Sheet onClose={() => setPop(null)} gap={18}>
