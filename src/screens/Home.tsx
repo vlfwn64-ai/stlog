@@ -1,10 +1,10 @@
-import { L, monthTitle, setsLabel, weekHead } from '../i18n'
+import { L, dayTitle, monthTitle, setsLabel, weekHead } from '../i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Big3, LiftKey } from '../logic/program'
 import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState } from '../store'
-import { hasOhp, progOf, step as stepOf, useApp } from '../store'
+import { hasOhp, progOf, step as stepOf, today, useApp } from '../store'
 import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Elapsed } from './Etc'
 import { HomeChart, PillToggle, RangeTabs, ts } from '../ui'
@@ -177,7 +177,7 @@ const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
 
 /** 미리보기 빌드 표시 */
 export function PreviewTag() {
-  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 800, lineHeight: '20px' }}>{L('미리보기', 'Preview')}</span>
+  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 800, lineHeight: '20px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>
 }
 
 /** 시트·팝업 안에서 민 건 탭 넘기기로 안 본다 */
@@ -372,8 +372,9 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
               <HomeTierBig s={s} go={go} fit={fit} grow />
             </div>
         <section style={fade}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12, display: 'flex', alignItems: 'baseline', gap: 8 }}>
             {L('훈련 기록하기', 'Log a workout')}
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
             {PREVIEW && <PreviewTag />}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
