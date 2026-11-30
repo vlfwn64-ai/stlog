@@ -8,9 +8,10 @@ import type { LiftKey } from '../logic/program'
 import { firstAttempt, testResult, warmups } from '../logic/program'
 import { atTest, phaseTitle } from '../logic/programs'
 import { liftTier, overallTier, tierWith } from './Tier'
-import { finishTest } from '../actions'
+import { finishTest, startEtc } from '../actions'
+import { Sheet } from '../ui'
 import { progOf, step as stepOf, useApp } from '../store'
-import { CARD_ORDER, TH, fmt } from '../theme'
+import { CARD_ORDER, ETC_TH, TH, fmt } from '../theme'
 import type { Go } from '../App'
 
 export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
@@ -24,6 +25,10 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const [i, setI] = useState(0)
   const [attempts, setAttempts] = useState<{ weight: number; ok: boolean }[]>([])
   const [done, setDone] = useState(false)
+  // 테스트 시작 시각: 이어서 자유 훈련하면 운동 시간을 여기서부터 잇는다
+  const [start] = useState(() => Date.now())
+  // 사이클 버튼을 누르면 바로 저장하지 않고 '자유 훈련 이어서?' 팝업을 먼저 띄운다 (닫으면 아무것도 저장 안 됨)
+  const [ask, setAsk] = useState<null | 'new' | 'keep'>(null)
 
   const fg = th.testFg
   const ghost = fg === '#ffffff' ? 'rgba(255,255,255,0.18)' : 'rgba(25,31,40,0.1)'
@@ -68,7 +73,7 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const prog = progOf(s)
   const midCycle = !atTest(prog, p)
 
-  const commit = (mode: 'new' | 'keep') => {
+  const commit = (mode: 'new' | 'keep', etc: boolean) => {
     const prevRM = s.lifts[lift].oneRM
     const newRM = testResult(prevRM, attempts)
     const allBefore = overallTier(s)
@@ -76,10 +81,13 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
     const liftBefore = liftTier(s, lift)
     const liftAfter = liftTier(s, lift, newRM)
     finishTest(lift, attempts, mode)
+    if (etc) startEtc(start)
     // 종목 티어·3대 티어가 오르면 승급 화면 (종목 먼저, 3대 이어서)
     const upLift = liftBefore && liftAfter && liftAfter.tier.i > liftBefore.tier.i ? liftBefore.tier.i : undefined
     const upAll = allBefore && allAfter && allAfter.tier.i > allBefore.tier.i ? allBefore.tier.i : undefined
-    if (upLift !== undefined || upAll !== undefined) go({ name: 'tierup', lift, prevRM, newRM, fromLift: upLift, fromAll: upAll })
+    // 승급 화면은 그대로 보여 주고, 확인을 누르면 자유 훈련으로
+    if (upLift !== undefined || upAll !== undefined) go({ name: 'tierup', lift, prevRM, newRM, fromLift: upLift, fromAll: upAll, then: etc ? 'etc' : undefined })
+    else if (etc) go({ name: 'etcLobby' })
     else go({ name: 'lift', lift })
   }
 
@@ -208,16 +216,31 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                 {L('어떻게 이어갈까요?', 'How do you want to continue?')}
               </p>
             )}
-            <button onClick={() => commit('new')} style={{ height: 56, borderRadius: 14, background: fg, color: th.testBg, fontSize: 17, fontWeight: 700 }}>
+            <button onClick={() => setAsk('new')} style={{ height: 56, borderRadius: 14, background: fg, color: th.testBg, fontSize: 17, fontWeight: 700 }}>
               {midCycle ? L('새 사이클 시작 (처음부터)', 'New cycle (from the start)') : L('새 사이클 시작', 'Start new cycle')}
             </button>
             {midCycle && (
-              <button onClick={() => commit('keep')} style={{ height: 56, borderRadius: 14, background: ghost, color: fg, fontSize: 17, fontWeight: 700 }}>
+              <button onClick={() => setAsk('keep')} style={{ height: 56, borderRadius: 14, background: ghost, color: fg, fontSize: 17, fontWeight: 700 }}>
                 {L('지금 사이클 이어가기', 'Keep this cycle')}
               </button>
             )}
           </div>
         </>
+      )}
+      {ask && (
+        <Sheet onClose={() => setAsk(null)} eyebrow={`${th.name} · ${L('1RM 테스트 완료', '1RM test done')}`} eyebrowColor={th.text} title={L('자유 훈련을 이어서 할까요?', 'Keep going with free training?')}>
+          <p style={{ marginTop: -8, padding: '0 4px', fontSize: 15, lineHeight: 1.6, color: 'var(--sub)' }}>
+            {L('보조 운동을 이어서 기록할 수 있어요. 운동 시간은 테스트 시작부터 이어져요.', 'Log accessory work next. Workout time carries on from the start of the test.')}
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button onClick={() => commit(ask, true)} style={{ width: '100%', height: 56, borderRadius: 14, background: ETC_TH.acc, color: ETC_TH.on, fontSize: 17, fontWeight: 700 }}>
+              {L('이어서 자유 훈련하기', 'Continue with free training')}
+            </button>
+            <button onClick={() => commit(ask, false)} style={{ width: '100%', height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
+              {L('훈련 종료하기', 'Finish')}
+            </button>
+          </div>
+        </Sheet>
       )}
     </div>
   )
