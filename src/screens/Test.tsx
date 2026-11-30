@@ -25,6 +25,8 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const [i, setI] = useState(0)
   const [attempts, setAttempts] = useState<{ weight: number; ok: boolean }[]>([])
   const [done, setDone] = useState(false)
+  /** 이 무게 패스: 시도 없이 다음 무게(+최소 증량)로 넘긴 횟수 (시도하면 0으로) */
+  const [skip, setSkip] = useState(0)
   // 테스트 시작 시각: 이어서 자유 훈련하면 운동 시간을 여기서부터 잇는다
   const [start] = useState(() => Date.now())
   // 사이클 버튼을 누르면 바로 저장하지 않고 '자유 훈련 이어서?' 팝업을 먼저 띄운다 (닫으면 아무것도 저장 안 됨)
@@ -38,7 +40,7 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const n = attempts.length
   const okList = attempts.filter((a) => a.ok)
   const lastOk = okList.length ? okList[okList.length - 1].weight : null
-  const cur = lastOk === null ? first : +(lastOk + S).toFixed(2)
+  const cur = +((lastOk === null ? first : lastOk + S) + skip * S).toFixed(2)
   const w = warm[Math.min(i, warm.length - 1)]
   const nextW = warm[i + 1]
 
@@ -59,6 +61,7 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
     if (inWarm) return setI(i + 1)
     const next = [...attempts, { weight: cur, ok }]
     setAttempts(next)
+    setSkip(0)
     if (!ok) {
       setResting(false)
       return setDone(true)
@@ -158,14 +161,17 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
             </div>
           </main>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 20px var(--safe-bot)' }}>
-            {/* 자리는 늘 잡아 둬서 위 무게 위치가 안 움직인다 */}
-            <button
-              onClick={() => (setResting(false), setDone(true))}
-              disabled={!showRing}
-              style={{ height: 44, color: fg, fontSize: 14, fontWeight: 600, textDecoration: 'underline', visibility: showRing ? 'visible' : 'hidden' }}
-            >
-              {L('여기서 테스트 끝내기', 'End test here')}
-            </button>
+            {/* 성공·실패 위 작은 밑줄 글씨: 이 무게 패스 (+ 쉬는 중이면 테스트 끝내기). 자리는 늘 잡아 둬서 무게 위치가 안 움직인다 */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 20 }}>
+              <button onClick={() => (inWarm ? setI(i + 1) : setSkip(skip + 1))} style={{ height: 44, color: fg, fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>
+                {L('이 무게는 패스하기', 'Pass this weight')}
+              </button>
+              {showRing && (
+                <button onClick={() => (setResting(false), setDone(true))} style={{ height: 44, color: fg, fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>
+                  {L('여기서 테스트 끝내기', 'End test here')}
+                </button>
+              )}
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
               <button onClick={() => step(false)} style={{ height: 64, borderRadius: 16, border: `2px solid ${fg}`, background: 'transparent', color: fg, fontSize: 18, fontWeight: 800 }}>
                 {L('실패', 'Fail')}
