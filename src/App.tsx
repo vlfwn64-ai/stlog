@@ -22,7 +22,7 @@ export type Tab = 'grow' | 'home' | 'rec'
 
 export type Route =
   | { name: 'home'; tab?: Tab }
-  | { name: 'tierup'; lift: LiftKey; prevRM: number; newRM: number; fromLift?: number; fromAll?: number }
+  | { name: 'tierup'; lift: LiftKey; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; then?: 'etc' }
   | { name: 'tierview'; lift?: LiftKey }
   | { name: 'add'; date: string; lift: LiftKey; back: Route }
   | { name: 'menu' }
@@ -132,7 +132,7 @@ export default function App() {
   else if (route.name === 'result') view = <Result id={route.id} go={go} />
   else if (route.name === 'test') view = <Test lift={route.lift} go={go} />
   else if (route.name === 'tierview') view = <TierView key={route.lift ?? 'all'} lift={route.lift} go={go} />
-  else if (route.name === 'tierup') view = <TierUp lift={route.lift} prevRM={route.prevRM} newRM={route.newRM} fromLift={route.fromLift} fromAll={route.fromAll} go={go} />
+  else if (route.name === 'tierup') view = <TierUp lift={route.lift} prevRM={route.prevRM} newRM={route.newRM} fromLift={route.fromLift} fromAll={route.fromAll} then={route.then} go={go} />
   else view = <Home go={go} tab={route.name === 'home' ? route.tab : undefined} />
 
   return (
