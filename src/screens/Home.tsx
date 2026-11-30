@@ -180,8 +180,8 @@ export function PreviewTag() {
   return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 800, lineHeight: '20px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>
 }
 
-/** 시트·팝업 안에서 민 건 탭 넘기기로 안 본다 */
-const inSheet = (e: { target: EventTarget }) => e.target instanceof Element && !!e.target.closest('.sheet-wrap')
+/** 시트·팝업·새 페이지(프로그램 자세히 등) 안에서 민 건 탭 넘기기로 안 본다 */
+const inSheet = (e: { target: EventTarget }) => e.target instanceof Element && !!e.target.closest('.sheet-wrap, [role="dialog"]')
 
 /** 기록 탭 목록 한 줄: 세션 대표 세트 */
 function sessionLine(x: AppState['sessions'][number], u: string): string {

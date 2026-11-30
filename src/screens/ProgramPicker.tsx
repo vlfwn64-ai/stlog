@@ -226,7 +226,7 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
         {arrow(1)}
       </header>
 
-      <div ref={pager} onScroll={onScroll} style={{ flex: 1, minHeight: 0, display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none' }}>
+      <div ref={pager} onScroll={onScroll} style={{ flex: 1, minHeight: 0, display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', overscrollBehaviorX: 'contain', touchAction: 'pan-x pan-y' }}>
         {ALL.map((x) => {
           const info = PROGRAM_INFO[x.id]
           return (
