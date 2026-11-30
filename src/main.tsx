@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { watchForUpdates } from './update'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -39,6 +40,9 @@ document.addEventListener('touchend', (e) => {
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
+
+// 앱으로 돌아올 때 새 버전이 있으면 바로 새로고침
+watchForUpdates()
 
 // 오프라인 캐시 (배포 환경에서만)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
