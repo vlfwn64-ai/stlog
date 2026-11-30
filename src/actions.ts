@@ -374,6 +374,11 @@ export function finishEtcItem() {
   })
 }
 
+/** 자유 훈련 통째로 취소 (기록 안 남김) */
+export function cancelEtc() {
+  setState((x) => ({ ...x, etcActive: undefined }))
+}
+
 /** 기록 중인 운동 그만두기 */
 export function dropEtcItem() {
   setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, cur: undefined } } : x))

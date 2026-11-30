@@ -99,6 +99,7 @@ export interface WarmSet {
  * 웜업 계산 (탑세트/1차 시도 무게 기준)
  * 빈 바×10 (데드는 60kg/135lb×5) → 40%×5(데드 제외) → 60%×3 → 75%×2 → 85%×1 → 92%×1(3단계·테스트)
  * S 단위 내림, 중복·이전보다 가볍거나 같은 단계·목표 이상은 생략
+ * 초반(40%·60%)은 원판 끼우기 편하게 한쪽 5kg(lb) 단위로 내림 (예: 65 → 60)
  */
 export function warmups(
   target: number,
@@ -117,7 +118,8 @@ export function warmups(
   if (heavy) steps.push([0.92, 1])
   for (const [pct, reps] of steps) {
     if (lift === 'D' && pct === 0.4) continue
-    const w = roundDown(target * pct, step)
+    // 초반 웜업은 한쪽 원판이 5 단위 (20+2.5 대신 20)
+    const w = pct <= 0.6 ? +(bar + roundDown((target * pct - bar) / 2, 5) * 2).toFixed(2) : roundDown(target * pct, step)
     const last = out.length ? out[out.length - 1].weight : bar
     if (w <= last || w <= bar || w >= target) continue
     out.push({ weight: w, reps })

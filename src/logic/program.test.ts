@@ -68,8 +68,8 @@ describe('웜업', () => {
   it('벤치 115 (2단계)', () => {
     expect(warmups(115, { lift: 'B', step: 5, bar: 20, unit: 'kg', heavy: false })).toEqual([
       { weight: 20, reps: 10 },
-      { weight: 45, reps: 5 },
-      { weight: 65, reps: 3 },
+      { weight: 40, reps: 5 },
+      { weight: 60, reps: 3 },
       { weight: 85, reps: 2 },
       { weight: 95, reps: 1 },
     ])
@@ -77,11 +77,18 @@ describe('웜업', () => {
   it('데드는 60kg×5로 시작, 40% 생략, 3단계면 92% 추가', () => {
     expect(warmups(180, { lift: 'D', step: 5, bar: 20, unit: 'kg', heavy: true })).toEqual([
       { weight: 60, reps: 5 },
-      { weight: 105, reps: 3 },
+      { weight: 100, reps: 3 },
       { weight: 135, reps: 2 },
       { weight: 150, reps: 1 },
       { weight: 165, reps: 1 },
     ])
+  })
+  it('초반 웜업은 원판 끼우기 편한 무게 (한쪽 5 단위)', () => {
+    const w = warmups(110, { lift: 'S', step: 2.5, bar: 20, unit: 'kg', heavy: false })
+    // 40% 44 → 40, 60% 66 → 60 (65·62.5 대신)
+    expect(w.slice(1, 3).map((s) => s.weight)).toEqual([40, 60])
+    // 뒤쪽은 그대로 S 단위
+    expect(w.slice(3).map((s) => s.weight)).toEqual([82.5, 92.5])
   })
   it('가벼운 무게는 겹치는 단계 생략', () => {
     const w = warmups(40, { lift: 'B', step: 5, bar: 20, unit: 'kg', heavy: false })

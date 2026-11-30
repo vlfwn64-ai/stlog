@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 import type { Rpe, SetType } from '../logic/program'
 import { roundDown } from '../logic/program'
 import { phaseTitle, programOf } from '../logic/programs'
-import { addSession, applyTopRpe, finishEtcItem, finishWorkout, lastEtcItem, saveEtcItem, saveSession, setEtcRest, setRest, updateEtcSets, updateSets } from '../actions'
+import { addSession, applyTopRpe, cancelWorkout, dropEtcItem, finishEtcItem, finishWorkout, lastEtcItem, saveEtcItem, saveSession, setEtcRest, setRest, updateEtcSets, updateSets } from '../actions'
 import { Elapsed } from './Etc'
 import { REST_STEP, useRestTimer } from '../rest'
 import { useWakeLock } from '../wakelock'
@@ -12,7 +12,7 @@ import type { EtcItem, SetRow } from '../store'
 import type { LiftKey } from '../logic/program'
 import { allGear, progOf, step as stepOf, uid, useApp } from '../store'
 import { chipText, gearName, setTypes, TH, ETC_TH, chipColors, fmt, isDark, md, typeName } from '../theme'
-import { BeltIcon, Sheet } from '../ui'
+import { BeltIcon, Confirm, Sheet } from '../ui'
 import type { Go, Route } from '../App'
 
 const rpes = (): [Rpe, string, string][] => [
@@ -87,6 +87,8 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   const [countFor, setCountFor] = useState<{ id: string; kind: 'A' | 'S'; buf: string; got?: number } | null>(null)
   const [gearFor, setGearFor] = useState<{ id: string; sel: string[]; rest: boolean } | null>(null)
   const [warmOpen, setWarmOpen] = useState(false)
+  /** 기록 중에 뒤로: '나가면 기록이 취소돼요' 확인 */
+  const [leave, setLeave] = useState(false)
   const timer = useRestTimer((etc ? s.etcActive?.rest : s.active?.rest) ?? DEFAULT_REST, etc ? setEtcRest : setRest, { sound: s.settings.sound !== false })
   // 오늘 운동 기록 중에는 화면이 꺼지지 않게 (지난 기록 수정·추가 때는 제외)
   useWakeLock(!editing && (etc ? !!s.etcActive : !!s.active))
@@ -398,7 +400,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   return (
     <div className="screen">
       <header style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 8px 8px' }}>
-        <button aria-label={editing ? L('수정 취소', 'Cancel edit') : L('종목 화면으로', 'Back')} onClick={() => go(editing ? (back ?? { name: 'home' }) : etc ? { name: 'etcLobby' } : { name: 'lift', lift })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <button aria-label={editing ? L('수정 취소', 'Cancel edit') : L('종목 화면으로', 'Back')} onClick={() => (editing ? go(back ?? { name: 'home' }) : setLeave(true))} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 6l-6 6 6 6" />
           </svg>
@@ -518,6 +520,31 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
         </div>
       )}
 
+      {leave && (
+        <Confirm
+          lift={etc ? undefined : lift}
+          eyebrow={`${exName ? L(exName.ko, exName.en) : th.name} · ${L('기록 중', 'Recording')}`}
+          title={etc ? L('이 운동 기록을 취소할까요?', 'Discard this exercise?') : L('기록을 취소하고 나갈까요?', 'Discard and leave?')}
+          desc={etc ? L('나가면 이 운동에서 한 세트가 모두 취소돼요.', 'Leaving discards every set of this exercise.') : L('나가면 오늘 훈련 기록이 모두 취소돼요.', "Leaving discards today's workout.")}
+          rows={[
+            [L('완료한 세트', 'Sets done'), `${a.sets.filter((r) => r.done).length} / ${a.sets.length}`],
+            ...(startAt !== undefined ? [[L('운동 시간', 'Time'), L(`${Math.max(1, Math.round((Date.now() - startAt) / 60000))}분`, `${Math.max(1, Math.round((Date.now() - startAt) / 60000))} min`)] as [string, string]] : []),
+          ]}
+          cta={L('기록 취소하고 나가기', 'Discard & leave')}
+          cancel={L('계속 기록', 'Keep going')}
+          onCancel={() => setLeave(false)}
+          onOk={() => {
+            // 먼저 화면을 옮기고 지운다 (기록이 사라지면 홈으로 튕기는 걸 막으려고)
+            if (etc) {
+              go({ name: 'etcLobby' })
+              dropEtcItem()
+            } else {
+              go({ name: 'lift', lift })
+              cancelWorkout()
+            }
+          }}
+        />
+      )}
       {typeFor && typeRow && (
         <Sheet onClose={() => setTypeFor(null)} eyebrow={`${L(`${a.sets.indexOf(typeRow) + 1}번째 세트`, `Set ${a.sets.indexOf(typeRow) + 1}`)} · ${fmt(typeRow.weight)}${u} × ${typeRow.reps}`} eyebrowColor={th.text} title={L('어떤 세트인가요?', 'What kind of set?')}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -5,6 +5,7 @@ import {
   ADD_EQUIP,
   ADD_MUS,
   EQUIP,
+  BODY,
   chipsOf,
   loadExercises,
   matches,
@@ -14,6 +15,7 @@ import {
   deleteEtc,
   dropEtcItem,
   finishEtc,
+  cancelEtc,
   pickEtc,
   removeEtcItem,
   startEtc,
@@ -362,7 +364,7 @@ export function EtcLobby({
   const a = s.etcActive;
   const log = logId ? (s.etcLogs ?? []).find((l) => l.id === logId) : undefined;
   const [pick, setPick] = useState(false);
-  const [ask, setAsk] = useState<null | "end" | "delete">(null);
+  const [ask, setAsk] = useState<null | "end" | "delete" | "leave">(null);
   const items = log ? log.items : (a?.items ?? []);
 
   useEffect(() => {
@@ -403,6 +405,30 @@ export function EtcLobby({
       />
     );
   }
+  if (ask === "leave" && a) {
+    const sets = items.reduce((n, it) => n + it.sets.length, 0);
+    return (
+      <Confirm
+        eyebrow={`ETC · ${L("기록 중", "Recording")}`}
+        title={L("자유 훈련을 취소하고 나갈까요?", "Discard free training and leave?")}
+        desc={L(
+          "나가면 오늘 자유 훈련 기록이 모두 취소돼요. 기록을 남기려면 훈련 종료를 눌러 주세요.",
+          "Leaving discards today's free training. To keep it, tap Finish.",
+        )}
+        rows={[
+          [L("운동", "Exercises"), L(`${items.length}종목`, `${items.length}`)],
+          [L("세트", "Sets"), L(`총 ${sets}세트`, `${sets} sets`)],
+        ]}
+        cta={L("기록 취소하고 나가기", "Discard & leave")}
+        cancel={L("계속 기록", "Keep going")}
+        onCancel={() => setAsk(null)}
+        onOk={() => {
+          go({ name: "home" });
+          cancelEtc();
+        }}
+      />
+    );
+  }
   if (ask === "delete" && log) {
     return (
       <Confirm
@@ -438,9 +464,7 @@ export function EtcLobby({
           <button
             aria-label={L("뒤로", "Back")}
             onClick={() =>
-              go(
-                log ? (back ?? { name: "home", tab: "rec" }) : { name: "home" },
-              )
+              log ? go(back ?? { name: "home", tab: "rec" }) : setAsk("leave")
             }
             style={{
               width: 44,
@@ -605,17 +629,18 @@ export function EtcLobby({
           gap: 8,
         }}
       >
-        {(log || items.length > 0) && (
+        {/* 훈련 종료는 시작하자마자 보인다 (아직 운동이 없으면 '기록 없이 끝낼까요?') */}
+        {(log || a) && (
           <button
             onClick={() => setAsk(log ? "delete" : "end")}
             style={{
-              width: 120,
+              width: log ? 120 : 92,
               flexShrink: 0,
               height: 56,
               borderRadius: 14,
               border: "1.5px solid var(--line)",
               background: "var(--surface)",
-              fontSize: 16,
+              fontSize: log ? 16 : 15,
               fontWeight: 700,
               color: "var(--ink2)",
             }}
@@ -670,6 +695,8 @@ function EtcPicker({
   const [db, setDb] = useState<Exercise[] | null>(null);
   const [q, setQ] = useState("");
   const [eq, setEq] = useState(-1);
+  /** 부위 칩 (-1 = 전체) */
+  const [body, setBody] = useState(-1);
   const [sel, setSel] = useState<Exercise | null>(null);
   const [shown, setShown] = useState(PAGE);
   const [adding, setAdding] = useState(false);
@@ -692,12 +719,13 @@ function EtcPicker({
       return i >= 0 ? i : 1000;
     };
     const g = EQUIP[eq];
+    const b = BODY[body];
     return all
       .map((e, i) => ({ e, i }))
-      .filter(({ e }) => matches(e, q) && (!g || g.test(e)))
+      .filter(({ e }) => matches(e, q) && (!g || g.test(e)) && (!b || b.test(e)))
       .sort((x, y) => rank(x.e) - rank(y.e) || x.i - y.i)
       .map(({ e }) => e);
-  }, [db, s, q, eq]);
+  }, [db, s, q, eq, body]);
 
   if (adding)
     return (
@@ -709,6 +737,7 @@ function EtcPicker({
           setSel(e);
           setQ("");
           setEq(-1);
+          setBody(-1);
         }}
       />
     );
@@ -821,7 +850,23 @@ function EtcPicker({
           scrollbarWidth: "none",
         }}
       >
-        {chip(L("전체", "All"), eq === -1, () => (setEq(-1), setShown(PAGE)))}
+        {chip(L("전체 부위", "All muscles"), body === -1, () => (setBody(-1), setShown(PAGE)))}
+        {BODY.map((g, i) =>
+          chip(L(g.ko, g.en), body === i, () => (setBody(i), setShown(PAGE))),
+        )}
+      </div>
+      <div
+        data-nodrag
+        style={{
+          display: "flex",
+          flexShrink: 0,
+          gap: 6,
+          overflowX: "auto",
+          paddingBottom: 2,
+          scrollbarWidth: "none",
+        }}
+      >
+        {chip(L("전체 장비", "All gear"), eq === -1, () => (setEq(-1), setShown(PAGE)))}
         {EQUIP.map((g, i) =>
           chip(L(g.ko, g.en), eq === i, () => (setEq(i), setShown(PAGE))),
         )}

@@ -69,6 +69,23 @@ export const EQUIP: { ko: string; en: string; test: (e: Exercise) => boolean }[]
   { ko: '기타', en: 'Other', test: (e) => !['바벨', 'EZ바', '덤벨', '머신', '케이블', '스미스머신', '맨몸', '맨몸운동', '케틀벨'].includes(e.eq) },
 ]
 
+/** 종목 선택 칩 (부위): 주동근 기준 */
+const BODY_MUS: [string, string, string[]][] = [
+  ['가슴', 'Chest', ['가슴']],
+  ['등', 'Back', ['광배', '등 중앙', '등', '승모근', '허리']],
+  ['어깨', 'Shoulders', ['어깨', '전면 어깨', '후면 어깨']],
+  ['이두', 'Biceps', ['이두']],
+  ['삼두', 'Triceps', ['삼두']],
+  ['하체', 'Legs', ['대퇴사두', '햄스트링', '둔근', '종아리', '외전근', '내전근']],
+  ['복근', 'Abs', ['복근']],
+  ['기타', 'Other', ['전완', '목']],
+]
+export const BODY: { ko: string; en: string; test: (e: Exercise) => boolean }[] = BODY_MUS.map(([ko, en, mus]) => ({
+  ko,
+  en,
+  test: (e) => e.mus.some((m) => mus.includes(m)),
+}))
+
 /** 직접 추가할 때 고르는 칩 (목업 운동 추가) */
 export const ADD_EQUIP = ['바벨', '덤벨', '머신', '케이블', '스미스머신', '맨몸운동']
 export const ADD_MUS = ['가슴', '등', '어깨', '전면 어깨', '후면 어깨', '이두', '삼두', '전완', '대퇴사두', '햄스트링', '둔근', '종아리', '복근']

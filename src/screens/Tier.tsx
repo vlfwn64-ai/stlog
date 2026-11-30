@@ -426,15 +426,15 @@ const ShareIcon = ({ color }: { color: string }) => (
  * 1RM 테스트 뒤 티어가 오르면 보이는 화면.
  * 종목 티어가 올랐으면 그것 먼저, 3대 티어도 올랐으면 이어서.
  */
-export function TierUp({ lift, prevRM, newRM, fromLift, fromAll, go }: { lift: Big3; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; go: Go }) {
+export function TierUp({ lift, prevRM, newRM, fromLift, fromAll, then, go }: { lift: Big3; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; then?: 'etc'; go: Go }) {
   const [step, setStep] = useState<'lift' | 'all'>(fromLift !== undefined ? 'lift' : 'all')
   const from = step === 'lift' ? fromLift : fromAll
   if (from === undefined) return null
-  return <TierUpView key={step} step={step} lift={lift} prevRM={prevRM} newRM={newRM} from={from} more={step === 'lift' && fromAll !== undefined} onNext={() => setStep('all')} go={go} />
+  return <TierUpView key={step} step={step} lift={lift} prevRM={prevRM} newRM={newRM} from={from} more={step === 'lift' && fromAll !== undefined} onNext={() => setStep('all')} then={then} go={go} />
 }
 
 /** 승급 한 장면: 원래 티어로 시작해서 0.9초 뒤 새 티어로 바뀐다 */
-function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, go }: { step: 'lift' | 'all'; lift: Big3; prevRM: number; newRM: number; from: number; more: boolean; onNext: () => void; go: Go }) {
+function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, then, go }: { step: 'lift' | 'all'; lift: Big3; prevRM: number; newRM: number; from: number; more: boolean; onNext: () => void; then?: 'etc'; go: Go }) {
   const s = useApp()
   const [ph, setPh] = useState<0 | 1>(0)
   const [busy, setBusy] = useState(false)
@@ -520,7 +520,7 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, go }: { ste
           <ShareIcon color={t.tier.deep} />
           {busy ? L('만드는 중…', 'Making…') : L('인스타 스토리에 공유', 'Share to Instagram story')}
         </button>
-        <button disabled={!ph} onClick={() => (more ? onNext() : go({ name: 'lift', lift }))} style={{ height: 52, borderRadius: 14, color: '#FFFFFF', fontSize: 16, fontWeight: 700 }}>
+        <button disabled={!ph} onClick={() => (more ? onNext() : then === 'etc' ? go({ name: 'etcLobby' }) : go({ name: 'lift', lift }))} style={{ height: 52, borderRadius: 14, color: '#FFFFFF', fontSize: 16, fontWeight: 700 }}>
           {more ? L('3대 티어도 올랐어요 ›', 'Your Big 3 tier went up too ›') : L('확인', 'Done')}
         </button>
       </div>
