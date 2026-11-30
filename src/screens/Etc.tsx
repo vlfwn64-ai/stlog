@@ -5,6 +5,7 @@ import {
   ADD_EQUIP,
   ADD_MUS,
   EQUIP,
+  BODY,
   chipsOf,
   loadExercises,
   matches,
@@ -692,6 +693,8 @@ function EtcPicker({
   const [db, setDb] = useState<Exercise[] | null>(null);
   const [q, setQ] = useState("");
   const [eq, setEq] = useState(-1);
+  /** 부위 칩 (-1 = 전체) */
+  const [body, setBody] = useState(-1);
   const [sel, setSel] = useState<Exercise | null>(null);
   const [shown, setShown] = useState(PAGE);
   const [adding, setAdding] = useState(false);
@@ -714,12 +717,13 @@ function EtcPicker({
       return i >= 0 ? i : 1000;
     };
     const g = EQUIP[eq];
+    const b = BODY[body];
     return all
       .map((e, i) => ({ e, i }))
-      .filter(({ e }) => matches(e, q) && (!g || g.test(e)))
+      .filter(({ e }) => matches(e, q) && (!g || g.test(e)) && (!b || b.test(e)))
       .sort((x, y) => rank(x.e) - rank(y.e) || x.i - y.i)
       .map(({ e }) => e);
-  }, [db, s, q, eq]);
+  }, [db, s, q, eq, body]);
 
   if (adding)
     return (
@@ -731,6 +735,7 @@ function EtcPicker({
           setSel(e);
           setQ("");
           setEq(-1);
+          setBody(-1);
         }}
       />
     );
@@ -843,7 +848,23 @@ function EtcPicker({
           scrollbarWidth: "none",
         }}
       >
-        {chip(L("전체", "All"), eq === -1, () => (setEq(-1), setShown(PAGE)))}
+        {chip(L("전체 부위", "All muscles"), body === -1, () => (setBody(-1), setShown(PAGE)))}
+        {BODY.map((g, i) =>
+          chip(L(g.ko, g.en), body === i, () => (setBody(i), setShown(PAGE))),
+        )}
+      </div>
+      <div
+        data-nodrag
+        style={{
+          display: "flex",
+          flexShrink: 0,
+          gap: 6,
+          overflowX: "auto",
+          paddingBottom: 2,
+          scrollbarWidth: "none",
+        }}
+      >
+        {chip(L("전체 장비", "All gear"), eq === -1, () => (setEq(-1), setShown(PAGE)))}
         {EQUIP.map((g, i) =>
           chip(L(g.ko, g.en), eq === i, () => (setEq(i), setShown(PAGE))),
         )}
