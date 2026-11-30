@@ -284,7 +284,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
       const used = Array.from(c.children).reduce((a, el) => a + el.getBoundingClientRect().height, 0) + 5 * Math.max(0, c.children.length - 1)
       const slack = c.clientHeight - used
       // 한 단계 되돌릴 때 더 필요한 높이 (+ 여유 20px)
-      const need = [0, 90, 80, 130][fit]
+      const need = [0, 115, 85, 140][fit]
       if (slack > need) {
         stepped.current = 'down'
         setFit((f) => Math.max(0, f - 1))

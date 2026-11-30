@@ -234,18 +234,20 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
   // 홈은 스크롤이 잠겨 있어서, 홈이 넘치면(fit) 카드를 줄여 한 화면에 맞춘다
   const short = fit >= 1
   const tiny = fit >= 2
+  /** 홈에서 높이를 채울 때(grow) 글씨·배지·종목 칸을 키운다 */
+  const big = !!grow
   return (
     <div style={{ width: '100%', flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, padding: short ? 14 : 16, borderRadius: 22, background: 'var(--fill2)' }}>
-      <button onClick={() => go({ name: 'tierview' })} aria-label={`${L('3대 티어', 'Big 3 tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, textAlign: 'left' }}>
+      <button onClick={() => go({ name: 'tierview' })} aria-label={`${L('3대 티어', 'Big 3 tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ flex: grow ? 2 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, textAlign: 'left' }}>
         <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 13, fontWeight: 800, color: t.tier.text }}>{L('3대 티어', 'Big 3 tier')}</span>
+          <span style={{ fontSize: big ? 18 : 13, fontWeight: 800, color: t.tier.text }}>{L('3대 티어', 'Big 3 tier')}</span>
           <span className="num" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--mute)' }}>
             DOTS {Math.round(t.score)}
             <Chevron />
           </span>
         </span>
         <span data-tier-center style={{ flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: -2 }}>
-          <Badge tier={t.tier} size={tiny ? 52 : short ? 64 : 100} />
+          <Badge tier={t.tier} size={big ? (tiny ? 60 : short ? 84 : 132) : tiny ? 52 : short ? 64 : 100} />
           <span style={{ fontSize: short ? 24 : 28, fontWeight: 900, letterSpacing: -0.6, lineHeight: 1.15 }}>{t.tier.name()}</span>
           <span className="num" style={{ fontSize: 14, fontWeight: 800, color: t.tier.text }}>
             {myTopText(t)}
@@ -266,16 +268,16 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
         </span>
       </button>
       {fit < 3 && (
-      <span style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+      <span style={{ flex: grow ? 1 : undefined, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
         {(['B', 'D', 'S'] as Big3[]).map((k) => {
           const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
           // 엘리트 색(var(--ink))은 다크에서 밝아서 칸은 늘 짙은 색
           const bg = lt.tier.i === 6 ? '#2C2C35' : lt.tier.color
           return (
-            <button key={k} onClick={() => go({ name: 'tierview', lift: k })} aria-label={`${TH[k].name} ${L('티어', 'tier')} ${lt.tier.name()}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: short ? 2 : 4, padding: short ? '8px 6px' : '12px 6px 10px', borderRadius: 14, background: bg }}>
-              <LiftMark lift={k} size={short ? 26 : 34} line={bg} />
-              <span style={{ fontSize: 13, fontWeight: 800, color: '#FFFFFF' }}>{lt.tier.name()}</span>
-              <span className="num" style={{ fontSize: 12, fontWeight: 700, color: '#FFFFFF' }}>
+            <button key={k} onClick={() => go({ name: 'tierview', lift: k })} aria-label={`${TH[k].name} ${L('티어', 'tier')} ${lt.tier.name()}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: short ? 2 : big ? 6 : 4, padding: short ? '8px 6px' : '12px 6px 10px', borderRadius: 14, background: bg }}>
+              <LiftMark lift={k} size={big ? (short ? 32 : 46) : short ? 26 : 34} line={bg} />
+              <span style={{ fontSize: big && !short ? 15 : 13, fontWeight: 800, color: '#FFFFFF' }}>{lt.tier.name()}</span>
+              <span className="num" style={{ fontSize: big && !short ? 13 : 12, fontWeight: 700, color: '#FFFFFF' }}>
                 {k} · {fmt(s.lifts[k].oneRM)}
                 {u}
               </span>
