@@ -10,6 +10,7 @@ import { levelName, mainSet, programOf } from '../logic/programs'
 import { changeUnit, liftsAtPlate, setBody, setMinPlate, setOneRM, setProgram } from '../actions'
 import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PlatePicker } from '../dial'
 import { OhpRmSheet } from './Ohp'
+import { PreviewTag } from './Home'
 import type { Body } from '../store'
 import { LevelTabs, ProgramCards } from './ProgramPicker'
 import { GEAR, allGear, progOf, setState, useApp } from '../store'
@@ -45,7 +46,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const saveBtn = { height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 } as const
 
-export default function Menu({ go }: { go: Go }) {
+/** embedded: 하단 탭 안에 들어간 설정 (닫기 버튼 없음, 위·아래 여백은 홈 화면이 맡음) */
+export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   const s = useApp()
   const st = s.settings
   const u = st.unit
@@ -94,16 +96,21 @@ export default function Menu({ go }: { go: Go }) {
   const trio = (o: Record<Big3, number>) => `${CARD_ORDER.map((k) => fmt(o[k])).join(' · ')} ${u} ›`
 
   return (
-    <div className="screen" style={{ background: 'var(--page2)', paddingTop: 0 }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'calc(var(--safe-top) + 16px) 12px 8px 20px', background: 'var(--surface)' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800 }}>{L('설정', 'Settings')}</h1>
-        <button aria-label={L('닫기', 'Close')} onClick={() => go({ name: 'home' })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+    <div className={embedded ? undefined : 'screen'} style={{ background: 'var(--page2)', paddingTop: 0, ...(embedded ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : {}) }}>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: embedded ? '14px 12px 10px 20px' : 'calc(var(--safe-top) + 16px) 12px 8px 20px', background: 'var(--surface)' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, lineHeight: '44px', display: 'flex', alignItems: 'center', gap: 8 }}>
+          {L('설정', 'Settings')}
+          {PREVIEW && <PreviewTag />}
+        </h1>
+        {!embedded && (
+          <button aria-label={L('닫기', 'Close')} onClick={() => go({ name: 'home' })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
       </header>
-      <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 0 var(--safe-bot)' }}>
+      <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: embedded ? '8px 0 16px' : '8px 0 var(--safe-bot)' }}>
         <Section title={L('내 기록', 'My records')}>
           <Row label={L('1RM 설정', '1RM')} value={trio({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })} onClick={() => open('rm')} />
           <Row label={L('OHP 1RM', 'OHP 1RM')} value={`${fmt(s.lifts.O.oneRM)} ${u} ›`} onClick={() => open('ohp')} />

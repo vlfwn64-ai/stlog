@@ -9,7 +9,6 @@ import Home from './screens/Home'
 import { TierUp, TierView, liftTier, overallTier } from './screens/Tier'
 import Lift from './screens/Lift'
 import { OhpFree } from './screens/Ohp'
-import Menu from './screens/Menu'
 import Onboarding from './screens/Onboarding'
 import Result from './screens/Result'
 import Test from './screens/Test'
@@ -19,7 +18,7 @@ import Admin from './screens/Admin'
 import { EtcLift, EtcLobby } from './screens/Etc'
 import type { EtcItem } from './store'
 
-export type Tab = 'grow' | 'home' | 'rec'
+export type Tab = 'grow' | 'home' | 'rec' | 'menu'
 
 export type Route =
   | { name: 'home'; tab?: Tab }
@@ -107,7 +106,6 @@ export default function App() {
   useEffect(() => {
     const base = dark ? '#17171C' : '#FFFFFF'
     if (s.onboarded && route.name === 'test') setStatusColor(TH[route.lift].testBg)
-    else if (s.onboarded && route.name === 'menu') setStatusColor(dark ? '#202027' : '#FFFFFF')
     else if (s.onboarded && (route.name === 'tierup' || route.name === 'tierview')) setStatusColor(tierUpColor ?? base)
     else setStatusColor(base)
   }, [route, dark, s.onboarded, tierUpColor])
@@ -118,7 +116,8 @@ export default function App() {
   if (intro || syncing) view = <Splash loading={!intro && syncing} />
   else if (cloudReady && !cloud.session) view = <LoginScreen />
   else if (!s.onboarded) view = <Onboarding onDone={() => go({ name: 'tutorial' })} />
-  else if (route.name === 'menu') view = <Menu go={go} />
+  // 설정은 하단 탭 맨 오른쪽 (예전 'menu' 화면으로 오면 그 탭으로)
+  else if (route.name === 'menu') view = <Home go={go} tab="menu" />
   else if (route.name === 'admin') view = <Admin go={go} />
   else if (route.name === 'tutorial') view = <Tutorial onDone={() => go({ name: route.back ?? 'home' })} />
   // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면

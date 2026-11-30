@@ -1,10 +1,10 @@
-import { L, dayTitle, monthTitle, setsLabel, weekHead } from '../i18n'
+import { L, monthTitle, setsLabel, weekHead } from '../i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Big3, LiftKey } from '../logic/program'
 import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState } from '../store'
-import { hasOhp, progOf, step as stepOf, today, useApp } from '../store'
+import { hasOhp, progOf, step as stepOf, useApp } from '../store'
 import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Elapsed } from './Etc'
 import { HomeChart, PillToggle, RangeTabs, ts } from '../ui'
@@ -14,6 +14,7 @@ import { PREVIEW } from '../config'
 import type { Go, Tab } from '../App'
 import { GrowthTiers, HomeTierBig, TierSheet } from './Tier'
 import DaySheet from './DaySheet'
+import Menu from './Menu'
 
 /** 종목 색: 3대 또는 ETC */
 const col = (k: LiftKey | 'E') => (k === 'E' ? ETC_TH : TH[k])
@@ -171,7 +172,16 @@ const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
   { k: 'grow', ko: '성장', en: 'Progress', icon: 'M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3' },
   { k: 'home', ko: '홈', en: 'Home', icon: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z' },
   { k: 'rec', ko: '기록', en: 'Log', icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M9 3v4M15 3v4' },
+  { k: 'menu', ko: '메뉴', en: 'Menu', icon: 'M4 7h16M4 12h16M4 17h16' },
 ]
+
+/** 미리보기 빌드 표시 */
+export function PreviewTag() {
+  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 800, lineHeight: '20px' }}>{L('미리보기', 'Preview')}</span>
+}
+
+/** 시트·팝업 안에서 민 건 탭 넘기기로 안 본다 */
+const inSheet = (e: { target: EventTarget }) => e.target instanceof Element && !!e.target.closest('.sheet-wrap')
 
 /** 기록 탭 목록 한 줄: 세션 대표 세트 */
 function sessionLine(x: AppState['sessions'][number], u: string): string {
@@ -291,25 +301,36 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
 
   return (
     <div className="screen" ref={root}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 12px 4px 20px', opacity: moving ? 0 : 1, transition: 'opacity 220ms ease' }}>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}>ST LOG</span>
-          {tab === 'home' && <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>}
-          {PREVIEW && <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 12, fontWeight: 800, lineHeight: '22px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>}
-        </span>
-        <button aria-label={L('메뉴 열기', 'Open menu')} onClick={() => go({ name: 'menu' })} style={arrowBtn}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-      </header>
+      {/* 위쪽 ST LOG 줄은 없앰 (설정은 하단 탭 맨 오른쪽) */}
+      {tab === 'menu' ? (
+        <div
+          key="menu"
+          onTouchStart={(e) => {
+            const t = e.touches[0]
+            swipe.current = inSheet(e) ? null : { x: t.clientX, y: t.clientY }
+          }}
+          onTouchEnd={(e) => {
+            const st0 = swipe.current
+            swipe.current = null
+            if (!st0) return
+            const t = e.changedTouches[0]
+            const dx = t.clientX - st0.x
+            const dy = t.clientY - st0.y
+            if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+            shiftTab(dx < 0 ? 1 : -1)
+          }}
+          style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', animation: slide ? `${slide} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}
+        >
+          <Menu go={go} embedded />
+        </div>
+      ) : (
       <main
         key={tab}
         ref={mainRef}
         className="scroll"
         onTouchStart={(e) => {
           const t = e.touches[0]
-          swipe.current = { x: t.clientX, y: t.clientY }
+          swipe.current = inSheet(e) ? null : { x: t.clientX, y: t.clientY }
         }}
         onTouchEnd={(e) => {
           const st0 = swipe.current
@@ -351,7 +372,10 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
               <HomeTierBig s={s} go={go} fit={fit} grow />
             </div>
         <section style={fade}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>{L('훈련 기록하기', 'Log a workout')}</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+            {L('훈련 기록하기', 'Log a workout')}
+            {PREVIEW && <PreviewTag />}
+          </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {CARD_ORDER.map((k, i) => (
               <button
@@ -425,7 +449,8 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         )}
       </main>
 
-      <nav aria-label={L('탭', 'Tabs')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)', opacity: moving ? 0 : 1, transition: 'opacity 220ms ease' }}>
+      )}
+      <nav aria-label={L('탭', 'Tabs')} style={{ display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)', opacity: moving ? 0 : 1, transition: 'opacity 220ms ease' }}>
         {TABS.map((t) => {
           const on = t.k === tab
           return (
