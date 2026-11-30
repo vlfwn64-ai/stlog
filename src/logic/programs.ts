@@ -4,7 +4,7 @@
 // top·backoff는 화면에 보여줄 대표 무게(withMain으로 맞춘다), tm은 5/3/1 트레이닝 맥스, base는 프로그램별 기준 무게.
 import { L } from '../i18n'
 import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
-import { STAGES, asBig3, advanceStage, e1rm, nextAfterSession, roundDown, stagePrescription } from './program'
+import { STAGES, asBig3, advanceStage, e1rm, nextAfterSession, pctAt, roundDown, stagePrescription } from './program'
 
 export type ProgramId = 'ss' | 'linear' | 'gzclp' | 'texas' | '531' | 'candito' | 'stlog' | 'sheiko' | 'conjugate' | 'rts'
 export type Level = 0 | 1 | 2
@@ -126,7 +126,7 @@ const allMade = (done: DoneSet[], goal: number) => {
 }
 const anyDone = (done: DoneSet[]) => work(done).some((r) => r.done)
 /** 추정 1RM에서 횟수·RPE로 무게 (앱의 추정 1RM 공식을 거꾸로) */
-const loadAt = (est: number, reps: number, rpe: number, step: number) => pctOf(est, 1 / (1 + (reps + 10 - rpe) / 30), step)
+const loadAt = (est: number, reps: number, rpe: number, step: number) => pctOf(est, pctAt(reps + 10 - rpe), step)
 
 // ───────── 초급: Starting Strength · StrongLifts 5×5 (성공하면 매번 증량) ─────────
 function linearLP(o: { id: ProgramId; rec: boolean; sets: number; start: number; name: () => string; desc: () => string; flow: () => string }): Def {
@@ -206,9 +206,9 @@ const gzclp: Def = {
   testStage: 4,
   canAdvance: true,
   advanceLabel: () => L('다음 단계로', 'Next stage'),
-  // 원래는 5RM의 85%에서 시작 (5RM ≈ 1RM ÷ 1.167)
+  // 원래는 5RM의 85%에서 시작 (5RM = 1RM × 86.3%, RPE 표)
   init: (_l, oneRM, step) => {
-    const top = pctOf(oneRM, 0.85 / (1 + 5 / 30), step)
+    const top = pctOf(oneRM, 0.85 * pctAt(5), step)
     return { oneRM, stage: 1, stall: 0, top, backoff: top }
   },
   rebase: (l, p, oneRM, step) => ({ ...p, ...gzclp.init(l, oneRM, step), stage: p.stage }),
@@ -758,6 +758,24 @@ export function sessionE1rm(sets: DoneSet[]): number | null {
   } else if (top && top.rpe !== undefined) return e1rm(top.weight, top.reps, top.rpe)
   const a = [...sets].reverse().find((r) => r.done && r.type === 'A' && r.reps > 0 && r.rpe !== 'fail')
   return a ? e1rm(a.weight, a.reps, 10) : null
+}
+
+/** RPE가 없는 기록: 세트마다 끝까지 한 것(RPE 10)으로 보고 가장 큰 추정치 */
+export function roughE1rm(sets: DoneSet[]): number | null {
+  let best: number | null = null
+  for (const r of sets) {
+    if (r.type === 'W' || !r.done) continue
+    const reps = r.rpe === 'fail' ? (r.got ?? 0) : r.reps
+    const e = reps > 0 ? e1rm(r.weight, reps, 10) : null
+    if (e !== null && (best === null || e > best)) best = e
+  }
+  return best
+}
+
+/** 저장된 세션 추정 1RM을 지금 공식으로 다시 계산 (예전 공식으로 저장된 기록·다른 기기 기록 맞춤) */
+export function recalcE1rm<T extends { sets: DoneSet[]; e1rm: number | null }>(ss: T): T {
+  const e = sessionE1rm(ss.sets) ?? (ss.e1rm !== null ? roughE1rm(ss.sets) : null)
+  return e === ss.e1rm ? ss : { ...ss, e1rm: e }
 }
 
 /** 같은 종류·무게·횟수 세트를 묶는다 (예: 백오프 85 × 6 × 3) */

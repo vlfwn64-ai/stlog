@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LiftProgress } from './program'
 import type { DoneSet } from './programs'
-import { PROGRAMS, atTest, byLevel, normProgram, programOf, recommendLevel, sessionE1rm, withMain } from './programs'
+import { PROGRAMS, atTest, byLevel, normProgram, programOf, recalcE1rm, recommendLevel, roughE1rm, sessionE1rm, withMain } from './programs'
 
 const S = 5
 const made = (sets: { type: DoneSet['type']; weight: number; reps: number }[], extra: Partial<DoneSet> = {}): DoneSet[] =>
@@ -206,8 +206,10 @@ describe('RTS / DUP 블록', () => {
   it('RPE 탑세트 + 10~15% 백오프, 볼륨 → 파워 → 근력일, 탑세트로 추정 1RM 갱신', () => {
     let p = pr.init('S', 200, S)
     const v = pr.sets('S', p, S)
-    expect(v[0]).toMatchObject({ type: 'T', reps: 8, at: 8, weight: 150 })
-    expect(v.slice(1).map((x) => x.weight)).toEqual([125, 125, 125])
+    // 8회 @8 = 총 10회 → 200 × 73.9% = 147.8 → 145
+    expect(v[0]).toMatchObject({ type: 'T', reps: 8, at: 8, weight: 145 })
+    expect(v.slice(1).map((x) => x.weight)).toEqual([120, 120, 120])
+    // 145 × 8 @7 = 총 11회 → 145 ÷ 70.7% = 205
     p = pr.after('S', p, made([v[0]], { rpe: 7 }), S).next
     expect(p.base).toBe(205)
     expect(pr.sets('S', p, S).every((x) => x.type === 'N' && x.at === 6)).toBe(true)
@@ -226,12 +228,34 @@ describe('RTS / DUP 블록', () => {
 
 describe('추정 1RM', () => {
   it('RPE 탑세트가 없으면 암렙으로', () => {
-    expect(sessionE1rm([{ type: 'A', weight: 100, reps: 6, done: true }])).toBe(120)
+    // 100 × 6 → 100 ÷ 83.7% = 119.5
+    expect(sessionE1rm([{ type: 'A', weight: 100, reps: 6, done: true }])).toBe(119.5)
     expect(sessionE1rm([{ type: 'T', weight: 100, reps: 5, done: true }])).toBeNull()
   })
   it('실패한 탑세트는 실제로 든 개수로', () => {
-    expect(sessionE1rm([{ type: 'T', weight: 150, reps: 5, done: true, rpe: 'fail', got: 3 }])).toBe(165)
+    // 150 × 3 → 150 ÷ 92.2% = 162.5
+    expect(sessionE1rm([{ type: 'T', weight: 150, reps: 5, done: true, rpe: 'fail', got: 3 }])).toBe(162.5)
     expect(sessionE1rm([{ type: 'T', weight: 150, reps: 5, done: true, rpe: 'fail' }])).toBeNull()
+  })
+})
+
+describe('RPE 없는 기록 추정 1RM', () => {
+  it('가장 무거운 세트가 아니라 가장 큰 추정치', () => {
+    // 100 × 1 → 100, 90 × 8 → 90 ÷ 78.6% = 114.5
+    expect(roughE1rm([{ type: 'N', weight: 100, reps: 1, done: true }, { type: 'N', weight: 90, reps: 8, done: true }])).toBe(114.5)
+  })
+  it('웜업·안 한 세트는 빼고, 실패 세트는 든 개수로', () => {
+    expect(roughE1rm([{ type: 'W', weight: 200, reps: 5, done: true }, { type: 'N', weight: 100, reps: 5, done: false }])).toBeNull()
+    expect(roughE1rm([{ type: 'N', weight: 100, reps: 5, done: true, rpe: 'fail', got: 2 }])).toBe(104.5)
+  })
+})
+
+describe('저장된 추정 1RM 다시 계산', () => {
+  it('예전 공식 값은 지금 공식으로, RPE 없어서 비어 있던 건 그대로', () => {
+    const old = { sets: [{ type: 'T' as const, weight: 100, reps: 1, done: true, rpe: 10 as const }], e1rm: 103.5 }
+    expect(recalcE1rm(old).e1rm).toBe(100)
+    const none = { sets: [{ type: 'T' as const, weight: 100, reps: 5, done: true }], e1rm: null }
+    expect(recalcE1rm(none)).toBe(none)
   })
 })
 

@@ -30,10 +30,15 @@ export function liftPoints(s: AppState, lift: LiftKey, mode: 'est' | 'act'): Pt[
 /** 날짜순 (같은 날은 들어온 순서). 지난 기록을 고치거나 추가해도 그날 자리에 들어간다 */
 const byDate = <T extends { date: string }>(l: T[]) => l.map((x, i) => ({ x, i })).sort((a, b) => (a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.i - b.i)).map((a) => a.x)
 
-/** 가장 최근 날짜의 추정 1RM */
+/** 추정 1RM을 몇 일 묶어서 볼지: 볼륨일·근력일처럼 날마다 횟수가 달라도 숫자가 출렁이지 않게 */
+export const EST_WINDOW_DAYS = 14
+
+/** 지금 추정 1RM: 가장 최근 기록 날짜부터 2주 안의 세션 중 가장 큰 값 */
 export function latestEst(s: AppState, lift: LiftKey): number | null {
   const l = byDate(s.sessions.filter((x) => x.lift === lift && x.e1rm))
-  return l.length ? (l[l.length - 1].e1rm as number) : null
+  if (!l.length) return null
+  const from = ts(l[l.length - 1].date) - EST_WINDOW_DAYS * 86400000
+  return Math.max(...l.filter((x) => ts(x.date) > from).map((x) => x.e1rm as number))
 }
 
 const arrowBtn: CSSProperties = { width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12 }

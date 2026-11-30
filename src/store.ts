@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/program'
 import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
-import { normProgram, programOf, withMain } from './logic/programs'
+import { normProgram, programOf, recalcE1rm, withMain } from './logic/programs'
 import type { Exercise, ExerciseRef } from './exercises'
 
 export interface Settings {
@@ -198,6 +198,12 @@ export function withOhp(s: AppState): AppState {
   return { ...s, lifts: { ...s.lifts, O: { ...initLift(s.settings.program, 'O', rm, st), cycleStart: today(), cycle: 1 } } }
 }
 
+/** 불러온 기록 정리: OHP 상태 채우기 + 세션 추정 1RM을 지금 공식으로 다시 계산 */
+export function prepare(s: AppState): AppState {
+  const o = withOhp(s)
+  return { ...o, sessions: o.sessions.map(recalcE1rm) }
+}
+
 /** 지금 프로그램에 OHP 칸이 있는지 */
 export const hasOhp = (s: AppState) => programOf(s.settings.program).ohp
 
@@ -228,7 +234,7 @@ function load(): AppState {
       if (!settings.themeChosen) settings.theme = 'system'
       // 예전 프로그램 id(rpe1·block6)는 지금 id로
       settings.program = normProgram(settings.program)
-      return withOhp({ ...d, ...p, settings })
+      return prepare({ ...d, ...p, settings })
     }
   } catch {
     /* 저장소를 못 읽으면 기본값 */

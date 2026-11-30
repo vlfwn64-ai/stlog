@@ -63,11 +63,31 @@ export function backoffDelta(rpe: Rpe): -1 | 0 | 1 {
   return 0
 }
 
-/** 추정 1RM: w × (1 + (reps + RIR)/30). 실패면 null */
+/**
+ * RPE 표 (RTS): 한계까지 남은 총 횟수(횟수 + RIR)별 1RM 대비 비율.
+ * 1 = 100%, 2 = 95.5% … 12 = 68%. 사이 값(RPE 9.5 등)은 선형 보간
+ */
+const RPE_TABLE = [1, 0.955, 0.922, 0.892, 0.863, 0.837, 0.811, 0.786, 0.762, 0.739, 0.707, 0.68]
+/** 이 횟수를 넘으면 추정이 너무 부정확해서 계산하지 않는다 */
+export const E1RM_MAX_REPS = 15
+
+/** 총 횟수 n(횟수 + RIR)으로 들 수 있는 무게 ÷ 1RM. 12 넘으면 Epley 기울기로 이어 붙인다 */
+export function pctAt(n: number): number {
+  if (n <= 1) return 1
+  if (n <= RPE_TABLE.length) {
+    const i = Math.floor(n) - 1
+    const f = n - Math.floor(n)
+    return f === 0 ? RPE_TABLE[i] : RPE_TABLE[i] + (RPE_TABLE[i + 1] - RPE_TABLE[i]) * f
+  }
+  const k = RPE_TABLE.length
+  return RPE_TABLE[k - 1] * (1 + k / 30) / (1 + n / 30)
+}
+
+/** 추정 1RM: 무게 ÷ RPE 표 비율(횟수 + RIR). 실패·모름·15회 초과면 null */
 export function e1rm(weight: number, reps: number, rpe: Rpe): number | null {
-  if (rpe === 'fail' || rpe === 'skip' || reps <= 0) return null
+  if (rpe === 'fail' || rpe === 'skip' || reps <= 0 || reps > E1RM_MAX_REPS) return null
   const rir = 10 - rpe
-  return Math.round(weight * (1 + (reps + rir) / 30) * 2) / 2
+  return Math.round((weight / pctAt(reps + rir)) * 2) / 2
 }
 
 export interface WarmSet {

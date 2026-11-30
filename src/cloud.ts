@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
 import type { AppState } from './store'
-import { getState, onChange, resetAll, setState, withOhp } from './store'
+import { getState, onChange, prepare, resetAll, setState } from './store'
 
 export const cloudReady = !!(SUPABASE_URL && SUPABASE_ANON_KEY)
 
@@ -228,8 +228,8 @@ export async function push() {
 }
 
 function applyRemote(remote: AppState, at: number) {
-  // 예전 기록이면 OHP 상태를 채워서 받는다
-  setState(() => withOhp({ ...remote, updatedAt: at }), { fromCloud: true })
+  // 예전 기록이면 OHP 상태를 채우고, 추정 1RM을 지금 공식으로 맞춰서 받는다
+  setState(() => prepare({ ...remote, updatedAt: at }), { fromCloud: true })
 }
 
 /** 로그인 직후: 어느 기록을 쓸지 정한다 */

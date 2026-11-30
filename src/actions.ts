@@ -1,7 +1,7 @@
 import type { LiftKey, Rpe, Unit } from './logic/program'
-import { deloadSets, e1rm, roundDown, stepOf, testResult, warmups } from './logic/program'
+import { deloadSets, roundDown, stepOf, testResult, warmups } from './logic/program'
 import type { AfterResult, ProgramId } from './logic/programs'
-import { atTest, programOf, sessionE1rm, toPlate, withMain } from './logic/programs'
+import { atTest, programOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
 import { getState, initLift, progOf, setState, step, today, uid } from './store'
@@ -205,10 +205,9 @@ export function changeUnit(to: Unit) {
       body: x.settings.body ? { ...x.settings.body, weight: Math.round(x.settings.body.weight * f * 2) / 2 } : undefined,
     },
     lifts,
-    sessions: x.sessions.map((ss) => ({
+    sessions: x.sessions.map((ss) => recalcE1rm({
       ...ss,
       sets: ss.sets.map(conv),
-      e1rm: ss.e1rm === null ? null : half(ss.e1rm),
       next: ss.next ? { ...ss.next, top: half(ss.next.top), backoff: half(ss.next.backoff), topChange: half(ss.next.topChange), boChange: half(ss.next.boChange) } : undefined,
     })),
     tests: x.tests.map((t) => ({ ...t, attempts: t.attempts.map(conv), prevRM: five(t.prevRM), newRM: five(t.newRM) })),
@@ -237,12 +236,6 @@ export function setRest(rest: RestState) {
 /** 지난 기록 수정 (기록만 바뀌고 지금 처방은 그대로) */
 export function saveSession(id: string, sets: SetRow[]) {
   setState((x) => ({ ...x, sessions: x.sessions.map((ss) => (ss.id === id ? { ...ss, sets, e1rm: sessionE1rm(sets) ?? (ss.free ? roughE1rm(sets) : null) } : ss)) }))
-}
-
-/** RPE가 없는 기록: 가장 무거운 세트를 끝까지 한 것으로 보고 추정 */
-function roughE1rm(sets: SetRow[]): number | null {
-  const m = sets.filter((r) => r.type !== 'W' && r.done && r.reps > 0).reduce<SetRow | undefined>((a, r) => (!a || r.weight > a.weight ? r : a), undefined)
-  return m ? e1rm(m.weight, m.reps, 10) : null
 }
 
 /** 지난 날짜에 기록 추가 (지금 처방은 그대로) */
