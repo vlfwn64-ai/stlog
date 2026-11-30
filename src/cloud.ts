@@ -29,6 +29,38 @@ export interface CloudState {
   choice?: { remote: AppState; remoteAt: number }
   /** 관리자가 준 미라클 티어 */
   miracle?: boolean
+  /** 로그인 없이 게스트로 쓰는 중 (기록은 이 기기에만) */
+  guest: boolean
+}
+
+const GUEST_KEY = 'stlog:guest'
+const readGuest = () => {
+  try {
+    return localStorage.getItem(GUEST_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const setGuestFlag = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(GUEST_KEY, '1')
+    else localStorage.removeItem(GUEST_KEY)
+  } catch {
+    /* 무시 */
+  }
+}
+
+/** 로그인 없이 시작: 기록은 이 기기에만 남고, 나중에 로그인하면 그대로 계정에 올라간다 */
+export function startGuest() {
+  setGuestFlag(true)
+  emit({ guest: true })
+}
+
+/** 게스트 끝내기: 이 기기 기록을 지우고 로그인 화면으로 */
+export function endGuest() {
+  setGuestFlag(false)
+  emit({ guest: false })
+  resetAll()
 }
 
 const MIRACLE_KEY = 'stlog:miracle'
@@ -39,7 +71,7 @@ const readMiracle = () => {
     return false
   }
 }
-let cs: CloudState = { session: null, status: cloudReady ? 'idle' : 'off', checked: !cloudReady, ready: false, miracle: cloudReady && readMiracle() }
+let cs: CloudState = { session: null, status: cloudReady ? 'idle' : 'off', checked: !cloudReady, ready: false, miracle: cloudReady && readMiracle(), guest: cloudReady && readGuest() }
 const subs = new Set<() => void>()
 const emit = (p: Partial<CloudState>) => {
   cs = { ...cs, ...p }
@@ -296,6 +328,11 @@ export function startCloud() {
   if (!sb || started) return
   started = true
   const handle = (session: Session | null) => {
+    // 게스트였다가 로그인하면 게스트는 끝 (기록은 첫 동기화로 계정에 올라간다)
+    if (session && cs.guest) {
+      setGuestFlag(false)
+      emit({ guest: false })
+    }
     emit({ session, checked: true })
     if (session) void loadMiracle(session.user.id)
     if (!session || handled === session.user.id) return

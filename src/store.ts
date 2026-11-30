@@ -138,6 +138,8 @@ export interface TestLog {
   cycleNo?: number
   /** 테스트할 때 프로그램 */
   program?: ProgramId
+  /** 테스트한 시각 (ms). 같은 날 기록 순서용 */
+  at?: number
 }
 
 export interface LiftState extends LiftProgress {

@@ -141,14 +141,14 @@ const bigBtn = (bg: string, fg: string) =>
 /** 종목별 최근 기록: 운동마다 마지막으로 한 날 */
 function recentByExercise(s: AppState) {
   const seen = new Map<string, { item: EtcItem; date: string }>();
-  const logs = [...(s.etcLogs ?? [])].reverse();
+  const logs = (s.etcLogs ?? []).filter((l) => l.items.length).reverse();
   for (const l of logs)
     for (const it of [...l.items].reverse())
       if (!seen.has(it.ex.id)) seen.set(it.ex.id, { item: it, date: l.date });
   return [...seen.values()];
 }
 
-export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
+export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?: "left" | "right" }) {
   const s = useApp();
   const u = s.settings.unit;
   const recent = recentByExercise(s);
@@ -181,9 +181,11 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
           flexDirection: "column",
           gap: 10,
           padding: "8px 20px 0",
-          animation: slide
-            ? `${slide === "right" ? "fromRight" : "fromLeft"} 260ms cubic-bezier(0.2,0.8,0.2,1) both`
-            : undefined,
+          animation: enter
+            ? "liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) both"
+            : slide
+              ? `${slide === "right" ? "fromRight" : "fromLeft"} 260ms cubic-bezier(0.2,0.8,0.2,1) both`
+              : undefined,
         }}
       >
         <h1 style={{ fontSize: 21, fontWeight: 800 }}>
@@ -237,7 +239,14 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
         ))}
         <div style={{ height: 16 }} />
       </main>
-      <div style={{ padding: "10px 20px var(--safe-bot)" }}>
+      <div
+        style={{
+          padding: "10px 20px var(--safe-bot)",
+          animation: enter
+            ? "liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both"
+            : undefined,
+        }}
+      >
         <button
           onClick={() => {
             startEtc();
@@ -363,7 +372,8 @@ export function EtcLobby({
   const u = s.settings.unit;
   const a = s.etcActive;
   const log = logId ? (s.etcLogs ?? []).find((l) => l.id === logId) : undefined;
-  const [pick, setPick] = useState(false);
+  // 지난 날짜에 새로 만든 빈 기록이면 종목 선택부터 연다
+  const [pick, setPick] = useState(!!log && !log.items.length);
   const [ask, setAsk] = useState<null | "end" | "delete" | "leave">(null);
   const items = log ? log.items : (a?.items ?? []);
 
@@ -463,9 +473,12 @@ export function EtcLobby({
         <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <button
             aria-label={L("뒤로", "Back")}
-            onClick={() =>
-              log ? go(back ?? { name: "home", tab: "rec" }) : setAsk("leave")
-            }
+            onClick={() => {
+              if (!log) return setAsk("leave");
+              // 운동을 하나도 안 넣은 지난 기록은 남기지 않는다
+              if (!log.items.length) deleteEtc(log.id);
+              go(back ?? { name: "home", tab: "rec" });
+            }}
             style={{
               width: 44,
               height: 44,
@@ -1233,7 +1246,7 @@ export function EtcDayCard({
           {L(`${log.items.length}종목`, `${log.items.length} exercises`)}
         </span>
         <span style={{ display: "flex", gap: 6 }}>
-          {tag(L(`운동 시간 ${min}분`, `${min} min`))}
+          {log.start > 0 && tag(L(`운동 시간 ${min}분`, `${min} min`))}
           {tag(L(`총 ${sets}세트`, `${sets} sets`))}
         </span>
       </div>

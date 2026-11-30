@@ -33,7 +33,7 @@ export type Route =
   | { name: 'result'; id: string }
   | { name: 'test'; lift: LiftKey }
   | { name: 'edit'; id: string; back: Route }
-  | { name: 'etc'; from?: 'left' | 'right' }
+  | { name: 'etc'; from?: 'home' | 'left' | 'right' }
   | { name: 'etcLobby' }
   | { name: 'etcWorkout' }
   | { name: 'etcLog'; id: string; back?: Route }
@@ -89,7 +89,7 @@ export default function App() {
   }, [])
 
   // 로그아웃하면 다음 로그인은 홈에서 시작
-  const signedIn = !!cloud.session
+  const signedIn = !!cloud.session || cloud.guest
   const [wasIn, setWasIn] = useState(signedIn)
   if (wasIn !== signedIn) {
     setWasIn(signedIn)
@@ -114,19 +114,19 @@ export default function App() {
   // 로그인부터: 저장된 로그인 확인 → 로그인 화면 → 기록 불러오기 → 온보딩(새 사용자) → 홈
   const syncing = cloudReady && (!cloud.checked || (!!cloud.session && !cloud.ready))
   if (intro || syncing) view = <Splash loading={!intro && syncing} />
-  else if (cloudReady && !cloud.session) view = <LoginScreen />
+  else if (cloudReady && !cloud.session && !cloud.guest) view = <LoginScreen />
   else if (!s.onboarded) view = <Onboarding onDone={() => go({ name: 'tutorial' })} />
   // 설정은 하단 탭 맨 오른쪽 (예전 'menu' 화면으로 오면 그 탭으로)
   else if (route.name === 'menu') view = <Home go={go} tab="menu" />
   else if (route.name === 'admin') view = <Admin go={go} />
   else if (route.name === 'tutorial') view = <Tutorial onDone={() => go({ name: route.back ?? 'home' })} />
   // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면
-  else if (route.name === 'lift' && route.lift === 'O' && !hasOhp(s)) view = <OhpFree go={go} />
+  else if (route.name === 'lift' && route.lift === 'O' && !hasOhp(s)) view = <OhpFree go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
   else if (route.name === 'lift') view = <Lift key={route.lift} lift={route.lift} go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
   else if (route.name === 'workout') view = <Workout go={go} />
   else if (route.name === 'edit') view = <Workout key={route.id} go={go} editId={route.id} back={route.back} />
   else if (route.name === 'add') view = <Workout key={`add-${route.date}-${route.lift}`} go={go} add={{ date: route.date, lift: route.lift }} back={route.back} />
-  else if (route.name === 'etc') view = <EtcLift go={go} slide={route.from} />
+  else if (route.name === 'etc') view = <EtcLift go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
   else if (route.name === 'etcLobby') view = <EtcLobby go={go} />
   else if (route.name === 'etcLog') view = <EtcLobby key={route.id} go={go} logId={route.id} back={route.back} />
   else if (route.name === 'etcWorkout') view = <Workout key="etc" go={go} etc="active" />

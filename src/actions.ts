@@ -153,6 +153,7 @@ export function finishTest(lift: LiftKey, attempts: { weight: number; ok: boolea
         endedCycle: mode === 'new' ? p.cycleStart : undefined,
         cycleNo: mode === 'new' ? (p.cycle ?? 1) : undefined,
         program: s.settings.program ?? 'stlog',
+        at: Date.now(),
       },
     ],
     rmHistory: [...x.rmHistory, { date: today(), lift, rm: newRM }],
@@ -412,6 +413,13 @@ export function saveEtcItem(logId: string, i: number, item: EtcItem) {
       return { ...l, items }
     }),
   }))
+}
+
+/** 지난 날짜에 빈 자유 훈련 기록을 만든다 (시각 0 = 시간 모름) */
+export function addEtcLog(date: string): string {
+  const id = uid()
+  setState((x) => ({ ...x, etcLogs: [...(x.etcLogs ?? []), { id, date, start: 0, end: 0, items: [] }].sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0)) }))
+  return id
 }
 
 export function deleteEtc(id: string) {

@@ -1,5 +1,6 @@
-import { AccountSheet } from './Account'
-import { cloudReady, isAdmin, providerOf, signOut, useCloud } from '../cloud'
+import { AccountSheet, LoginButtons } from './Account'
+import type { Provider } from '../cloud'
+import { cloudReady, endGuest, isAdmin, providerOf, signIn, signOut, useCloud } from '../cloud'
 import { L, getLang, isEn, timesLabel } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -19,7 +20,7 @@ import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
 import { PREVIEW } from '../config'
 import type { Go } from '../App'
 
-type Pop = null | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body'
+type Pop = null | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest'
 
 /** 피드백을 받을 인스타그램 계정 */
 const FEEDBACK_IG = 'pharmaco_lifting_stlog'
@@ -52,6 +53,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   const st = s.settings
   const u = st.unit
   const [pop, setPop] = useState<Pop>(null)
+  const [busy, setBusy] = useState<Provider | null>(null)
   const cloud = useCloud()
   // 관리자 계정일 때만 '관리자' 메뉴
   const [admin, setAdmin] = useState(false)
@@ -153,6 +155,12 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             <Row label={L('계정', 'Account')} value={`${providerOf(cloud.session) === 'kakao' ? L('카카오로 로그인됨', 'Signed in with Kakao') : L('Google로 로그인됨', 'Signed in with Google')} ›`} onClick={() => setPop('account')} />
           )}
           {cloudReady && cloud.session && <Row label={L('로그아웃', 'Sign out')} value="›" onClick={() => setPop('reset')} color="#D92B3A" />}
+          {cloudReady && !cloud.session && cloud.guest && (
+            <>
+              <Row label={L('계정', 'Account')} value={`${L('게스트 · 로그인하기', 'Guest · Sign in')} ›`} onClick={() => setPop('login')} />
+              <Row label={L('게스트 끝내기', 'Leave guest mode')} value="›" onClick={() => setPop('endGuest')} color="#D92B3A" />
+            </>
+          )}
           {admin && <Row label={L('관리자', 'Admin')} value={`${L('사용자 기록', 'User data')} ›`} onClick={() => go({ name: 'admin' })} />}
         </Section>
         <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.6{PREVIEW ? L(' · 미리보기 (서버에 저장 안 됨)', ' · Preview (not saved to server)') : ''}</div>
@@ -288,6 +296,34 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         />
       )}
       {pop === 'account' && cloud.session && <AccountSheet onClose={() => setPop(null)} />}
+      {pop === 'login' && (
+        <Sheet onClose={() => setPop(null)} eyebrow={L('게스트', 'Guest')} title={L('로그인하고 기록 지키기', 'Sign in to keep your log')}>
+          <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--sub)', padding: '0 4px', marginTop: -4 }}>
+            {L('지금은 기록이 이 기기에만 있어요. 로그인하면 지금까지 기록이 그대로 계정에 올라가고, 다른 기기에서도 볼 수 있어요.', 'Right now your log lives only on this device. Sign in and everything so far moves to your account, so you can see it on other devices too.')}
+          </p>
+          <LoginButtons busy={busy} inSheet onPick={(p) => {
+            setBusy(p)
+            void signIn(p).catch(() => setBusy(null))
+          }} />
+        </Sheet>
+      )}
+      {pop === 'endGuest' && (
+        <Confirm
+          eyebrow={L('게스트', 'Guest')}
+          title={L('게스트를 끝낼까요?', 'Leave guest mode?')}
+          desc={L('이 기기에만 있던 기록이 모두 지워지고, 되돌릴 수 없어요. 기록을 남기려면 먼저 로그인해 주세요.', 'Everything stored only on this device will be erased and can’t be undone. Sign in first to keep it.')}
+          rows={[
+            [L('훈련 기록', 'Workouts'), timesLabel(s.sessions.length)],
+            [L('1RM 테스트', '1RM tests'), timesLabel(s.tests.length)],
+          ]}
+          cta={L('지우고 끝내기', 'Erase and leave')}
+          onCancel={() => setPop(null)}
+          onOk={() => {
+            setPop(null)
+            endGuest()
+          }}
+        />
+      )}
       {pop === 'plateAdjust' && (
         <Sheet onClose={() => setPop('plate')} eyebrow={L('원판 최소 단위', 'Smallest plate')} title={L('프로그램 무게도 바꿀까요?', 'Update program weights too?')}>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--sub)', padding: '0 4px', marginTop: -4 }}>
