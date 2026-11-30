@@ -250,8 +250,13 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   // 홈은 스크롤이 잠겨 있어서, 넘치면 티어 카드부터 단계별로 줄여 한 화면에 맞춘다 (0 보통 → 3 종목 티어 칸 숨김, 4면 스크롤 허용)
   const mainRef = useRef<HTMLElement>(null)
   const [fit, setFit] = useState(0)
+  /** 한 번 되돌렸다가 다시 넘치면 그 뒤로는 되돌리지 않는다 (왔다 갔다 막기) */
+  const stepped = useRef<'none' | 'down' | 'locked'>('none')
   useEffect(() => {
-    const reset = () => setFit(0)
+    const reset = () => {
+      stepped.current = 'none'
+      setFit(0)
+    }
     window.addEventListener('resize', reset)
     return () => window.removeEventListener('resize', reset)
   }, [])
@@ -259,7 +264,21 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
     const m = mainRef.current
     if (tab !== 'home' || !m) return
     const check = () => {
-      if (m.scrollHeight > m.clientHeight + 1) setFit((f) => Math.min(4, f + 1))
+      if (m.scrollHeight > m.clientHeight + 1) {
+        if (stepped.current === 'down') stepped.current = 'locked'
+        return setFit((f) => Math.min(4, f + 1))
+      }
+      // 티어 카드가 늘어나 남는 높이가 충분하면 한 단계 되돌린다 (처음 그릴 때 잠깐 좁았던 경우 등)
+      const c = m.querySelector<HTMLElement>('[data-tier-center]')
+      if (!c || fit === 0 || fit >= 4 || stepped.current === 'locked') return
+      const used = Array.from(c.children).reduce((a, el) => a + el.getBoundingClientRect().height, 0) + 5 * Math.max(0, c.children.length - 1)
+      const slack = c.clientHeight - used
+      // 한 단계 되돌릴 때 더 필요한 높이 (+ 여유 20px)
+      const need = [0, 90, 80, 130][fit]
+      if (slack > need) {
+        stepped.current = 'down'
+        setFit((f) => Math.max(0, f - 1))
+      }
     }
     check()
     const ro = new ResizeObserver(check)
@@ -327,8 +346,9 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         )}
         {tab === 'home' && (
           <>
-            <div style={fade}>
-              <HomeTierBig s={s} go={go} fit={fit} />
+            {/* 티어 카드가 남는 높이를 채워서, 훈련 기록하기는 하단 탭 바로 위에 붙는다 */}
+            <div style={{ ...fade, flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
+              <HomeTierBig s={s} go={go} fit={fit} grow />
             </div>
         <section style={fade}>
           <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>{L('훈련 기록하기', 'Log a workout')}</h2>

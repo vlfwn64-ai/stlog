@@ -224,7 +224,8 @@ function LiftMark({ lift, size, line }: { lift: Big3; size: number; line: string
 }
 
 /** 홈: 큰 티어 카드 (목업 D안). 3대 티어 크게 + 종목 칸은 각 티어 색. 누르면 그 티어 화면 */
-export function HomeTierBig({ s, go, fit = 0 }: { s: AppState; go: Go; fit?: number }) {
+/** grow: 홈에서 남는 높이를 채운다 (가운데 배지 영역이 늘어남) */
+export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit?: number; grow?: boolean }) {
   const t = overallTier(s)
   const b = s.settings.body
   if (!t || !b) return <NeedBody go={go} />
@@ -234,8 +235,8 @@ export function HomeTierBig({ s, go, fit = 0 }: { s: AppState; go: Go; fit?: num
   const short = fit >= 1
   const tiny = fit >= 2
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, padding: short ? 14 : 16, borderRadius: 22, background: 'var(--fill2)' }}>
-      <button onClick={() => go({ name: 'tierview' })} aria-label={`${L('3대 티어', 'Big 3 tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, textAlign: 'left' }}>
+    <div style={{ width: '100%', flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, padding: short ? 14 : 16, borderRadius: 22, background: 'var(--fill2)' }}>
+      <button onClick={() => go({ name: 'tierview' })} aria-label={`${L('3대 티어', 'Big 3 tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, textAlign: 'left' }}>
         <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 13, fontWeight: 800, color: t.tier.text }}>{L('3대 티어', 'Big 3 tier')}</span>
           <span className="num" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--mute)' }}>
@@ -243,7 +244,7 @@ export function HomeTierBig({ s, go, fit = 0 }: { s: AppState; go: Go; fit?: num
             <Chevron />
           </span>
         </span>
-        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, marginTop: -2 }}>
+        <span data-tier-center style={{ flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: -2 }}>
           <Badge tier={t.tier} size={tiny ? 52 : short ? 64 : 100} />
           <span style={{ fontSize: short ? 24 : 28, fontWeight: 900, letterSpacing: -0.6, lineHeight: 1.15 }}>{t.tier.name()}</span>
           <span className="num" style={{ fontSize: 14, fontWeight: 800, color: t.tier.text }}>
