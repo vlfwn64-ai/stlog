@@ -238,6 +238,7 @@ export function Confirm({
   desc,
   rows,
   cta,
+  cancel,
   onCancel,
   onOk,
 }: {
@@ -248,6 +249,8 @@ export function Confirm({
   desc?: string
   rows: [string, ReactNode][]
   cta: string
+  /** 왼쪽 버튼 글자 (기본 '취소') */
+  cancel?: string
   onCancel: () => void
   onOk: () => void
 }) {
@@ -258,7 +261,7 @@ export function Confirm({
       <SummaryRows rows={rows} />
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={onCancel} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
-          {L('취소', 'Cancel')}
+          {cancel ?? L('취소', 'Cancel')}
         </button>
         <button onClick={onOk} style={{ flex: 1, height: 56, borderRadius: 14, background: th?.acc ?? 'var(--ink)', color: th?.on ?? 'var(--onInk)', fontSize: 17, fontWeight: 700 }}>
           {cta}
