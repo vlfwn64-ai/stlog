@@ -3,15 +3,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Big3, LiftKey } from '../logic/program'
 import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
-import type { AppState } from '../store'
+import type { AppState, SetRow } from '../store'
 import { hasOhp, progOf, step as stepOf, today, useApp } from '../store'
 import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Elapsed } from './Etc'
-import { HomeChart, PillToggle, RangeTabs, ts } from '../ui'
+import { HomeChart, PillTabs, RangeTabs, Sheet, ts } from '../ui'
+import { createPortal } from 'react-dom'
 import type { Range } from '../ui'
 import type { Pt } from '../ui'
 import { PREVIEW } from '../config'
-import type { Go, Tab } from '../App'
+import type { Go, Tab, Route } from '../App'
 import { GrowthTiers, HomeTierBig, TierSheet } from './Tier'
 import DaySheet from './DaySheet'
 import Menu from './Menu'
@@ -27,6 +28,20 @@ export function liftPoints(s: AppState, lift: LiftKey, mode: 'est' | 'act'): Pt[
     if (e.length) return e
   }
   return byDate(s.rmHistory.filter((x) => x.lift === lift)).map((x) => ({ x: ts(x.date), y: x.rm, date: md(x.date) }))
+}
+
+/** 세트 볼륨: 끝낸 본세트(웜업 빼고) 무게 × 든 개수 + 드롭 */
+export const setsVolume = (sets: SetRow[]) =>
+  sets
+    .filter((r) => r.done && r.type !== 'W')
+    .reduce((a, r) => a + r.weight * (r.rpe === 'fail' ? (r.got ?? 0) : r.reps) + (r.drops ?? []).reduce((b, d) => b + d.weight * d.reps, 0), 0)
+
+/** 종목별 주간 총볼륨: 훈련한 날마다 그날까지 7일 합 */
+export function volumePoints(s: AppState, lift: LiftKey): { t: number; y: number }[] {
+  const perDay = new Map<number, number>()
+  s.sessions.filter((x) => x.lift === lift).forEach((x) => perDay.set(ts(x.date), (perDay.get(ts(x.date)) ?? 0) + setsVolume(x.sets)))
+  const days = [...perDay.keys()].sort((a, b) => a - b)
+  return days.map((t) => ({ t, y: Math.round(days.filter((d) => d > t - 7 * 86400000 && d <= t).reduce((a, d) => a + (perDay.get(d) ?? 0), 0)) })).filter((p) => p.y > 0)
 }
 
 /** 날짜순 (같은 날은 들어온 순서). 지난 기록을 고치거나 추가해도 그날 자리에 들어간다 */
@@ -70,10 +85,25 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
   const add = (date: string, k: LiftKey | 'E') => byDate.set(date, [...new Set([...(byDate.get(date) ?? []), k])])
   s.sessions.forEach((x) => add(x.date, x.lift))
   s.tests.forEach((x) => add(x.date, x.lift))
-  ;(s.etcLogs ?? []).forEach((x) => add(x.date, 'E'))
+  ;(s.etcLogs ?? []).forEach((x) => x.items.length && add(x.date, 'E'))
   const key = (d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
   const todayKey = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`
+  const [picking, setPicking] = useState(false)
   return (
+    <>
+    {picking && (
+      <MonthPicker
+        y={y}
+        m={m}
+        has={(yy, mm) => [...byDate.keys()].some((k) => k.startsWith(`${yy}-${String(mm + 1).padStart(2, '0')}`))}
+        onPick={(yy, mm) => {
+          setPicking(false)
+          const n = (yy - base.getFullYear()) * 12 + (mm - base.getMonth()) - off
+          if (n !== 0) move(n)
+        }}
+        onClose={() => setPicking(false)}
+      />
+    )}
     <section
       onTouchStart={(e) => {
         const t = e.touches[0]
@@ -94,10 +124,22 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <h2 className="num" style={{ fontSize: 18, fontWeight: 800 }}>
-          {monthTitle(y, m)}
-        </h2>
-        <div style={{ display: 'flex' }}>
+        {/* 누르면 몇 년 몇 월로 갈지 고르는 팝업 */}
+        <button onClick={() => setPicking(true)} aria-label={L(`${monthTitle(y, m)}, 다른 달 고르기`, `${monthTitle(y, m)}, pick a month`)} style={{ display: 'flex', alignItems: 'center', gap: 4, height: 44 }}>
+          <h2 className="num" style={{ fontSize: 18, fontWeight: 800 }}>
+            {monthTitle(y, m)}
+          </h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--mute)' }}>
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          {/* 다른 달을 보고 있을 때만: 오늘로 */}
+          {off !== 0 && (
+            <button onClick={() => move(-off)} style={{ height: 32, padding: '0 10px', borderRadius: 8, background: 'var(--fill)', fontSize: 13, fontWeight: 700, color: 'var(--ink2)', marginRight: 4 }}>
+              {L('오늘', 'Today')}
+            </button>
+          )}
           <button style={arrowBtn} aria-label={L('이전 달', 'Previous month')} onClick={() => move(-1)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 6l-6 6 6 6" />
@@ -156,6 +198,51 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
         })}
       </div>
     </section>
+    </>
+  )
+}
+
+/** 몇 년 몇 월로 갈지 (기록 있는 달은 점) */
+function MonthPicker({ y, m, has, onPick, onClose }: { y: number; m: number; has: (y: number, m: number) => boolean; onPick: (y: number, m: number) => void; onClose: () => void }) {
+  const [yy, setYy] = useState(y)
+  const now = new Date()
+  // 달력은 스크롤 영역 안에 있어서, 팝업은 화면 전체(.app)에 띄운다
+  return createPortal(
+    <Sheet onClose={onClose} title={L('달 고르기', 'Pick a month')} gap={16}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+        <button style={arrowBtn} aria-label={L('이전 해', 'Previous year')} onClick={() => setYy(yy - 1)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <span className="num" style={{ fontSize: 20, fontWeight: 800, minWidth: 90, textAlign: 'center' }}>
+          {L(`${yy}년`, String(yy))}
+        </span>
+        <button style={arrowBtn} aria-label={L('다음 해', 'Next year')} onClick={() => setYy(yy + 1)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+        {Array.from({ length: 12 }, (_, i) => {
+          const on = yy === y && i === m
+          const isNow = yy === now.getFullYear() && i === now.getMonth()
+          return (
+            <button
+              key={i}
+              onClick={() => onPick(yy, i)}
+              aria-current={on ? 'true' : undefined}
+              style={{ height: 56, borderRadius: 12, background: on ? 'var(--ink)' : 'var(--fill2)', color: on ? 'var(--onInk)' : 'var(--ink)', fontSize: 15, fontWeight: on || isNow ? 800 : 600, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, boxShadow: isNow && !on ? 'inset 0 0 0 2px var(--ink)' : undefined }}
+            >
+              {L(`${i + 1}월`, monthTitle(yy, i).split(' ')[0].slice(0, 3))}
+              <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: 3, background: has(yy, i) ? (on ? 'var(--onInk)' : 'var(--ink2)') : 'transparent' }} />
+            </button>
+          )
+        })}
+      </div>
+    </Sheet>,
+    document.querySelector('.app') ?? document.body,
   )
 }
 
@@ -209,52 +296,68 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
     const i = order.indexOf(tab) + n
     if (i >= 0 && i < order.length) setTab(order[i])
   }
-  const [mode, setMode] = useState<'est' | 'act'>('est')
+  const [mode, setMode] = useState<'vol' | 'est' | 'act'>('est')
   const [range, setRange] = useState<Range>('3m')
   const [day, setDay] = useState<string | null>(null)
   /** 기록 탭 달력이 보고 있는 달 (이번 달에서 몇 달 떨어졌나) */
   const [calOff, setCalOff] = useState(0)
-  const [anim, setAnim] = useState<null | { lift: LiftKey; from: Box[]; to: Box[]; phase: 0 | 1 }>(null)
+  const [anim, setAnim] = useState<null | { lift: LiftKey | 'E'; from: Box[]; to: Box[]; phase: 0 | 1 }>(null)
   const root = useRef<HTMLDivElement>(null)
   const cards = useRef<(HTMLButtonElement | null)[]>([])
   const u = s.settings.unit
-  const lastEtc = (s.etcLogs ?? [])[(s.etcLogs ?? []).length - 1]
+  const lastEtc = (s.etcLogs ?? []).filter((x) => x.items.length).slice(-1)[0]
   const ohp = ohpCard(s)
-  const toggle = () => setMode(mode === 'est' ? 'act' : 'est')
-  const series = (['S', 'B', 'D'] as LiftKey[]).map((k) => ({ lift: k, pts: liftPoints(s, k, mode).map((p) => ({ t: p.x, y: p.y })) }))
+  const MODES = ['vol', 'est', 'act'] as const
+  const toggle = () => setMode(MODES[(MODES.indexOf(mode) + 1) % 3])
+  const series = (['S', 'B', 'D'] as LiftKey[]).map((k) => ({ lift: k, pts: mode === 'vol' ? volumePoints(s, k) : liftPoints(s, k, mode).map((p) => ({ t: p.x, y: p.y })) }))
   const val = (k: LiftKey) => (mode === 'est' ? (latestEst(s, k) ?? s.lifts[k].oneRM) : s.lifts[k].oneRM)
-  const sum = CARD_ORDER.reduce((a, k) => a + val(k), 0)
+  /** 총볼륨: 오늘까지 7일 3대 합 */
+  const weekVol = (() => {
+    const from = ts(today()) - 7 * 86400000
+    return Math.round(s.sessions.filter((x) => x.lift !== 'O' && ts(x.date) > from).reduce((a, x) => a + setsVolume(x.sets), 0))
+  })()
+  const sum = mode === 'vol' ? weekVol : CARD_ORDER.reduce((a, k) => a + val(k), 0)
   /** 기록 탭 목록: 달력에 보이는 달의 세션과 1RM 테스트, 최근 것부터 */
   const cal = monthAt(calOff)
   const calKey = `${cal.y}-${String(cal.m + 1).padStart(2, '0')}`
+  // 시각(at)이 없는 기록은 넣은 순서(n)로. 같은 날에는 먼저 한 운동이 위로
   const history = [
-    ...s.sessions.map((x) => ({ id: x.id, date: x.date, lift: x.lift as LiftKey | 'E', tag: sessionTag(x), text: sessionLine(x, u) })),
-    ...(s.etcLogs ?? []).map((x) => ({ id: x.id, date: x.date, lift: 'E' as const, tag: L(`${x.items.length}종목`, `${x.items.length} exercises`), text: x.items.map((it) => L(it.ex.ko, it.ex.en)).join(' · ') })),
-    ...s.tests.map((x) => ({ id: x.id, date: x.date, lift: x.lift, tag: L('1RM 테스트', '1RM test'), text: `${x.attempts.map((a) => `${fmt(a.weight)} ${a.ok ? '✓' : '✗'}`).join(' · ')}` })),
+    ...s.sessions.map((x, n) => ({ id: x.id, date: x.date, lift: x.lift as LiftKey | 'E', tag: sessionTag(x), text: sessionLine(x, u), at: x.start ?? x.end, n })),
+    ...(s.etcLogs ?? []).filter((x) => x.items.length).map((x, n) => ({ id: x.id, date: x.date, lift: 'E' as const, tag: L(`${x.items.length}종목`, `${x.items.length} exercises`), text: x.items.map((it) => L(it.ex.ko, it.ex.en)).join(' · '), at: x.start || undefined, n: 1e6 + n })),
+    ...s.tests.map((x, n) => ({ id: x.id, date: x.date, lift: x.lift as LiftKey | 'E', tag: L('1RM 테스트', '1RM test'), text: `${x.attempts.map((a) => `${fmt(a.weight)} ${a.ok ? '✓' : '✗'}`).join(' · ')}`, at: x.at, n: 2e6 + n })),
   ]
     .filter((x) => x.date.startsWith(calKey))
-    .sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0))
+    .sort((x, y) => (x.date !== y.date ? (x.date < y.date ? 1 : -1) : (x.at ?? Infinity) - (y.at ?? Infinity) || x.n - y.n))
+  /** 날짜별로 묶기 (최근 날짜 먼저, 그날 안에서는 먼저 한 운동 먼저) */
+  const days: { date: string; items: typeof history }[] = []
+  for (const h of history) {
+    const last = days[days.length - 1]
+    if (last && last.date === h.date) last.items.push(h)
+    else days.push({ date: h.date, items: [h] })
+  }
 
-  /** 카드를 누르면 세 카드가 작아지며 위로 올라가 종목 탭이 된다 (목업 HomeFlow) */
-  const open = (k: LiftKey) => {
+  /** 카드를 누르면 다섯 칸(B·D·S·OHP·ETC)이 작아지며 위로 올라가 종목 탭이 된다 (목업 HomeFlow) */
+  const open = (k: LiftKey | 'E') => {
     if (anim) return
-    if (s.active?.lift === k) return go({ name: 'workout' })
+    const dest: Route = k === 'E' ? { name: 'etc', from: 'home' } : { name: 'lift', lift: k, from: 'home' }
+    if (k !== 'E' && s.active?.lift === k) return go({ name: 'workout' })
+    if (k === 'E' && s.etcActive) return go({ name: 'etcLobby' })
     const el = root.current
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go({ name: 'lift', lift: k })
+    if (!el || cards.current.some((c) => !c) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go(dest)
     const r0 = el.getBoundingClientRect()
     const safeTop = parseFloat(getComputedStyle(el).paddingTop) || 0
     const from = cards.current.map((c) => {
       const r = c!.getBoundingClientRect()
       return { x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height }
     })
-    // 종목 화면 탭 위치: 헤더 왼쪽 8 + 뒤로 44 + 4, 오른쪽 12, 탭 사이 4
+    // 종목 화면 탭 위치: 헤더 왼쪽 8 + 뒤로 44 + 4, 오른쪽 12, 탭 5칸 사이 4
     const navX = 56
     const navW = r0.width - navX - 12
-    const tw = (navW - 12) / 4
-    const to = [0, 1, 2].map((i) => ({ x: navX + i * (tw + 4), y: safeTop + 12, w: tw, h: 44 }))
+    const tw = (navW - 4 * (ANIM_KEYS.length - 1)) / ANIM_KEYS.length
+    const to = ANIM_KEYS.map((_, i) => ({ x: navX + i * (tw + 4), y: safeTop + 12, w: tw, h: 44 }))
     setAnim({ lift: k, from, to, phase: 0 })
     requestAnimationFrame(() => requestAnimationFrame(() => setAnim((a) => a && { ...a, phase: 1 })))
-    setTimeout(() => go({ name: 'lift', lift: k, from: 'home' }), 470)
+    setTimeout(() => go(dest), 470)
   }
 
   // 홈은 스크롤이 잠겨 있어서, 넘치면 티어 카드부터 단계별로 줄여 한 화면에 맞춘다 (0 보통 → 3 종목 티어 칸 숨김, 4면 스크롤 허용)
@@ -351,13 +454,13 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
             <h2 style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('3대 기록', 'Big 3')}
               <span className="num" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mute)' }}>
-                {L('합계', 'Total')} {fmt(sum)}
+                {mode === 'vol' ? L('최근 7일', 'Last 7 days') : L('합계', 'Total')} {fmt(sum)}
                 {u}
               </span>
             </h2>
-            <PillToggle value={mode === 'est' ? 0 : 1} onToggle={toggle} a={L('추정', 'Est.')} b={L('실제', 'Actual')} label={L('그래프 기준 바꾸기', 'Switch chart')} />
+            <PillTabs options={[L('총볼륨', 'Volume'), L('추정', 'Est.'), L('실제', 'Actual')]} value={MODES.indexOf(mode)} onChange={(i) => setMode(MODES[i])} label={L('그래프 기준', 'Chart basis')} />
           </div>
-          <button type="button" onClick={toggle} aria-label={L('눌러서 추정과 실제 전환', 'Tap to switch estimated and actual')} style={{ display: 'block', width: '100%' }}>
+          <button type="button" onClick={toggle} aria-label={L('눌러서 총볼륨 · 추정 · 실제 전환', 'Tap to switch volume, estimated and actual')} style={{ display: 'block', width: '100%' }}>
             <HomeChart series={series} range={range} />
           </button>
           <RangeTabs value={range} options={['1m', '3m', '6m', '1y', 'all']} onChange={setRange} />
@@ -401,7 +504,10 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
               big={ohp.big}
               height={fit >= 2 ? 56 : 64}
               label={L('OHP 훈련', 'OHP workout')}
-              onClick={() => go({ name: 'lift', lift: 'O', from: 'home' })}
+              btnRef={(el) => {
+                cards.current[3] = el
+              }}
+              onClick={() => open('O')}
             />
             <HalfCard
               bg={ETC_TH.acc}
@@ -412,7 +518,10 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
               height={fit >= 2 ? 56 : 64}
               label={L('자유 훈련', 'Free training')}
               arrow
-              onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
+              btnRef={(el) => {
+                cards.current[4] = el
+              }}
+              onClick={() => open('E')}
             />
           </div>
         </section>
@@ -424,23 +533,30 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
             <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L(`${cal.m + 1}월 기록`, `${monthTitle(cal.y, cal.m)}`)}</h2>
               {history.length === 0 && <p style={{ fontSize: 14, color: 'var(--mute)', padding: '8px 4px' }}>{L('이 달에는 기록이 없어요.', 'Nothing logged this month.')}</p>}
-              {history.map((h) => (
-                <button key={h.id} onClick={() => setDay(h.date)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 14, background: 'var(--fill2)', textAlign: 'left' }}>
-                  <span className="num" style={{ width: 40, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <span style={{ fontSize: 15, fontWeight: 800 }}>{L(`${+h.date.slice(8, 10)}일`, `${+h.date.slice(8, 10)}`)}</span>
-                    <span style={{ fontSize: 11, color: 'var(--mute)' }}>{weekHead()[new Date(h.date + 'T12:00:00').getDay()]}</span>
+              {days.map((d) => (
+                <button key={d.date} onClick={() => setDay(d.date)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 14, background: 'var(--fill2)', textAlign: 'left' }}>
+                  <span className="num" style={{ width: 40, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', alignSelf: 'flex-start', paddingTop: 2 }}>
+                    <span style={{ fontSize: 15, fontWeight: 800 }}>{L(`${+d.date.slice(8, 10)}일`, `${+d.date.slice(8, 10)}`)}</span>
+                    <span style={{ fontSize: 11, color: 'var(--mute)' }}>{weekHead()[new Date(d.date + 'T12:00:00').getDay()]}</span>
                   </span>
-                  <span style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 8, background: col(h.lift).acc, color: col(h.lift).on, fontSize: h.lift === 'E' ? 10 : 14, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{h.lift === 'E' ? 'ETC' : h.lift}</span>
-                  <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700 }}>
-                      {col(h.lift).name}{' '}
-                      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--mute)' }}>{h.tag}</span>
-                    </span>
-                    <span className="num" style={{ fontSize: 13, color: 'var(--sub)' }}>
-                      {h.text}
-                    </span>
+                  {/* 그날 한 운동들 (먼저 한 것 위로) */}
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {d.items.map((h) => (
+                      <span key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <span style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 8, background: col(h.lift).acc, color: col(h.lift).on, fontSize: h.lift === 'E' ? 10 : 14, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{h.lift === 'E' ? 'ETC' : h.lift}</span>
+                        <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                          <span style={{ fontSize: 14, fontWeight: 700 }}>
+                            {col(h.lift).name}{' '}
+                            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--mute)' }}>{h.tag}</span>
+                          </span>
+                          <span className="num" style={{ fontSize: 13, color: 'var(--sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {h.text}
+                          </span>
+                        </span>
+                      </span>
+                    ))}
                   </span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
                     <path d="M9 6l6 6-6 6" />
                   </svg>
                 </button>
@@ -466,9 +582,11 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
       </nav>
 
       {anim &&
-        CARD_ORDER.map((k, i) => {
+        ANIM_KEYS.map((k, i) => {
           const b = moving ? anim.to[i] : anim.from[i]
           const on = anim.lift === k
+          const th = k === 'E' ? ETC_TH : TH[k]
+          const half = k === 'O' || k === 'E'
           const t = `460ms ${EASE}`
           return (
             <div
@@ -481,19 +599,29 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
                 width: b.w,
                 height: b.h,
                 borderRadius: moving ? 0 : 16,
-                background: moving ? 'transparent' : TH[k].acc,
-                color: TH[k].on,
+                background: moving ? 'transparent' : th.acc,
+                color: th.on,
                 overflow: 'hidden',
                 zIndex: 5,
                 transition: `left ${t}, top ${t}, width ${t}, height ${t}, border-radius 460ms ease, background-color 300ms ease`,
               }}
             >
-              <div style={{ position: 'absolute', inset: 0, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, opacity: moving ? 0 : 1, transition: 'opacity 180ms ease' }}>
-                <CardFace k={k} est={cardEst(s, k)} live={false} main={mainText(s, k)} />
-              </div>
+              {half ? (
+                <div style={{ position: 'absolute', inset: 0, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, opacity: moving ? 0 : 1, transition: 'opacity 180ms ease' }}>
+                  {k === 'O' ? (
+                    <HalfFace name="OHP" small={ohp.small} big={ohp.big} fg={TH.O.on} />
+                  ) : (
+                    <HalfFace name="ETC" small={lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Free training')} big={lastEtc ? L(`${lastEtc.items.length}종목`, `${lastEtc.items.length} exercises`) : L('시작하기', 'Start')} fg={ETC_TH.on} arrow />
+                  )}
+                </div>
+              ) : (
+                <div style={{ position: 'absolute', inset: 0, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, opacity: moving ? 0 : 1, transition: 'opacity 180ms ease' }}>
+                  <CardFace k={k} est={cardEst(s, k)} live={false} main={mainText(s, k)} />
+                </div>
+              )}
               <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8, opacity: moving ? 1 : 0, transition: `opacity 260ms ease ${moving ? 200 : 0}ms` }}>
-                <span style={{ fontSize: 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
-                <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
+                <span style={{ fontSize: 15, fontWeight: on ? 700 : 500, color: on ? th.text : 'var(--sub)' }}>{th.tab}</span>
+                <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: th.acc }} />
               </div>
             </div>
           )
@@ -520,6 +648,9 @@ export const cardEst = (s: AppState, k: LiftKey) => {
   return e === null ? s.lifts[k].oneRM : Math.round(e * 10) / 10
 }
 
+/** 홈 카드 → 종목 화면 탭 순서 (종목 화면 위쪽 탭과 같다) */
+const ANIM_KEYS = [...CARD_ORDER, 'O', 'E'] as const
+
 /** 홈 OHP 칸 글자: 처방하는 프로그램이면 이번 훈련, 아니면 자유 기록의 지난번 */
 function ohpCard(s: AppState): { small: string; big: string } {
   if (hasOhp(s)) return { small: L('이번 훈련', 'Next'), big: mainText(s, 'O') ?? L('1RM 테스트', '1RM test') }
@@ -530,9 +661,18 @@ function ohpCard(s: AppState): { small: string; big: string } {
 }
 
 /** 홈 반쪽 칸 (OHP · ETC): 이름 | 작은 글씨 / 큰 글씨 */
-function HalfCard({ bg, fg, name, small, big, height, label, arrow, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; onClick: () => void }) {
+function HalfCard({ bg, fg, name, small, big, height, label, arrow, btnRef, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; btnRef?: (el: HTMLButtonElement | null) => void; onClick: () => void }) {
   return (
-    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: '8px 12px 8px 14px', display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
+    <button ref={btnRef} className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
+      <HalfFace name={name} small={small} big={big} fg={fg} arrow={arrow} />
+    </button>
+  )
+}
+const HALF_PAD = '8px 12px 8px 14px'
+
+function HalfFace({ name, small, big, fg, arrow }: { name: string; small: string; big: ReactNode; fg: string; arrow?: boolean }) {
+  return (
+    <>
       <span className="half-name" style={{ fontSize: 20, fontWeight: 900, letterSpacing: -0.5, flexShrink: 0 }}>{name}</span>
       <span className="half-div" aria-hidden="true" style={{ width: 1, height: 30, background: 'currentColor', opacity: 0.3, flexShrink: 0 }} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -546,7 +686,7 @@ function HalfCard({ bg, fg, name, small, big, height, label, arrow, onClick }: {
           <path d="M9 6l6 6-6 6" />
         </svg>
       )}
-    </button>
+    </>
   )
 }
 

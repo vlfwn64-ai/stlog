@@ -52,6 +52,22 @@ export function PillToggle({ value, onToggle, a, b, label }: { value: 0 | 1; onT
   )
 }
 
+/** 알약 모양 여러 칸 고르기 (총볼륨 / 추정 / 실제) */
+export function PillTabs({ options, value, onChange, label }: { options: string[]; value: number; onChange: (i: number) => void; label: string }) {
+  return (
+    <div role="group" aria-label={label} style={{ display: 'flex', gap: 2, padding: 4, borderRadius: 999, background: 'var(--fill)', flexShrink: 0 }}>
+      {options.map((o, i) => {
+        const on = i === value
+        return (
+          <button key={o} type="button" aria-pressed={on} onClick={() => onChange(i)} style={{ height: 32, padding: '0 12px', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: 13, whiteSpace: 'nowrap', background: on ? 'var(--pill)' : 'transparent', color: on ? 'var(--ink)' : 'var(--mute)', fontWeight: on ? 700 : 600 }}>
+            {o}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** 네모난 단위 토글 (kg / lb 등) */
 export function SegToggle<T extends string>({ options, value, onChange, minWidth = 44, height = 36 }: { options: T[]; value: T; onChange: (v: T) => void; minWidth?: number; height?: number }) {
   return (
@@ -281,9 +297,12 @@ const niceRange = (vals: number[]) => {
   let lo = Math.min(...vals)
   let hi = Math.max(...vals)
   const pad = Math.max(5, (hi - lo) * 0.2)
-  lo = Math.floor((lo - pad) / 5) * 5
-  hi = Math.ceil((hi + pad) / 5) * 5
-  return { lo, hi }
+  // 볼륨처럼 큰 숫자는 100 단위로 끊는다
+  const step = hi - lo >= 1000 || hi >= 3000 ? 100 : 5
+  lo = Math.floor((lo - pad) / step) * step
+  hi = Math.ceil((hi + pad) / step) * step
+  if (lo < 0 && Math.min(...vals) >= 0) lo = 0
+  return { lo, hi, step }
 }
 
 export type Range = 'cycle' | '1m' | '3m' | '6m' | '1y' | 'all'
@@ -467,9 +486,9 @@ export function HomeChart({ series, range }: { series: { lift: LiftKey; pts: { t
   const X = (t: number) => +(hx0 + ((hx1 - hx0) * (t - t0)) / (t1 - t0)).toFixed(1)
   const per = series.map((sr) => ({ lift: sr.lift, pts: perDay(sr.pts) }))
   const vals = per.flatMap((sr) => smoothLine(sr.pts, t0, t1, X, () => 0)?.vals ?? [])
-  const { lo, hi } = niceRange(vals.length ? vals : flat.map((p) => p.y))
+  const { lo, hi, step } = niceRange(vals.length ? vals : flat.map((p) => p.y))
   const Y = (v: number) => +(hbot - ((v - lo) / (hi - lo)) * (hbot - htop)).toFixed(1)
-  const ticks = [hi, Math.round((lo + hi) / 2 / 5) * 5, lo]
+  const ticks = [hi, Math.round((lo + hi) / 2 / step) * step, lo]
   // 값 글자는 서로 겹치지 않게 띄운다
   const lines = per
     .map((sr) => {

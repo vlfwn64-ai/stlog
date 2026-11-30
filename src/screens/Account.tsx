@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { choose, linkedProviders, providerOf, push, retrySync, signIn, signOut, useCloud } from '../cloud'
+import { choose, linkedProviders, providerOf, push, retrySync, signIn, signOut, startGuest, useCloud } from '../cloud'
 import type { Provider } from '../cloud'
 import { L, isEn, timesLabel } from '../i18n'
 import type { AppState } from '../store'
@@ -42,24 +42,30 @@ export function LoginScreen() {
     <div className="screen">
       <Brand />
       <div style={{ animation: 'up 420ms cubic-bezier(0.2,0.8,0.2,1) both' }}>
-        <LoginButtons busy={busy} onPick={go} />
+        <LoginButtons busy={busy} onPick={go} onGuest={startGuest} />
       </div>
     </div>
   )
 }
 
 /** 로그인 버튼 + 안내. 시작 화면에서는 안 보이게 자리만 차지한다 (로고 위치를 맞추려고) */
-function LoginButtons({ busy, onPick }: { busy: Provider | null; onPick: (p: Provider) => void }) {
+export function LoginButtons({ busy, onPick, onGuest, inSheet }: { busy: Provider | null; onPick: (p: Provider) => void; onGuest?: () => void; inSheet?: boolean }) {
   return (
-    <div style={{ padding: '12px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ padding: inSheet ? 0 : '12px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <button disabled={!!busy} onClick={() => onPick('kakao')} style={{ ...big, background: '#FEE500', color: 'rgba(0,0,0,0.85)', opacity: busy && busy !== 'kakao' ? 0.5 : 1 }}>
         {busy === 'kakao' ? L('연결 중…', 'Connecting…') : L('카카오로 시작하기', 'Continue with Kakao')}
       </button>
       <button disabled={!!busy} onClick={() => onPick('google')} style={{ ...big, background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line2)', opacity: busy && busy !== 'google' ? 0.5 : 1 }}>
         {busy === 'google' ? L('연결 중…', 'Connecting…') : L('Google로 시작하기', 'Continue with Google')}
       </button>
+      {onGuest && (
+        <button disabled={!!busy} onClick={onGuest} style={{ height: 44, fontSize: 15, fontWeight: 600, color: 'var(--sub)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          {L('로그인 없이 게스트로 시작', 'Continue as guest')}
+        </button>
+      )}
       <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--faint)', textAlign: 'center', paddingTop: 4 }}>
         {L('로그인하면 기록이 클라우드에 저장돼요. ', 'Your log is saved to the cloud. ')}
+        {onGuest && L('게스트는 이 기기에만 남아요. ', 'As a guest it stays on this device. ')}
         <a href={`${import.meta.env.BASE_URL}privacy.html${isEn() ? '#en' : ''}`} target="_blank" rel="noreferrer" style={{ color: 'var(--mute)', textDecoration: 'underline' }}>
           {L('개인정보처리방침', 'Privacy policy')}
         </a>
@@ -77,7 +83,7 @@ export function Splash({ loading }: { loading?: boolean }) {
       <Brand />
       <div style={{ position: 'relative' }}>
         <div aria-hidden="true" style={{ visibility: 'hidden' }}>
-          <LoginButtons busy={null} onPick={() => {}} />
+          <LoginButtons busy={null} onPick={() => {}} onGuest={() => {}} />
         </div>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '12px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 12 }}>
         {(failed || loading) && (

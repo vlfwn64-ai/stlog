@@ -68,7 +68,7 @@ const ohpSessions = (s: AppState) =>
 let swipe: { x: number; y: number } | null = null
 
 /** 프로그램 밖 OHP: 자유 기록 + 1RM 추이 (OHP 탭·홈 OHP 칸에서 들어온다) */
-export function OhpFree({ go }: { go: Go }) {
+export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?: 'left' | 'right' }) {
   const s = useApp()
   const th = TH.O
   const u = s.settings.unit
@@ -109,7 +109,7 @@ export function OhpFree({ go }: { go: Go }) {
     >
       <LiftTabs cur="O" go={go} />
 
-      <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0' }}>
+      <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) both' : slide ? `${slide === 'right' ? 'fromRight' : 'fromLeft'} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}>
         <h1 className="num" style={{ fontSize: 21, fontWeight: 800 }}>
           {lastBest ? (
             <>
@@ -177,7 +177,7 @@ export function OhpFree({ go }: { go: Go }) {
         <div style={{ height: 16 }} />
       </main>
 
-      <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)' }}>
+      <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both' : undefined }}>
         <button onClick={() => go({ name: 'test', lift: 'O' })} style={{ width: 96, flexShrink: 0, height: 56, borderRadius: 14, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 16, fontWeight: 800, color: th.deep }}>
           TEST
         </button>
