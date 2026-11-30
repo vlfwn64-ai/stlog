@@ -603,17 +603,18 @@ export function EtcLobby({
           gap: 8,
         }}
       >
-        {(log || items.length > 0) && (
+        {/* 훈련 종료는 시작하자마자 보인다 (아직 운동이 없으면 '기록 없이 끝낼까요?') */}
+        {(log || a) && (
           <button
             onClick={() => setAsk(log ? "delete" : "end")}
             style={{
-              width: 120,
+              width: log ? 120 : 92,
               flexShrink: 0,
               height: 56,
               borderRadius: 14,
               border: "1.5px solid var(--line)",
               background: "var(--surface)",
-              fontSize: 16,
+              fontSize: log ? 16 : 15,
               fontWeight: 700,
               color: "var(--ink2)",
             }}
