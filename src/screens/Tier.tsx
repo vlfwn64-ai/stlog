@@ -259,7 +259,8 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
             </span>
           )}
         </span>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {/* 다음 티어까지 막대: 홈에서는 아래 종목 칸과 조금 띄운다 */}
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: big && !short ? 10 : 0 }}>
           <span className="num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700 }}>
             <span style={{ color: 'var(--mute)' }}>{t.tier.name()}</span>
             <span style={{ color: t.next ? t.next.text : t.tier.text }}>{nextText(t, u)}</span>

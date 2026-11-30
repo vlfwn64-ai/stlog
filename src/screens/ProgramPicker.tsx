@@ -7,7 +7,6 @@ import type { Level, ProgramId } from '../logic/programs'
 import { WEEK_FREQ, byLevel, levelName, programOf } from '../logic/programs'
 import { COMMON_NOTES, PROGRAM_INFO } from '../logic/programInfo'
 import { TH } from '../theme'
-import { Sheet } from '../ui'
 
 const FREQ_LIFTS = ['B', 'D', 'S', 'O'] as const
 /** 1.5 → "1.5", 없음 → "–" */
@@ -166,7 +165,7 @@ function Rich({ text }: { text: string }) {
 /** 수준 순서대로 모든 프로그램 (자세히 보기에서 옆으로 넘기는 순서) */
 const ALL = ([0, 1, 2] as Level[]).flatMap((lv) => byLevel(lv))
 
-/** 프로그램 자세히: 간단한 설명 + 자세한 설명, 옆으로 밀면 다른 프로그램 */
+/** 프로그램 자세히 (새 페이지): 간단한 설명 + 자세한 설명, 옆으로 밀면 다른 프로그램 */
 export function ProgramDetail({ start, current, onClose, onPick }: { start: ProgramId; current?: ProgramId; onClose: () => void; onPick?: (id: ProgramId) => void }) {
   const [idx, setIdx] = useState(Math.max(0, ALL.findIndex((p) => p.id === start)))
   const pager = useRef<HTMLDivElement>(null)
@@ -187,9 +186,6 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
     const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
     if (i !== idx) {
       setIdx(i)
-      // 다른 프로그램으로 넘기면 위에서부터
-      const sheet = el.closest('.sheet')
-      if (sheet) sheet.scrollTop = 0
     }
   }
   const p = ALL[idx]
@@ -206,11 +202,16 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
       </svg>
     </button>
   )
+  // 새 페이지: 화면 전체를 덮는다 (설정 시트·온보딩 위로)
   return createPortal(
-    <Sheet onClose={onClose} tall gap={12}>
-      {/* 위: 이전·다음 + 점 (지금 몇 번째인지) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {arrow(-1)}
+    <div className="screen" role="dialog" aria-modal="true" aria-label={L('프로그램 자세히', 'Program details')} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'var(--bg)', animation: 'fromRight 260ms cubic-bezier(0.2,0.8,0.2,1) both' }}>
+      {/* 위: 뒤로 · 지금 몇 번째인지(점) · 이전·다음 */}
+      <header style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px 10px 8px', borderBottom: '1px solid var(--fill)' }}>
+        <button onClick={onClose} aria-label={L('뒤로', 'Back')} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mute)' }}>
             {levelName(p.level)} · {idx + 1}/{ALL.length}
@@ -221,14 +222,15 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
             ))}
           </span>
         </div>
+        {arrow(-1)}
         {arrow(1)}
-      </div>
+      </header>
 
-      <div ref={pager} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', margin: '0 -20px' }}>
+      <div ref={pager} onScroll={onScroll} style={{ flex: 1, minHeight: 0, display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none' }}>
         {ALL.map((x) => {
           const info = PROGRAM_INFO[x.id]
           return (
-            <article key={x.id} style={{ flex: '0 0 100%', scrollSnapAlign: 'start', boxSizing: 'border-box', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <article key={x.id} className="scroll" style={{ flex: '0 0 100%', height: '100%', overflowY: 'auto', scrollSnapAlign: 'start', boxSizing: 'border-box', padding: '16px 20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <header style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <h2 style={{ fontSize: 22, fontWeight: 800 }}>{x.name()}</h2>
@@ -279,7 +281,7 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
         })}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, position: 'sticky', bottom: 0, background: 'var(--surface)', paddingTop: 8 }}>
+      <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)', borderTop: '1px solid var(--fill)', background: 'var(--bg)' }}>
         <button onClick={onClose} style={{ width: 96, flexShrink: 0, height: 52, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
           {L('닫기', 'Close')}
         </button>
@@ -289,7 +291,7 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
           </button>
         )}
       </div>
-    </Sheet>,
+    </div>,
     host,
   )
 }
