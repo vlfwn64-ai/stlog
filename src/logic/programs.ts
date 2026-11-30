@@ -686,6 +686,23 @@ export const PROGRAMS: Program[] = [
   wrap(conjugate, false),
   wrap(rts, false),
 ]
+/**
+ * 종목별 주당 권장 횟수 (B · D · S · OHP 순, null = 이 프로그램은 OHP 처방 없음)
+ * 원래 프로그램 기준이되, 이 앱이 한 세션 = 한 줄로 세는 프로그램(Candito·ST LOG 기본)은 앱 기준
+ */
+export const WEEK_FREQ: Record<ProgramId, [number, number, number, number | null]> = {
+  ss: [1.5, 1.5, 3, 1.5], // A/B 번갈아: 스쿼트 매번, 벤치·OHP·데드는 번갈아
+  linear: [1.5, 1.5, 3, 1.5], // StrongLifts A/B
+  gzclp: [1, 1, 1, 1], // T1 기준 (T2는 보조 운동으로)
+  texas: [1.5, 1, 3, 1.5], // 스쿼트 볼륨·회복·강도, 벤치·OHP 번갈아, 데드 주 1회
+  '531': [1, 1, 1, 1], // 주 4일, 하루 한 종목
+  candito: [1, 1, 1, null], // 앱은 한 세션 = 한 주
+  stlog: [1, 1, 1, null], // 종목별 주 1회 권장
+  sheiko: [2, 1, 2, null], // 벤치·스쿼트 자주, 데드 적게
+  conjugate: [2, 2, 2, null], // ME 1 + DE 1
+  rts: [3, 2, 3, null], // 볼륨·파워·근력일
+}
+
 /** 예전 프로그램 id → 지금 id (저장된 기록·설정용) */
 const OLD: Record<string, ProgramId> = { rpe1: 'rts', block6: 'candito' }
 export const normProgram = (id?: string): ProgramId | undefined => (id ? (OLD[id] ?? (PROGRAMS.some((x) => x.id === id) ? (id as ProgramId) : undefined)) : undefined)
