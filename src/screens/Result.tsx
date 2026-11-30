@@ -30,7 +30,7 @@ export default function Result({ id, go }: { id: string; go: Go }) {
   else {
     next = groupSets(prog.sets(lift, p, stepOf(s))).map((x, i) => ({
       k: x.type,
-      what: `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}`,
+      what: `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}${x.at !== undefined ? ` @${x.at}` : ''}`,
       chip:
         i === 0
           ? n

@@ -32,7 +32,8 @@ export function startWorkout(lift: LiftKey, deload = false) {
     ]
   } else {
     const work = prog.sets(lift, p, st)
-    const top = Math.max(...work.map((w) => w.weight))
+    // 본세트가 피라미드로 올라가는 프로그램은 첫 본세트까지만 웜업
+    const top = prog.warmFirst ? work[0].weight : Math.max(...work.map((w) => w.weight))
     sets = [
       ...warmups(top, { lift, step: st, bar, unit, heavy: prog.heavy(p) }).map((w) => row('W', w.weight, w.reps)),
       ...work.map((w) => row(w.type, w.weight, w.reps, { goal: w.reps, ...(w.rpe ? {} : { noRpe: true }) })),
@@ -189,7 +190,7 @@ export function changeUnit(to: Unit) {
   const lifts = Object.fromEntries(
     (Object.keys(s.lifts) as LiftKey[]).map((k) => {
       const p = s.lifts[k]
-      const q = { ...p, oneRM: five(p.oneRM), top: roundDown(p.top * f, st), backoff: roundDown(p.backoff * f, st), ...(p.tm !== undefined ? { tm: roundDown(p.tm * f, st) } : {}) }
+      const q = { ...p, oneRM: five(p.oneRM), top: roundDown(p.top * f, st), backoff: roundDown(p.backoff * f, st), ...(p.tm !== undefined ? { tm: roundDown(p.tm * f, st) } : {}), ...(p.base !== undefined ? { base: roundDown(p.base * f, st) } : {}) }
       return [k, withMain(progOf(s), k, q, st)]
     }),
   ) as typeof s.lifts

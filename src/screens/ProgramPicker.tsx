@@ -24,7 +24,7 @@ export function LevelTabs({ value, rec, onChange }: { value: Level; rec?: Level;
   )
 }
 
-/** 프로그램 두 개 중 고르기. compact면 이름·흐름만 (설정) */
+/** 수준별 프로그램 중 고르기. compact면 이름·흐름만 (설정) */
 export function ProgramCards({ level, value, current, compact, onChange }: { level: Level; value: ProgramId; current?: ProgramId; compact?: boolean; onChange: (id: ProgramId) => void }) {
   return (
     <div role="radiogroup" aria-label={L('프로그램', 'Program')} style={{ display: 'flex', flexDirection: 'column', gap: compact ? 8 : 10 }}>

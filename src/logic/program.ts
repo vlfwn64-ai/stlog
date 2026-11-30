@@ -2,7 +2,8 @@
 
 export type LiftKey = 'S' | 'B' | 'D'
 export type Unit = 'kg' | 'lb'
-export type Stage = 1 | 2 | 3 | 4
+/** 사이클 안의 줄 번호 (Candito 6주가 6줄로 가장 길다) */
+export type Stage = 1 | 2 | 3 | 4 | 5 | 6
 /** N: 일반 세트 (칸에 1, 2, 3 번호) */
 export type SetType = 'N' | 'W' | 'T' | 'B' | 'A' | 'D' | 'S' | 'F'
 /** RPE 값. 'fail'은 실패, 'skip'은 잘 모르겠음 (무게 계산에 안 씀) */
@@ -118,11 +119,13 @@ export interface LiftProgress {
   backoff: number
   /** 증량 없이 끝난 연속 세션 수 */
   stall: number
-  /** 트레이닝 맥스 (5/3/1 방식) */
+  /** 트레이닝 맥스 (5/3/1) */
   tm?: number
-  /** 이번 줄에서 한 세션 수 (6주 블록) */
+  /** 프로그램별 기준 무게 (Texas 강도일 5회 목표, Candito 기준 1RM, RTS 추정 1RM, Conjugate ME 싱글) */
+  base?: number
+  /** 이번 줄에서 한 세션 수 (Sheiko·RTS 블록, Conjugate DE 파동) */
   count?: number
-  /** 3주차 암렙 실패 (5/3/1 방식) */
+  /** 3주차 암렙 실패 (5/3/1) */
   fail?: boolean
 }
 

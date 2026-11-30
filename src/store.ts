@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/program'
 import { stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
-import { programOf, withMain } from './logic/programs'
+import { normProgram, programOf, withMain } from './logic/programs'
 import type { Exercise, ExerciseRef } from './exercises'
 
 export interface Settings {
@@ -25,7 +25,7 @@ export interface Settings {
   miracle?: boolean
   /** 언어 (없으면 기기 언어) */
   lang?: 'ko' | 'en'
-  /** 훈련 프로그램 (없으면 ST LOG 기본) */
+  /** 훈련 프로그램 (없으면 ST LOG 기본). 예전 id는 normProgram으로 바꿔 읽는다 */
   program?: ProgramId
   /** 성별·키(cm)·몸무게(설정 단위) */
   body?: Body
@@ -211,6 +211,8 @@ function load(): AppState {
       const settings = { ...d.settings, ...p.settings }
       // 테마를 직접 고른 적이 없으면 기본은 시스템 설정
       if (!settings.themeChosen) settings.theme = 'system'
+      // 예전 프로그램 id(rpe1·block6)는 지금 id로
+      settings.program = normProgram(settings.program)
       return { ...d, ...p, settings }
     }
   } catch {

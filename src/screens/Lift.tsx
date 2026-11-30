@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import type { LiftKey } from '../logic/program'
 import { deloadSets, firstAttempt, warmups } from '../logic/program'
 import type { Program } from '../logic/programs'
-import { atTest, groupSets, levelName, mainSet, phaseTitle, programOf, repsText } from '../logic/programs'
+import { atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle } from '../logic/programs'
 import { cancelWorkout, goNextStage, previewNextStage, startWorkout } from '../actions'
 import type { AppState, SessionLog } from '../store'
 import { progOf, step as stepOf, useApp } from '../store'
@@ -111,7 +111,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const fa = firstAttempt(p.oneRM, st)
   const bar = s.settings.bar
   const testWarm = warmups(fa, { lift, step: st, bar, unit: u, heavy: true })
-  const todayWarm = warmups(main?.weight ?? p.top, { lift, step: st, bar, unit: u, heavy: prog.heavy(p) })
+  const todayWarm = warmups((prog.warmFirst ? work[0]?.weight : main?.weight) ?? p.top, { lift, step: st, bar, unit: u, heavy: prog.heavy(p) })
+  const nextWord = prog.nextWord?.() ?? L('다음 단계', 'Next stage')
   const dlWarm = warmups(dl[0].weight, { lift, step: st, bar, unit: u, heavy: false })
   const lastSession = [...s.sessions].reverse().find((x) => x.lift === lift && !x.deload && mainOf(x))
   const lastTop = lastSession && mainOf(lastSession)
@@ -194,7 +195,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             </>
           ) : (
             <>
-              {prog.id === 'stlog' ? L(`${main.reps}회 탑`, `Top ${main.reps}`) : phaseTitle(prog, lift, p.stage)}{' '}
+              {prog.id === 'stlog' ? L(`${main.reps}회 탑`, `Top ${main.reps}`) : todayTitle(prog, lift, p)}{' '}
               <span style={{ color: th.text }}>
                 {fmt(main.weight)}
                 {u}
@@ -260,6 +261,12 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               {p.tm !== undefined && (
                 <span className="num" style={{ fontSize: 12, color: 'var(--mute)' }}>
                   {L('트레이닝 맥스', 'Training max')} {fmt(p.tm)}
+                  {u}
+                </span>
+              )}
+              {p.base !== undefined && prog.baseLabel && (
+                <span className="num" style={{ fontSize: 12, color: 'var(--mute)' }}>
+                  {prog.baseLabel()} {fmt(p.base)}
                   {u}
                 </span>
               )}
@@ -351,7 +358,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               {mainW}
             </span>
             <span style={{ fontSize: 14, color: 'var(--sub)' }}>
-              {th.name} · {prog.id === 'stlog' ? L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`) : `${prog.name()} · ${phaseTitle(prog, lift, p.stage)}`}
+              {th.name} · {prog.id === 'stlog' ? L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`) : `${prog.name()} · ${todayTitle(prog, lift, p)}`}
             </span>
           </div>
           <SummaryRows
@@ -359,8 +366,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             rows={[
               [`${L('웜업', 'Warm-up')} ${setsLabel(todayWarm.length)}`, todayWarm.map((w) => fmt(w.weight)).join(' → ')],
               ...work.map((x, i): [string, string] => [
-                x.type === 'B' ? L('백오프', 'Back-off') : x.type === 'A' ? L('암렙', 'AMRAP') : prog.id === 'stlog' || prog.id === 'rpe1' ? L('탑세트', 'Top set') : `${L('본세트', 'Set')}${work.filter((y) => y.type !== 'B').length > 1 ? ` ${i + 1}` : ''}`,
-                `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}`,
+                x.type === 'B' ? L('백오프', 'Back-off') : x.type === 'A' ? L('암렙', 'AMRAP') : prog.topSet && x.type === 'T' ? L('탑세트', 'Top set') : `${L('본세트', 'Set')}${work.filter((y) => y.type !== 'B').length > 1 ? ` ${i + 1}` : ''}`,
+                `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}${x.at !== undefined ? ` @${x.at}` : ''}`,
               ]),
             ]}
           />
@@ -415,10 +422,10 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
       {pop === 'next' && nextP && (
         <Confirm
           lift={lift}
-          eyebrow={`${th.name} · ${prog.id === '531' ? L('다음 주', 'Next week') : L('다음 단계', 'Next stage')}`}
-          title={prog.id === '531' ? L('다음 주로 넘어갈까요?', 'Move to the next week?') : L('다음 단계로 넘어갈까요?', 'Move to the next stage?')}
+          eyebrow={`${th.name} · ${nextWord}`}
+          title={L(`${nextWord}로 넘어갈까요?`, `Move to the ${nextWord.toLowerCase()}?`)}
           rows={[
-            [L('지금', 'Now'), `${phaseTitle(prog, lift, p.stage)} · ${mainW}`],
+            [L('지금', 'Now'), `${todayTitle(prog, lift, p)} · ${mainW}`],
             ...((atTest(prog, nextP)
               ? [
                   [L('다음', 'Next'), L('1RM 테스트', '1RM test')],
@@ -427,7 +434,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               : (() => {
                   const m = mainSet(prog, lift, nextP, st)
                   return [
-                    [L('다음', 'Next'), `${nextPre?.newCycle ? `${L('새 사이클', 'New cycle')} · ` : ''}${phaseTitle(prog, lift, nextP.stage)}${m ? ` · ${fmt(m.weight)}${u} × ${repsText(m)}` : ''}`],
+                    [L('다음', 'Next'), `${nextPre?.newCycle ? `${L('새 사이클', 'New cycle')} · ` : ''}${todayTitle(prog, lift, nextP)}${m ? ` · ${fmt(m.weight)}${u} × ${repsText(m)}` : ''}`],
                     ...(nextP.tm !== undefined && nextPre?.newCycle ? [[L('트레이닝 맥스', 'Training max'), `${fmt(p.tm ?? 0)} → ${fmt(nextP.tm)}${u}`]] : []),
                   ]
                 })()) as [string, string][]),
