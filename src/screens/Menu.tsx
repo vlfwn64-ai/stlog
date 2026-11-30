@@ -15,6 +15,7 @@ import { LevelTabs, ProgramCards } from './ProgramPicker'
 import { GEAR, allGear, progOf, setState, useApp } from '../store'
 import { CARD_ORDER, TH, fmt, gearName } from '../theme'
 import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
+import { PREVIEW } from '../config'
 import type { Go } from '../App'
 
 type Pop = null | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body'
@@ -147,7 +148,7 @@ export default function Menu({ go }: { go: Go }) {
           {cloudReady && cloud.session && <Row label={L('로그아웃', 'Sign out')} value="›" onClick={() => setPop('reset')} color="#D92B3A" />}
           {admin && <Row label={L('관리자', 'Admin')} value={`${L('사용자 기록', 'User data')} ›`} onClick={() => go({ name: 'admin' })} />}
         </Section>
-        <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.6</div>
+        <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.6{PREVIEW ? L(' · 미리보기 (서버에 저장 안 됨)', ' · Preview (not saved to server)') : ''}</div>
       </main>
 
       {pop === 'rm' && (

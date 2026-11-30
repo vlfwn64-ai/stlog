@@ -4,6 +4,7 @@ import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
 import { normProgram, programOf, recalcE1rm, withMain } from './logic/programs'
 import type { Exercise, ExerciseRef } from './exercises'
+import { PREVIEW } from './config'
 
 export interface Settings {
   unit: Unit
@@ -165,7 +166,8 @@ export interface AppState {
   updatedAt?: number
 }
 
-const KEY = 'stlog:v1'
+// 미리보기는 따로 저장해서 원래 앱 기록을 건드리지 않는다
+const KEY = PREVIEW ? 'stlog:preview' : 'stlog:v1'
 
 export const GEAR = ['벨트', '스트랩', '니슬리브', '니랩', '리스트랩', '엘보슬리브', '역도화']
 

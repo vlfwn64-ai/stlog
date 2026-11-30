@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
+import { PREVIEW, SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
 import type { AppState } from './store'
 import { getState, onChange, prepare, resetAll, setState } from './store'
 
@@ -220,6 +220,8 @@ async function fetchRemote(): Promise<{ data: AppState; at: number } | null | 'e
 /** 지금 기기 기록을 클라우드에 올린다 */
 export async function push() {
   if (!sb || !cs.session) return
+  // 미리보기는 클라우드에 올리지 않는다 (원래 앱 기록 보호)
+  if (PREVIEW) return emit({ status: 'idle' })
   emit({ status: 'syncing' })
   const s = getState()
   const at = s.updatedAt ?? Date.now()

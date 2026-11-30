@@ -10,6 +10,7 @@ import { Elapsed } from './Etc'
 import { HomeChart, PillToggle, RangeTabs, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Pt } from '../ui'
+import { PREVIEW } from '../config'
 import type { Go, Tab } from '../App'
 import { GrowthTiers, HomeTierBig, TierSheet } from './Tier'
 import DaySheet from './DaySheet'
@@ -275,6 +276,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}>ST LOG</span>
           {tab === 'home' && <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>}
+          {PREVIEW && <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 12, fontWeight: 800, lineHeight: '22px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>}
         </span>
         <button aria-label={L('메뉴 열기', 'Open menu')} onClick={() => go({ name: 'menu' })} style={arrowBtn}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
