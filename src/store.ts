@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/program'
-import { stepOf } from './logic/program'
+import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/program'
+import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
 import { normProgram, programOf, withMain } from './logic/programs'
 import type { Exercise, ExerciseRef } from './exercises'
@@ -14,7 +14,8 @@ export interface Settings {
   customGear: string[]
   /** 목록에서 지운 기본 장비 */
   removedGear?: string[]
-  goal: Record<LiftKey, number>
+  /** 목표 1RM (3대만) */
+  goal: Record<Big3, number>
   /** 화면 테마 */
   theme: 'light' | 'dark' | 'system'
   /** 사용자가 테마를 직접 골랐는지 (안 골랐으면 시스템을 따른다) */
@@ -180,11 +181,25 @@ export function initLift(program: ProgramId | undefined, lift: LiftKey, oneRM: n
   return withMain(prog, lift, prog.init(lift, oneRM, step), step)
 }
 
-export function initialLifts(now: Record<LiftKey, number>, minPlate: number, program?: ProgramId): Record<LiftKey, LiftState> {
+/** OHP 1RM을 모를 때 처음 값: 벤치 1RM의 60% (설정에서 바꿀 수 있다) */
+export const ohpGuess = (benchRM: number, minPlate: number) => Math.max(stepOf(minPlate), roundDown(benchRM * 0.6, stepOf(minPlate)))
+
+export function initialLifts(now: Record<Big3, number> & { O?: number }, minPlate: number, program?: ProgramId): Record<LiftKey, LiftState> {
   const step = stepOf(minPlate)
-  const mk = (k: LiftKey): LiftState => ({ ...initLift(program, k, now[k], step), cycleStart: today(), cycle: 1 })
-  return { S: mk('S'), B: mk('B'), D: mk('D') }
+  const mk = (k: LiftKey, rm: number): LiftState => ({ ...initLift(program, k, rm, step), cycleStart: today(), cycle: 1 })
+  return { S: mk('S', now.S), B: mk('B', now.B), D: mk('D', now.D), O: mk('O', now.O ?? ohpGuess(now.B, minPlate)) }
 }
+
+/** OHP가 없던 예전 기록이면 OHP 상태를 채운다 (불러올 때·서버에서 받을 때) */
+export function withOhp(s: AppState): AppState {
+  if (s.lifts.O) return s
+  const st = stepOf(s.settings.minPlate)
+  const rm = ohpGuess(s.lifts.B.oneRM, s.settings.minPlate)
+  return { ...s, lifts: { ...s.lifts, O: { ...initLift(s.settings.program, 'O', rm, st), cycleStart: today(), cycle: 1 } } }
+}
+
+/** 지금 프로그램에 OHP 칸이 있는지 */
+export const hasOhp = (s: AppState) => programOf(s.settings.program).ohp
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)
@@ -213,7 +228,7 @@ function load(): AppState {
       if (!settings.themeChosen) settings.theme = 'system'
       // 예전 프로그램 id(rpe1·block6)는 지금 id로
       settings.program = normProgram(settings.program)
-      return { ...d, ...p, settings }
+      return withOhp({ ...d, ...p, settings })
     }
   } catch {
     /* 저장소를 못 읽으면 기본값 */

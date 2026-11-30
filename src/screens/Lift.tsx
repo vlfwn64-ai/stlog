@@ -1,6 +1,6 @@
 import { L, attemptLabel, setsLabel } from '../i18n'
 import { useRef, useState } from 'react'
-import type { LiftKey } from '../logic/program'
+import type { Big3, LiftKey } from '../logic/program'
 import { deloadSets, firstAttempt, warmups } from '../logic/program'
 import type { Program } from '../logic/programs'
 import { atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle } from '../logic/programs'
@@ -95,7 +95,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const toggle = () => setMode(mode === 'est' ? 'act' : 'est')
 
   const est = latestEst(s, lift)
-  const goal = s.settings.goal[lift]
+  // OHP는 목표가 없다 (3대만)
+  const goal = lift === 'O' ? null : s.settings.goal[lift]
   const live = s.active?.lift === lift
   const otherLive = !!s.active && !live
   const prog = progOf(s)
@@ -157,6 +158,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         const dy = t.clientY - st0.y
         // 옆으로 확실히 민 경우만 (세로 스크롤과 구분)
         if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+        // OHP 화면은 종목 탭 밖이라 옆으로 밀어도 안 넘어간다
+        if (lift === 'O') return
         const i = CARD_ORDER.indexOf(lift)
         const j = i + (dx < 0 ? 1 : -1)
         if (j === CARD_ORDER.length) return go({ name: 'etc', from: 'right' })
@@ -170,21 +173,26 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        <nav aria-label={L('종목', 'Lifts')} style={{ display: 'flex', gap: 4, flex: 1 }}>
-          {CARD_ORDER.map((k) => {
-            const on = k === lift
-            return (
-              <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: CARD_ORDER.indexOf(k) > CARD_ORDER.indexOf(lift) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-                <span style={{ fontSize: 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
-                <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
-              </button>
-            )
-          })}
-          <button onClick={() => go({ name: 'etc', from: 'right' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-            <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
-            <span style={{ width: '60%', height: 3, borderRadius: 2, background: ETC_TH.acc }} />
-          </button>
-        </nav>
+        {lift === 'O' ? (
+          // OHP: 종목 탭 없이 제목만 (3대 탭 밖)
+          <h1 style={{ flex: 1, fontSize: 18, fontWeight: 800, color: th.text, padding: '10px 0 12px' }}>{L('OHP · 오버헤드프레스', 'OHP · Overhead Press')}</h1>
+        ) : (
+          <nav aria-label={L('종목', 'Lifts')} style={{ display: 'flex', gap: 4, flex: 1 }}>
+            {CARD_ORDER.map((k) => {
+              const on = k === lift
+              return (
+                <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: CARD_ORDER.indexOf(k) > CARD_ORDER.indexOf(lift as Big3) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
+                  <span style={{ fontSize: 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
+                  <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
+                </button>
+              )
+            })}
+            <button onClick={() => go({ name: 'etc', from: 'right' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
+              <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
+              <span style={{ width: '60%', height: 3, borderRadius: 2, background: ETC_TH.acc }} />
+            </button>
+          </nav>
+        )}
       </header>
 
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) both' : slide ? `${slide === 'right' ? 'fromRight' : 'fromLeft'} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}>
@@ -209,7 +217,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('1RM 추이', '1RM trend')}
               <span className="num" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mute)' }}>
-                {goal > p.oneRM ? L(`목표까지 ${fmt(goal - p.oneRM)}${u}`, `${fmt(goal - p.oneRM)}${u} to goal`) : L('목표 달성', 'Goal reached')}
+                {goal === null ? '' : goal > p.oneRM ? L(`목표까지 ${fmt(goal - p.oneRM)}${u}`, `${fmt(goal - p.oneRM)}${u} to goal`) : L('목표 달성', 'Goal reached')}
               </span>
             </h2>
             <PillToggle value={mode === 'est' ? 0 : 1} onToggle={toggle} a={L('추정', 'Est.')} b={L('실제', 'Actual')} label={L('그래프 기준 바꾸기', 'Switch chart')} />

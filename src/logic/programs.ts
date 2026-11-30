@@ -3,8 +3,8 @@
 // 앱은 스쿼트·벤치·데드만 자동 계산하므로, 원래 프로그램의 다른 종목(OHP·파워클린·로우·변형 종목)은 빼고 3대 부분만 옮겼다.
 // top·backoff는 화면에 보여줄 대표 무게(withMain으로 맞춘다), tm은 5/3/1 트레이닝 맥스, base는 프로그램별 기준 무게.
 import { L } from '../i18n'
-import type { LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
-import { STAGES, advanceStage, e1rm, nextAfterSession, roundDown, stagePrescription } from './program'
+import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
+import { STAGES, asBig3, advanceStage, e1rm, nextAfterSession, roundDown, stagePrescription } from './program'
 
 export type ProgramId = 'ss' | 'linear' | 'gzclp' | 'texas' | '531' | 'candito' | 'stlog' | 'sheiko' | 'conjugate' | 'rts'
 export type Level = 0 | 1 | 2
@@ -52,7 +52,8 @@ export interface AfterResult {
   newCycle: boolean
 }
 
-export interface Program {
+/** 프로그램 정의. K는 받는 종목 (정의는 3대만, 밖에서는 OHP도 받는다) */
+interface ProgramDef<K extends LiftKey> {
   id: ProgramId
   level: Level
   /** 이 수준의 추천 프로그램 */
@@ -60,7 +61,7 @@ export interface Program {
   name: () => string
   desc: () => string
   flow: () => string
-  phases: (lift: LiftKey) => Phase[]
+  phases: (lift: K) => Phase[]
   /** 이 줄이면 오늘은 1RM 테스트 (없으면 null) */
   testStage: Stage | null
   /** '다음 단계로' 버튼 */
@@ -68,12 +69,12 @@ export interface Program {
   advanceLabel: () => string
   /** 확인 팝업 제목에 쓰는 말: 다음 주 / 다음 단계 / 다음 날 */
   nextWord?: () => string
-  init: (lift: LiftKey, oneRM: number, step: number) => LiftProgress
+  init: (lift: K, oneRM: number, step: number) => LiftProgress
   /** 1RM을 직접 바꿨을 때 지금 줄 처방을 다시 계산 */
-  rebase: (lift: LiftKey, p: LiftProgress, oneRM: number, step: number) => LiftProgress
-  sets: (lift: LiftKey, p: LiftProgress, step: number) => WorkSet[]
-  after: (lift: LiftKey, p: LiftProgress, done: DoneSet[], step: number) => AfterResult
-  advance: (lift: LiftKey, p: LiftProgress, step: number) => AfterResult
+  rebase: (lift: K, p: LiftProgress, oneRM: number, step: number) => LiftProgress
+  sets: (lift: K, p: LiftProgress, step: number) => WorkSet[]
+  after: (lift: K, p: LiftProgress, done: DoneSet[], step: number) => AfterResult
+  advance: (lift: K, p: LiftProgress, step: number) => AfterResult
   /** 웜업을 92%까지 하는지 */
   heavy: (p: LiftProgress) => boolean
   /** 'T' 세트를 '탑세트'로 부르는지 (아니면 '본세트') */
@@ -81,9 +82,29 @@ export interface Program {
   /** 웜업을 첫 본세트 무게까지만 (Sheiko처럼 본세트가 피라미드로 올라가는 경우) */
   warmFirst?: boolean
   /** 같은 줄 안에서 오늘이 무슨 날인지 (예: 볼륨일, 2/4회차) */
-  today?: (lift: LiftKey, p: LiftProgress) => string
+  today?: (lift: K, p: LiftProgress) => string
   /** base 값을 화면에 보여줄 이름 */
   baseLabel?: () => string
+}
+/** 앱이 쓰는 프로그램: OHP('O')는 벤치처럼 상체로 계산 */
+export type Program = ProgramDef<LiftKey> & {
+  /** 원래 프로그램에 OHP가 메인 종목으로 있는지 (홈에 OHP 칸) */
+  ohp: boolean
+}
+type Def = ProgramDef<Big3>
+function wrap(d: Def, ohp: boolean): Program {
+  const k = asBig3
+  return {
+    ...d,
+    ohp,
+    phases: (l) => d.phases(k(l)),
+    init: (l, rm, st) => d.init(k(l), rm, st),
+    rebase: (l, p, rm, st) => d.rebase(k(l), p, rm, st),
+    sets: (l, p, st) => d.sets(k(l), p, st),
+    after: (l, p, done, st) => d.after(k(l), p, done, st),
+    advance: (l, p, st) => d.advance(k(l), p, st),
+    today: d.today && ((l, p) => (d.today as NonNullable<Def['today']>)(k(l), p)),
+  }
 }
 
 const work = (done: DoneSet[]) => done.filter((r) => r.type !== 'W')
@@ -108,9 +129,9 @@ const anyDone = (done: DoneSet[]) => work(done).some((r) => r.done)
 const loadAt = (est: number, reps: number, rpe: number, step: number) => pctOf(est, 1 / (1 + (reps + 10 - rpe) / 30), step)
 
 // ───────── 초급: Starting Strength · StrongLifts 5×5 (성공하면 매번 증량) ─────────
-function linearLP(o: { id: ProgramId; rec: boolean; sets: number; start: number; name: () => string; desc: () => string; flow: () => string }): Program {
-  const n = (lift: LiftKey) => (lift === 'D' ? 1 : o.sets)
-  const prog: Program = {
+function linearLP(o: { id: ProgramId; rec: boolean; sets: number; start: number; name: () => string; desc: () => string; flow: () => string }): Def {
+  const n = (lift: Big3) => (lift === 'D' ? 1 : o.sets)
+  const prog: Def = {
     id: o.id,
     level: 0,
     rec: o.rec,
@@ -169,7 +190,7 @@ const linear = linearLP({
 
 // ───────── 초급: GZCLP (T1만. 막히면 세트 구성을 바꿔서 이어감) ─────────
 const GZ: Record<1 | 2 | 3, [number, number]> = { 1: [5, 3], 2: [6, 2], 3: [10, 1] }
-const gzclp: Program = {
+const gzclp: Def = {
   id: 'gzclp',
   level: 0,
   rec: false,
@@ -212,7 +233,7 @@ const gzclp: Program = {
 // ───────── 중급: Texas Method (볼륨 → 회복 → 강도, 주 3회) ─────────
 const texasBase = (p: LiftProgress, step: number) => p.base ?? pctOf(p.oneRM, 0.85, step)
 const TEXAS_DAY = () => [L('볼륨', 'Vol.'), L('회복', 'Rec.'), L('강도', 'Int.')]
-const texas: Program = {
+const texas: Def = {
   id: 'texas',
   level: 1,
   rec: false,
@@ -293,7 +314,7 @@ const W531: Record<1 | 2 | 3 | 4, [number, number][]> = {
   ],
 }
 const tmOf = (p: LiftProgress, step: number) => p.tm ?? roundDown(p.oneRM * 0.9, step)
-const p531: Program = {
+const p531: Def = {
   id: '531',
   level: 1,
   rec: false,
@@ -350,7 +371,7 @@ const CW: Record<1 | 2 | 3 | 4 | 5, CWeek> = {
   5: { pct: 0.95, sets: 1, dSets: 1, reps: 1, amrap: true },
 }
 const cBase = (p: LiftProgress) => p.base ?? p.oneRM
-const candito: Program = {
+const candito: Def = {
   id: 'candito',
   level: 1,
   rec: false,
@@ -404,7 +425,7 @@ const candito: Program = {
 }
 
 // ───────── 중급: ST LOG 기본 (탑세트 + 백오프, RPE) ─────────
-const stlog: Program = {
+const stlog: Def = {
   id: 'stlog',
   level: 1,
   rec: true,
@@ -484,7 +505,7 @@ const SH: Record<1 | 2 | 3, [Wave, Wave]> = {
 /** 줄마다 세션 수 */
 const SH_N: Record<1 | 2 | 3, number> = { 1: 4, 2: 4, 3: 2 }
 const shStage = (p: LiftProgress) => Math.min(3, p.stage) as 1 | 2 | 3
-const sheiko: Program = {
+const sheiko: Def = {
   id: 'sheiko',
   level: 2,
   rec: false,
@@ -528,13 +549,13 @@ const sheiko: Program = {
 }
 
 // ───────── 고급: Conjugate / Westside (ME · DE 번갈아) ─────────
-const DE: Record<LiftKey, { sets: number; reps: number; wave: number[] }> = {
+const DE: Record<Big3, { sets: number; reps: number; wave: number[] }> = {
   S: { sets: 10, reps: 2, wave: [0.5, 0.55, 0.6] },
   B: { sets: 9, reps: 3, wave: [0.5, 0.5, 0.5] },
   D: { sets: 8, reps: 1, wave: [0.6, 0.65, 0.7] },
 }
 const ME_STEP: Record<string, number> = { 6: 2, 7: 2, 8: 2, 9: 1, 9.5: 0, 10: 0, fail: -1 }
-const conjugate: Program = {
+const conjugate: Def = {
   id: 'conjugate',
   level: 2,
   rec: false,
@@ -604,7 +625,7 @@ const RTS_N: Record<1 | 2 | 3, number> = { 1: 6, 2: 6, 3: 3 }
 const RTS_DAY = () => [L('볼륨일', 'Volume day'), L('파워일', 'Power day'), L('근력일', 'Strength day')]
 const rStage = (p: LiftProgress) => Math.min(3, p.stage) as 1 | 2 | 3
 const rDay = (p: LiftProgress) => RTS[rStage(p)][(p.count ?? 0) % 3]
-const rts: Program = {
+const rts: Def = {
   id: 'rts',
   level: 2,
   rec: true,
@@ -652,11 +673,23 @@ const rts: Program = {
   baseLabel: () => L('추정 1RM', 'Est. max'),
 }
 
-export const PROGRAMS: Program[] = [ss, linear, gzclp, texas, p531, candito, stlog, sheiko, conjugate, rts]
+/** OHP가 메인 종목인 프로그램: Starting Strength · StrongLifts · GZCLP(T1) · Texas · 5/3/1 */
+export const PROGRAMS: Program[] = [
+  wrap(ss, true),
+  wrap(linear, true),
+  wrap(gzclp, true),
+  wrap(texas, true),
+  wrap(p531, true),
+  wrap(candito, false),
+  wrap(stlog, false),
+  wrap(sheiko, false),
+  wrap(conjugate, false),
+  wrap(rts, false),
+]
 /** 예전 프로그램 id → 지금 id (저장된 기록·설정용) */
 const OLD: Record<string, ProgramId> = { rpe1: 'rts', block6: 'candito' }
 export const normProgram = (id?: string): ProgramId | undefined => (id ? (OLD[id] ?? (PROGRAMS.some((x) => x.id === id) ? (id as ProgramId) : undefined)) : undefined)
-export const programOf = (id?: string): Program => PROGRAMS.find((x) => x.id === normProgram(id)) ?? stlog
+export const programOf = (id?: string): Program => PROGRAMS.find((x) => x.id === normProgram(id)) ?? (PROGRAMS.find((x) => x.id === 'stlog') as Program)
 export const byLevel = (lv: Level) => PROGRAMS.filter((x) => x.level === lv)
 export const levelName = (lv: Level) => [L('초급', 'Novice'), L('중급', 'Intermediate'), L('고급', 'Advanced')][lv]
 export const levelHint = (lv: Level) =>

@@ -1,6 +1,9 @@
 // ST LOG 훈련 로직 — 화면과 무관한 순수 함수만 둔다.
 
-export type LiftKey = 'S' | 'B' | 'D'
+/** 3대 (티어·합계·목표는 이 셋만) */
+export type Big3 = 'S' | 'B' | 'D'
+/** O: OHP. 프로그램에 OHP가 있을 때만 쓰는 상체 종목 (3대 자리 밖) */
+export type LiftKey = Big3 | 'O'
 export type Unit = 'kg' | 'lb'
 /** 사이클 안의 줄 번호 (Candito 6주가 6줄로 가장 길다) */
 export type Stage = 1 | 2 | 3 | 4 | 5 | 6
@@ -9,7 +12,9 @@ export type SetType = 'N' | 'W' | 'T' | 'B' | 'A' | 'D' | 'S' | 'F'
 /** RPE 값. 'fail'은 실패, 'skip'은 잘 모르겠음 (무게 계산에 안 씀) */
 export type Rpe = 6 | 7 | 8 | 9 | 9.5 | 10 | 'fail' | 'skip'
 
-export const LIFTS: LiftKey[] = ['S', 'B', 'D']
+export const LIFTS: Big3[] = ['S', 'B', 'D']
+/** 프로그램 계산에서 OHP는 벤치처럼 상체로 본다 */
+export const asBig3 = (k: LiftKey): Big3 => (k === 'O' ? 'B' : k)
 
 /** 단계별 탑세트 횟수·비율, 백오프 비율·세트수×횟수 */
 export const STAGES = {
@@ -19,7 +24,7 @@ export const STAGES = {
 } as const
 
 /** 디로드 세트 (오늘 1RM의 65%) */
-export const DELOAD = { pct: 0.65, sets: 3, reps: { S: 5, B: 5, D: 5 }, setsD: 2 }
+export const DELOAD = { pct: 0.65, sets: 3, reps: { S: 5, B: 5, D: 5, O: 5 }, setsD: 2 }
 
 /** 증량 폭 S = 최소 원판 × 2 */
 export const stepOf = (minPlate: number) => minPlate * 2

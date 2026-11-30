@@ -234,3 +234,20 @@ describe('추정 1RM', () => {
     expect(sessionE1rm([{ type: 'T', weight: 150, reps: 5, done: true, rpe: 'fail' }])).toBeNull()
   })
 })
+
+describe('OHP', () => {
+  it('OHP가 메인인 프로그램만 ohp', () => {
+    expect(PROGRAMS.filter((x) => x.ohp).map((x) => x.id)).toEqual(['ss', 'linear', 'gzclp', 'texas', '531'])
+  })
+  it('OHP는 벤치처럼 상체로 계산 (StrongLifts 5×5, 성공 +S)', () => {
+    const pr = programOf('linear')
+    const p = pr.init('O', 60, S)
+    expect(pr.sets('O', p, S)).toHaveLength(5)
+    expect(pr.after('O', p, made(pr.sets('O', p, S)), S).next.top).toBe(p.top + S)
+  })
+  it('5/3/1 OHP: 사이클 끝 TM +S (상체)', () => {
+    const pr = programOf('531')
+    const p: LiftProgress = { ...pr.init('O', 60, 2.5), stage: 4 }
+    expect(pr.advance('O', p, 2.5).next.tm).toBe(52.5 + 2.5)
+  })
+})

@@ -1,5 +1,5 @@
 import { L, isEn } from './i18n'
-import type { LiftKey } from './logic/program'
+import type { Big3, LiftKey } from './logic/program'
 
 /** 목업(Claude Design 캔버스)의 종목 색 표 그대로 */
 export interface Theme {
@@ -54,6 +54,13 @@ const LIGHT: Record<LiftKey, Theme> = {
     name: '스쿼트', tab: 'Squat', title: 'Squat', label: '#0B8048', letter: '#0B7A45',
     testBg: '#0B8048', testFg: '#ffffff', solidBg: '#ffffff', solidFg: '#0B6B3C', soft: '#E6F6EE', strong: '#0B6B3C', press: '#0B6B3C',
   },
+  // OHP: 목업 9번 줄 파랑 채움 (3대 자리 밖, 프로그램에 OHP가 있을 때만)
+  O: {
+    acc: '#2272EB', on: '#ffffff', text: '#1B64DA', line: '#2272EB', tint: '#E8F3FF', deep: '#1550B0',
+    boxLine: '#A9CBFA', rowBg: '#F0F6FF', shadow: '0 3px 10px rgba(34,114,235,0.35)',
+    name: '오버헤드프레스', tab: 'OHP', title: 'Overhead Press', label: '#1B64DA', letter: '#1B64DA',
+    testBg: '#2272EB', testFg: '#ffffff', solidBg: '#ffffff', solidFg: '#1550B0', soft: '#E8F3FF', strong: '#1550B0', press: '#1550B0',
+  },
 }
 
 /** 다크 모드에서 바뀌는 값 (목업 다크 화면 기준) */
@@ -61,6 +68,7 @@ const DARK: Record<LiftKey, Partial<Theme>> = {
   B: { text: '#FF6B76', line: '#FF6B76', tint: '#3A1D22', deep: '#FF8A93', boxLine: '#6B2A31', rowBg: '#2A1B1F', label: '#FF6B76', letter: '#FF6B76', shadow: '0 3px 10px rgba(217,43,58,0.45)' },
   D: { text: '#FFC93D', line: '#FFC93D', tint: '#3A2F12', deep: '#FFD566', boxLine: '#6B5418', rowBg: '#2A2414', label: '#FFC93D', letter: '#FFC93D', shadow: '0 3px 10px rgba(245,184,0,0.35)' },
   S: { text: '#3DD68C', line: '#3DD68C', tint: '#12301F', deep: '#5EE0A2', boxLine: '#1F5A3B', rowBg: '#15261D', label: '#3DD68C', letter: '#3DD68C', shadow: '0 3px 10px rgba(11,128,72,0.45)' },
+  O: { text: '#7FB3FF', line: '#7FB3FF', tint: '#16284A', deep: '#9CC4FF', boxLine: '#2A4A80', rowBg: '#16213A', label: '#7FB3FF', letter: '#7FB3FF', shadow: '0 3px 10px rgba(34,114,235,0.45)' },
 }
 
 /** 지금 테마의 종목 색 표 (다크 모드면 setDark로 바뀐다) */
@@ -68,6 +76,7 @@ export const TH: Record<LiftKey, Theme> = {
   B: { ...LIGHT.B },
   D: { ...LIGHT.D },
   S: { ...LIGHT.S },
+  O: { ...LIGHT.O },
 }
 
 /** ETC(자유 훈련) 색: 목업의 짙은 회청색 */
@@ -83,16 +92,16 @@ export const ETC_TH: Theme = { ...ETC_LIGHT }
 let darkOn = false
 export const isDark = () => darkOn
 
-const NAME_EN: Record<LiftKey, string> = { B: 'Bench Press', D: 'Deadlift', S: 'Squat' }
+const NAME_EN: Record<LiftKey, string> = { B: 'Bench Press', D: 'Deadlift', S: 'Squat', O: 'Overhead Press' }
 
 export function setDark(dark: boolean) {
   darkOn = dark
-  for (const k of ['B', 'D', 'S'] as LiftKey[]) Object.assign(TH[k], LIGHT[k], dark ? DARK[k] : {}, isEn() ? { name: NAME_EN[k] } : {})
+  for (const k of ['B', 'D', 'S', 'O'] as LiftKey[]) Object.assign(TH[k], LIGHT[k], dark ? DARK[k] : {}, isEn() ? { name: NAME_EN[k] } : {})
   Object.assign(ETC_TH, ETC_LIGHT, dark ? ETC_DARK : {}, isEn() ? { name: 'Free training' } : {})
 }
 
 /** 홈 카드·종목 탭 순서 */
-export const CARD_ORDER: LiftKey[] = ['B', 'D', 'S']
+export const CARD_ORDER: Big3[] = ['B', 'D', 'S']
 
 export const setTypes = (): [string, string, string][] => [
   ['N', L('일반', 'Normal'), L('종류 없이 1, 2, 3 번호로 세요', 'Just numbered 1, 2, 3')],

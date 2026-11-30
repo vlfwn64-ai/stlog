@@ -71,15 +71,17 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const commit = (mode: 'new' | 'keep') => {
     const prevRM = s.lifts[lift].oneRM
     const newRM = testResult(prevRM, attempts)
-    const allBefore = overallTier(s)
-    const allAfter = tierWith(s, lift, newRM)
-    const liftBefore = liftTier(s, lift)
-    const liftAfter = liftTier(s, lift, newRM)
+    // OHP는 티어가 없다 (3대 자리 밖)
+    const big = lift === 'O' ? null : lift
+    const allBefore = big && overallTier(s)
+    const allAfter = big && tierWith(s, big, newRM)
+    const liftBefore = big && liftTier(s, big)
+    const liftAfter = big && liftTier(s, big, newRM)
     finishTest(lift, attempts, mode)
     // 종목 티어·3대 티어가 오르면 승급 화면 (종목 먼저, 3대 이어서)
     const upLift = liftBefore && liftAfter && liftAfter.tier.i > liftBefore.tier.i ? liftBefore.tier.i : undefined
     const upAll = allBefore && allAfter && allAfter.tier.i > allBefore.tier.i ? allBefore.tier.i : undefined
-    if (upLift !== undefined || upAll !== undefined) go({ name: 'tierup', lift, prevRM, newRM, fromLift: upLift, fromAll: upAll })
+    if (big && (upLift !== undefined || upAll !== undefined)) go({ name: 'tierup', lift: big, prevRM, newRM, fromLift: upLift, fromAll: upAll })
     else go({ name: 'lift', lift })
   }
 
@@ -181,10 +183,12 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                 {best > p.oneRM ? `+${fmt(best - p.oneRM)}${u}` : L('기존 1RM 유지', '1RM unchanged')}
               </span>
             </div>
-            <span className="num" style={{ fontSize: 15, fontWeight: 700, textAlign: 'center', flexShrink: 0 }}>
-              {L('3대', 'Total')} {fmt(p.oneRM + others)} → {fmt(best + others)}
-              {u}
-            </span>
+            {lift !== 'O' && (
+              <span className="num" style={{ fontSize: 15, fontWeight: 700, textAlign: 'center', flexShrink: 0 }}>
+                {L('3대', 'Total')} {fmt(p.oneRM + others)} → {fmt(best + others)}
+                {u}
+              </span>
+            )}
             {attempts.length > 0 && (
               <div style={{ background: 'rgba(0,0,0,0.16)', borderRadius: 16, padding: '6px 16px', display: 'flex', flexDirection: 'column', minHeight: 0, flexShrink: 1, overflowY: 'auto', overscrollBehavior: 'contain' }}>
                 {attempts.map((a, k) => (

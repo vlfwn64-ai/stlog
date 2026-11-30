@@ -3,20 +3,20 @@ import { cloudReady, isAdmin, providerOf, signOut, useCloud } from '../cloud'
 import { L, getLang, isEn, timesLabel } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { LiftKey, Unit } from '../logic/program'
+import type { Big3, Unit } from '../logic/program'
 import { stepOf } from '../logic/program'
 import type { Level, ProgramId } from '../logic/programs'
 import { levelName, mainSet, programOf } from '../logic/programs'
 import { changeUnit, liftsAtPlate, setBody, setMinPlate, setOneRM, setProgram } from '../actions'
-import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PlatePicker } from '../dial'
+import { AddGearSheet, BODY_DEFAULT, BodyPicker, Dial, DialSet, GearGrid, PlatePicker } from '../dial'
 import type { Body } from '../store'
 import { LevelTabs, ProgramCards } from './ProgramPicker'
-import { GEAR, allGear, progOf, setState, useApp } from '../store'
+import { GEAR, allGear, hasOhp, progOf, setState, useApp } from '../store'
 import { CARD_ORDER, TH, fmt, gearName } from '../theme'
 import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
 import type { Go } from '../App'
 
-type Pop = null | 'rm' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body'
+type Pop = null | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body'
 
 /** 피드백을 받을 인스타그램 계정 */
 const FEEDBACK_IG = 'pharmaco_lifting_stlog'
@@ -54,8 +54,9 @@ export default function Menu({ go }: { go: Go }) {
   useEffect(() => {
     if (cloud.session) void isAdmin().then(setAdmin)
   }, [cloud.session])
-  const [rm, setRm] = useState<Record<LiftKey, number>>({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })
+  const [rm, setRm] = useState<Record<Big3, number>>({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })
   const [goal, setGoal] = useState(st.goal)
+  const [ohpRm, setOhpRm] = useState(s.lifts.O.oneRM)
   const [plate, setPlate] = useState(st.minPlate)
   const [bar, setBar] = useState(st.bar)
   const [gear, setGear] = useState(st.gear)
@@ -63,6 +64,7 @@ export default function Menu({ go }: { go: Go }) {
   const set = (p: Partial<typeof st>) => setState((x) => ({ ...x, settings: { ...x.settings, ...p } }))
   const open = (p: Pop) => {
     setRm({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })
+    setOhpRm(s.lifts.O.oneRM)
     setGoal(st.goal)
     setPlate(st.minPlate)
     setBar(st.bar)
@@ -89,7 +91,7 @@ export default function Menu({ go }: { go: Go }) {
       return { k, top: [a?.weight ?? s.lifts[k].top, b?.weight ?? nl[k].top], bo: [s.lifts[k].backoff, nl[k].backoff] }
     }).filter((c) => c.top[0] !== c.top[1] || (prog.id === 'stlog' && c.bo[0] !== c.bo[1]))
   }
-  const trio = (o: Record<LiftKey, number>) => `${CARD_ORDER.map((k) => fmt(o[k])).join(' · ')} ${u} ›`
+  const trio = (o: Record<Big3, number>) => `${CARD_ORDER.map((k) => fmt(o[k])).join(' · ')} ${u} ›`
 
   return (
     <div className="screen" style={{ background: 'var(--page2)', paddingTop: 0 }}>
@@ -104,6 +106,7 @@ export default function Menu({ go }: { go: Go }) {
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 0 var(--safe-bot)' }}>
         <Section title={L('내 기록', 'My records')}>
           <Row label={L('1RM 설정', '1RM')} value={trio({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })} onClick={() => open('rm')} />
+          {hasOhp(s) && <Row label={L('OHP 1RM', 'OHP 1RM')} value={`${fmt(s.lifts.O.oneRM)} ${u} ›`} onClick={() => open('ohp')} />}
           <Row label={L('목표 중량', 'Goals')} value={trio(st.goal)} onClick={() => open('goal')} />
           <Row label={L('내 정보', 'About me')} value={st.body ? `${st.body.height}cm · ${fmt(st.body.weight)}${u} ›` : `${L('입력', 'Add')} ›`} onClick={() => open('body')} />
         </Section>
@@ -155,6 +158,29 @@ export default function Menu({ go }: { go: Go }) {
             style={saveBtn}
             onClick={() => {
               CARD_ORDER.forEach((k) => rm[k] !== s.lifts[k].oneRM && setOneRM(k, rm[k]))
+              setPop(null)
+            }}
+          >
+            {L('저장', 'Save')}
+          </button>
+        </Sheet>
+      )}
+      {pop === 'ohp' && (
+        <Sheet onClose={() => setPop(null)} title={L('OHP 1RM', 'OHP 1RM')} gap={20}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10, width: '40%', alignSelf: 'center' }}>
+            <div style={{ height: 76, borderRadius: 14, background: TH.O.acc, color: TH.O.on, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              <span style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.1 }}>OHP</span>
+              <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.9 }}>{TH.O.name}</span>
+            </div>
+            <Dial lift="O" value={ohpRm} step={stepOf(st.minPlate)} unit={u} onChange={setOhpRm} />
+          </div>
+          <span style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--sub)', textAlign: 'center' }}>
+            {L('처음 값은 벤치 1RM의 60%예요. 3대 합계와 티어에는 들어가지 않아요.', 'Starts at 60% of your bench 1RM. Not counted in your total or tier.')}
+          </span>
+          <button
+            style={saveBtn}
+            onClick={() => {
+              if (ohpRm !== s.lifts.O.oneRM) setOneRM('O', ohpRm)
               setPop(null)
             }}
           >

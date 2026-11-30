@@ -1,10 +1,10 @@
 import { L, dayTitle, monthTitle, setsLabel, weekHead } from '../i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
-import type { LiftKey } from '../logic/program'
+import type { CSSProperties, ReactNode } from 'react'
+import type { Big3, LiftKey } from '../logic/program'
 import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState } from '../store'
-import { progOf, step as stepOf, today, useApp } from '../store'
+import { hasOhp, progOf, step as stepOf, today, useApp } from '../store'
 import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Elapsed } from './Etc'
 import { HomeChart, PillToggle, RangeTabs, ts } from '../ui'
@@ -179,7 +179,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   const s = useApp()
   const [tab, setTabRaw] = useState<Tab>(tab0 ?? 'home')
   const [slide, setSlide] = useState<'fromRight' | 'fromLeft' | null>(null)
-  const [tierOpen, setTierOpen] = useState<false | 'all' | LiftKey>(false)
+  const [tierOpen, setTierOpen] = useState<false | 'all' | Big3>(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const setTab = (t: Tab) => {
     if (t === tab) return
@@ -202,6 +202,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   const root = useRef<HTMLDivElement>(null)
   const cards = useRef<(HTMLButtonElement | null)[]>([])
   const u = s.settings.unit
+  const lastEtc = (s.etcLogs ?? [])[(s.etcLogs ?? []).length - 1]
   const toggle = () => setMode(mode === 'est' ? 'act' : 'est')
   const series = (['S', 'B', 'D'] as LiftKey[]).map((k) => ({ lift: k, pts: liftPoints(s, k, mode).map((p) => ({ t: p.x, y: p.y })) }))
   const val = (k: LiftKey) => (mode === 'est' ? (latestEst(s, k) ?? s.lifts[k].oneRM) : s.lifts[k].oneRM)
@@ -337,18 +338,45 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
               </button>
             ))}
           </div>
+          {hasOhp(s) ? (
+            // OHP가 있는 프로그램: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄)
+            <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, visibility: anim ? 'hidden' : undefined }}>
+              <HalfCard
+                bg={TH.O.acc}
+                fg={TH.O.on}
+                name="OHP"
+                small={s.active?.lift === 'O' ? L('기록 중', 'In progress') : L('이번 훈련', 'Next')}
+                big={mainText(s, 'O') ?? L('1RM 테스트', '1RM test')}
+                height={fit >= 2 ? 56 : 64}
+                label={L('OHP 훈련', 'OHP workout')}
+                onClick={() => go({ name: 'lift', lift: 'O', from: 'home' })}
+              />
+              <HalfCard
+                bg={ETC_TH.acc}
+                fg={ETC_TH.on}
+                name="ETC"
+                small={s.etcActive ? L('진행 중', 'Live') : lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Free training')}
+                big={s.etcActive ? <Elapsed start={s.etcActive.start} size={15} /> : lastEtc ? L(`${lastEtc.items.length}종목`, `${lastEtc.items.length} exercises`) : L('시작하기', 'Start')}
+                height={fit >= 2 ? 56 : 64}
+                label={L('자유 훈련', 'Free training')}
+                arrow
+                onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
+              />
+            </div>
+          ) : (
           <button
-            onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
-            style={{ marginTop: 8, width: '100%', height: fit >= 2 ? 56 : 64, borderRadius: 16, background: ETC_TH.acc, color: ETC_TH.on, display: 'flex', alignItems: 'center', gap: 14, padding: '0 18px 0 20px', visibility: anim ? 'hidden' : undefined }}
-          >
-            <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: -0.5 }}>ETC</span>
-            <span aria-hidden="true" style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.35)' }} />
-            <span style={{ flex: 1, textAlign: 'left', fontSize: 17, fontWeight: 700 }}>{s.etcActive ? L('자유 훈련 · 진행 중', 'Free training · live') : L('자유 훈련', 'Free training')}</span>
-            {s.etcActive && <span style={{ color: '#fff' }}><Elapsed start={s.etcActive.start} size={15} /></span>}
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </button>
+              onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
+              style={{ marginTop: 8, width: '100%', height: fit >= 2 ? 56 : 64, borderRadius: 16, background: ETC_TH.acc, color: ETC_TH.on, display: 'flex', alignItems: 'center', gap: 14, padding: '0 18px 0 20px', visibility: anim ? 'hidden' : undefined }}
+            >
+              <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: -0.5 }}>ETC</span>
+              <span aria-hidden="true" style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.35)' }} />
+              <span style={{ flex: 1, textAlign: 'left', fontSize: 17, fontWeight: 700 }}>{s.etcActive ? L('자유 훈련 · 진행 중', 'Free training · live') : L('자유 훈련', 'Free training')}</span>
+              {s.etcActive && <span style={{ color: '#fff' }}><Elapsed start={s.etcActive.start} size={15} /></span>}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          )}
         </section>
           </>
         )}
@@ -451,6 +479,27 @@ export function mainText(s: AppState, k: LiftKey): string | null {
 export const cardEst = (s: AppState, k: LiftKey) => {
   const e = latestEst(s, k)
   return e === null ? s.lifts[k].oneRM : Math.round(e * 10) / 10
+}
+
+/** 홈 반쪽 칸 (OHP · ETC): 이름 | 작은 글씨 / 큰 글씨 */
+function HalfCard({ bg, fg, name, small, big, height, label, arrow, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; onClick: () => void }) {
+  return (
+    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: '8px 12px 8px 14px', display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
+      <span className="half-name" style={{ fontSize: 20, fontWeight: 900, letterSpacing: -0.5, flexShrink: 0 }}>{name}</span>
+      <span className="half-div" aria-hidden="true" style={{ width: 1, height: 30, background: 'currentColor', opacity: 0.3, flexShrink: 0 }} />
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{small}</span>
+        <span className="num" style={{ fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: fg }}>
+          {big}
+        </span>
+      </span>
+      {arrow && (
+        <svg className="half-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: 0.8, flexShrink: 0 }}>
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      )}
+    </button>
+  )
 }
 
 export function CardFace({ k, est, live, main }: { k: LiftKey; est: number; live: boolean; main: string | null }) {

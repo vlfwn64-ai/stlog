@@ -2,7 +2,7 @@ import { ChoiceSheet, LoginScreen, Splash } from './screens/Account'
 import { cloudReady, startCloud, useCloud } from './cloud'
 import { deviceLang, setLang } from './i18n'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import type { LiftKey } from './logic/program'
+import type { Big3, LiftKey } from './logic/program'
 import { useApp } from './store'
 import { TH, setDark } from './theme'
 import Home from './screens/Home'
@@ -22,8 +22,8 @@ export type Tab = 'grow' | 'home' | 'rec'
 
 export type Route =
   | { name: 'home'; tab?: Tab }
-  | { name: 'tierup'; lift: LiftKey; prevRM: number; newRM: number; fromLift?: number; fromAll?: number }
-  | { name: 'tierview'; lift?: LiftKey }
+  | { name: 'tierup'; lift: Big3; prevRM: number; newRM: number; fromLift?: number; fromAll?: number }
+  | { name: 'tierview'; lift?: Big3 }
   | { name: 'add'; date: string; lift: LiftKey; back: Route }
   | { name: 'menu' }
   | { name: 'admin' }

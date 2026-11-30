@@ -19,7 +19,8 @@ import {
   startEtc,
 } from "../actions";
 import type { AppState, EtcItem, SetRow } from "../store";
-import { uid, useApp } from "../store";
+import { hasOhp, progOf, step as stepOf, uid, useApp } from "../store";
+import { atTest, mainSet, repsText } from "../logic/programs";
 import { CARD_ORDER, ETC_TH, TH, fmt, md } from "../theme";
 import { L, dayTitle } from "../i18n";
 import { Confirm, Sheet } from "../ui";
@@ -186,6 +187,7 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
         <h1 style={{ fontSize: 21, fontWeight: 800 }}>
           {L("자유 훈련", "Free training")}
         </h1>
+        {hasOhp(s) && <OhpPin s={s} go={go} />}
         <h2 style={{ fontSize: 16, fontWeight: 700, marginTop: 6 }}>
           {L("종목별 최근 기록", "Latest by exercise")}
         </h2>
@@ -250,6 +252,51 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
     </div>
   );
 }
+/** 프로그램에 OHP가 있으면 자유 훈련 맨 위에 고정: 누르면 OHP 화면 */
+function OhpPin({ s, go }: { s: AppState; go: Go }) {
+  const prog = progOf(s);
+  const p = s.lifts.O;
+  const m = atTest(prog, p) ? null : mainSet(prog, "O", p, stepOf(s));
+  const th = TH.O;
+  return (
+    <button
+      onClick={() => go({ name: "lift", lift: "O", from: "right" })}
+      aria-label={L("OHP 훈련", "OHP workout")}
+      style={{ ...card, background: th.acc, color: th.on, textAlign: "left" }}
+    >
+      <span style={{ fontSize: 20, fontWeight: 900, letterSpacing: -0.5 }}>OHP</span>
+      <span
+        aria-hidden="true"
+        style={{ width: 1, height: 30, background: "currentColor", opacity: 0.3 }}
+      />
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.85 }}>
+          {s.active?.lift === "O"
+            ? L("기록 중", "In progress")
+            : L("프로그램 종목 · 이번 훈련", "Program lift · Next")}
+        </span>
+        <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>
+          {m ? `${fmt(m.weight)} × ${repsText(m)}` : L("1RM 테스트", "1RM test")}
+        </span>
+      </span>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        style={{ opacity: 0.8 }}
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </button>
+  );
+}
+
 let swipeStart: { x: number; y: number } | null = null;
 
 /** 종목 화면 위쪽 탭: Bench · Deadlift · Squat · ETC */

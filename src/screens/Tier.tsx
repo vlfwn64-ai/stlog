@@ -2,7 +2,7 @@
 import { useEffect, useId, useState } from 'react'
 import type React from 'react'
 import { L, isEn } from '../i18n'
-import type { LiftKey } from '../logic/program'
+import type { Big3 } from '../logic/program'
 import type { Tier, TierInfo } from '../logic/tiers'
 import { PEARL, PEARL_LINE, TIERS, asMiracle, dots, tierInfo, tierTable } from '../logic/tiers'
 import { cloudMiracle } from '../cloud'
@@ -16,7 +16,7 @@ import type { Go } from '../App'
 const HEX = 'M24 3 L43 14 L43 34 L24 45 L5 34 L5 14 Z'
 const HEX_IN = 'M24 12 L35 18.5 L35 29.5 L24 36 L13 29.5 L13 18.5 Z'
 /** 배지 모양: 3대는 육각형, 벤치 역삼각형, 데드 오각형(뒤집힌), 스쿼트 마름모(45도 돌린 정사각형) */
-const SHAPES: Record<'all' | LiftKey, [string, string]> = {
+const SHAPES: Record<'all' | Big3, [string, string]> = {
   all: [HEX, HEX_IN],
   B: ['M4 7 L44 7 L24 43 Z', 'M14 13 L34 13 L24 31 Z'],
   D: ['M24 46 L4.03 31.49 L11.66 8.01 L36.34 8.01 L43.97 31.49 Z', 'M24 36.55 L13.02 28.57 L17.21 15.66 L30.79 15.66 L34.98 28.57 Z'],
@@ -24,7 +24,7 @@ const SHAPES: Record<'all' | LiftKey, [string, string]> = {
 }
 
 /** 티어 배지 (안쪽 선은 'white'라 다크 모드 색 바꾸기에 안 걸림) */
-export function Badge({ tier, size, inner = true, lift }: { tier: Tier; size: number; inner?: boolean; lift?: LiftKey }) {
+export function Badge({ tier, size, inner = true, lift }: { tier: Tier; size: number; inner?: boolean; lift?: Big3 }) {
   const [out, inn] = SHAPES[lift ?? 'all']
   const id = useId().replace(/:/g, '')
   return (
@@ -52,7 +52,7 @@ function Pearl({ id }: { id: string }) {
 const PEARL_CSS = `linear-gradient(90deg, ${PEARL.join(', ')})`
 
 /** 종목 티어 */
-export function liftTier(s: AppState, lift: LiftKey, rm = s.lifts[lift].oneRM): TierInfo | null {
+export function liftTier(s: AppState, lift: Big3, rm = s.lifts[lift].oneRM): TierInfo | null {
   const b = s.settings.body
   if (!b) return null
   return tierInfo(rm, b.weight, b.sex, s.settings.unit, lift)
@@ -121,16 +121,17 @@ const myTopText = (t: TierInfo) => {
 /** 체중 대비 몇 배 */
 const ratioText = (w: number, bw: number, d = 2) => L(`체중의 ${(w / bw).toFixed(d)}배`, `${(w / bw).toFixed(d)}× BW`)
 
-export type Gain = { lift: LiftKey; d: number }
+export type Gain = { lift: Big3; d: number }
 /** 최근 2주 안 1RM 테스트로 오른 무게 (공유 카드에 표시) */
-export function recentGain(s: AppState, lift?: LiftKey): Gain | undefined {
+export function recentGain(s: AppState, lift?: Big3): Gain | undefined {
   const lim = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
-  const t = [...s.tests].reverse().find((x) => x.date >= lim && x.newRM > x.prevRM && (!lift || x.lift === lift))
-  return t ? { lift: t.lift, d: +(t.newRM - t.prevRM).toFixed(2) } : undefined
+  // OHP 테스트는 3대 공유 카드에 안 넣는다
+  const t = [...s.tests].reverse().find((x) => x.lift !== 'O' && x.date >= lim && x.newRM > x.prevRM && (!lift || x.lift === lift))
+  return t && t.lift !== 'O' ? { lift: t.lift, d: +(t.newRM - t.prevRM).toFixed(2) } : undefined
 }
 
 /** 티어가 오를 때 쓰는 밝은 종목 색 (짙은 배경 위) */
-const BRIGHT: Record<LiftKey, string> = { S: '#5BE39E', B: '#FF8A94', D: '#FFD45C' }
+const BRIGHT: Record<Big3, string> = { S: '#5BE39E', B: '#FF8A94', D: '#FFD45C' }
 
 /** 미라클을 받았고 설정에서 켜 둔 상태 */
 export const miracleOn = (s: AppState) => cloudMiracle() && s.settings.miracle !== false
@@ -147,7 +148,7 @@ export function overallTier(s: AppState): TierInfo | null {
 }
 
 /** 1RM이 바뀌었을 때 3대 티어 (승급 확인용) */
-export function tierWith(s: AppState, lift: LiftKey, rm: number): TierInfo | null {
+export function tierWith(s: AppState, lift: Big3, rm: number): TierInfo | null {
   const b = s.settings.body
   if (!b) return null
   const t = total(s) - s.lifts[lift].oneRM + rm
@@ -211,7 +212,7 @@ export function TierCard({ s, go, onOpen }: { s: AppState; go: Go; onOpen: () =>
 }
 
 /** 종목 모양 (흰 바탕 + 안쪽 선): 색칠한 칸 안에 쓴다 */
-function LiftMark({ lift, size, line }: { lift: LiftKey; size: number; line: string }) {
+function LiftMark({ lift, size, line }: { lift: Big3; size: number; line: string }) {
   const [out, inn] = SHAPES[lift]
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
@@ -265,7 +266,7 @@ export function HomeTierBig({ s, go, fit = 0 }: { s: AppState; go: Go; fit?: num
       </button>
       {fit < 3 && (
       <span style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-        {(['B', 'D', 'S'] as LiftKey[]).map((k) => {
+        {(['B', 'D', 'S'] as Big3[]).map((k) => {
           const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
           // 엘리트 색(var(--ink))은 다크에서 밝아서 칸은 늘 짙은 색
           const bg = lt.tier.i === 6 ? '#2C2C35' : lt.tier.color
@@ -290,7 +291,7 @@ export function HomeTierBig({ s, go, fit = 0 }: { s: AppState; go: Go; fit?: num
 }
 
 /** 성장 탭: 3대 티어 (크게) + 종목별 티어 */
-export function GrowthTiers({ s, go, onOpen }: { s: AppState; go: Go; onOpen: (lift?: LiftKey) => void }) {
+export function GrowthTiers({ s, go, onOpen }: { s: AppState; go: Go; onOpen: (lift?: Big3) => void }) {
   const t = overallTier(s)
   const b = s.settings.body
   if (!t || !b) return <NeedBody go={go} />
@@ -301,7 +302,7 @@ export function GrowthTiers({ s, go, onOpen }: { s: AppState; go: Go; onOpen: (l
       <TierCard s={s} go={go} onOpen={() => onOpen()} />
       <section style={{ display: 'flex', flexDirection: 'column' }}>
         <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 6 }}>{L('종목별 티어', 'Tier by lift')}</h2>
-        {(['B', 'D', 'S'] as LiftKey[]).map((k) => {
+        {(['B', 'D', 'S'] as Big3[]).map((k) => {
           const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
           return (
             <button key={k} onClick={() => onOpen(k)} aria-label={`${TH[k].name} ${lt.tier.name()}, ${nextText(lt, u)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--fill)', textAlign: 'left' }}>
@@ -332,7 +333,7 @@ export function GrowthTiers({ s, go, onOpen }: { s: AppState; go: Go; onOpen: (l
 }
 
 /** 내 티어 시트: 지금 티어, 다음까지, 티어 표 (lift가 있으면 그 종목 티어) */
-export function TierSheet({ onClose, lift }: { onClose: () => void; lift?: LiftKey }) {
+export function TierSheet({ onClose, lift }: { onClose: () => void; lift?: Big3 }) {
   const s = useApp()
   const t = lift ? liftTier(s, lift) : overallTier(s)
   const b = s.settings.body
@@ -425,7 +426,7 @@ const ShareIcon = ({ color }: { color: string }) => (
  * 1RM 테스트 뒤 티어가 오르면 보이는 화면.
  * 종목 티어가 올랐으면 그것 먼저, 3대 티어도 올랐으면 이어서.
  */
-export function TierUp({ lift, prevRM, newRM, fromLift, fromAll, go }: { lift: LiftKey; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; go: Go }) {
+export function TierUp({ lift, prevRM, newRM, fromLift, fromAll, go }: { lift: Big3; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; go: Go }) {
   const [step, setStep] = useState<'lift' | 'all'>(fromLift !== undefined ? 'lift' : 'all')
   const from = step === 'lift' ? fromLift : fromAll
   if (from === undefined) return null
@@ -433,7 +434,7 @@ export function TierUp({ lift, prevRM, newRM, fromLift, fromAll, go }: { lift: L
 }
 
 /** 승급 한 장면: 원래 티어로 시작해서 0.9초 뒤 새 티어로 바뀐다 */
-function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, go }: { step: 'lift' | 'all'; lift: LiftKey; prevRM: number; newRM: number; from: number; more: boolean; onNext: () => void; go: Go }) {
+function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, go }: { step: 'lift' | 'all'; lift: Big3; prevRM: number; newRM: number; from: number; more: boolean; onNext: () => void; go: Go }) {
   const s = useApp()
   const [ph, setPh] = useState<0 | 1>(0)
   const [busy, setBusy] = useState(false)
@@ -446,7 +447,7 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, go }: { ste
   if (!t || !b) return null
   const u = s.settings.unit
   const d = +(newRM - prevRM).toFixed(2)
-  const plus = (k: LiftKey) =>
+  const plus = (k: Big3) =>
     k === lift && d > 0 ? (
       <span style={{ color: BRIGHT[k], fontWeight: 800 }}>
         {' '}
@@ -462,7 +463,7 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, go }: { ste
           [L('다음 티어', 'Next tier'), nextText(t, u)],
         ]
       : [
-          ...(['B', 'D', 'S'] as LiftKey[]).map((k): [string, React.ReactNode] => [
+          ...(['B', 'D', 'S'] as Big3[]).map((k): [string, React.ReactNode] => [
             `${TH[k].name} 1RM`,
             <>
               {`${fmt(s.lifts[k].oneRM)}${u}`}
@@ -531,7 +532,7 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, go }: { ste
  * 내 티어 보기 (홈 티어 카드를 누르면). 승급 화면과 같은 모양, 애니메이션 없이.
  * 버튼: 공유 / ○○ 훈련하기 (3대는 무슨 훈련을 할지 고른다)
  */
-export function TierView({ lift, go }: { lift?: LiftKey; go: Go }) {
+export function TierView({ lift, go }: { lift?: Big3; go: Go }) {
   const s = useApp()
   const [busy, setBusy] = useState(false)
   const [pick, setPick] = useState(false)
@@ -558,7 +559,7 @@ export function TierView({ lift, go }: { lift?: LiftKey; go: Go }) {
     await shareCard(s, lift)
     setBusy(false)
   }
-  const train = (k: LiftKey) => go({ name: 'lift', lift: k, from: 'home' })
+  const train = (k: Big3) => go({ name: 'lift', lift: k, from: 'home' })
   return (
     <div className="screen" style={{ background: t.tier.deep, color: '#FFFFFF' }}>
       {/* 뒤로: 종목 화면 헤더와 같은 자리·모양 ('white'로 써야 다크 모드 색 바꾸기에 안 걸림) */}
@@ -585,7 +586,7 @@ export function TierView({ lift, go }: { lift?: LiftKey; go: Go }) {
         {!lift && (
           // 종목 1RM: 세 칸 나란히
           <div style={{ width: '100%', marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-            {(['B', 'D', 'S'] as LiftKey[]).map((k) => {
+            {(['B', 'D', 'S'] as Big3[]).map((k) => {
               const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
               return (
                 <div key={k} className="num" aria-label={`${TH[k].name} 1RM ${fmt(s.lifts[k].oneRM)}${u}, ${lt.tier.name()}`} style={{ padding: '12px 6px', borderRadius: 14, background: 'rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
@@ -643,7 +644,7 @@ const ON_DARK = ['#B0B8C1', '#E39A6A', '#C3CBD8', '#F2C14E', '#4FD1CE', '#7FB0FF
  * 인스타 스토리 공유 카드 (1080×1920) 그려서 공유 시트로, 안 되면 내려받기.
  * lift가 있으면 그 종목 카드. gain이 있으면 오른 무게를 (+무게)로.
  */
-export async function shareCard(s: AppState, lift?: LiftKey, gain?: Gain) {
+export async function shareCard(s: AppState, lift?: Big3, gain?: Gain) {
   const b = s.settings.body
   const t = lift ? liftTier(s, lift) : overallTier(s)
   if (!t || !b) return
@@ -731,7 +732,7 @@ export async function shareCard(s: AppState, lift?: LiftKey, gain?: Gain) {
   // 종목 칸 (3대 카드만)
   if (!lift) {
     const bxw = (W - 86 * 2 - 2 * 24) / 3
-    ;(['S', 'B', 'D'] as LiftKey[]).forEach((k, i) => {
+    ;(['S', 'B', 'D'] as Big3[]).forEach((k, i) => {
       const x = 86 + i * (bxw + 24)
       c.fillStyle = '#1E242C'
       c.beginPath()
