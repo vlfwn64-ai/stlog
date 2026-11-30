@@ -1,7 +1,13 @@
 import { L } from '../i18n'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import type { LiftKey } from '../logic/program'
 import type { Level, ProgramId } from '../logic/programs'
-import { WEEK_FREQ, byLevel, levelName } from '../logic/programs'
+import { WEEK_FREQ, byLevel, levelName, programOf } from '../logic/programs'
+import { COMMON_NOTES, PROGRAM_INFO } from '../logic/programInfo'
 import { TH } from '../theme'
+import { Sheet } from '../ui'
 
 const FREQ_LIFTS = ['B', 'D', 'S', 'O'] as const
 /** 1.5 → "1.5", 없음 → "–" */
@@ -51,7 +57,20 @@ export function LevelTabs({ value, rec, onChange }: { value: Level; rec?: Level;
 
 /** 수준별 프로그램 중 고르기. compact면 이름·흐름만 (설정) */
 export function ProgramCards({ level, value, current, compact, onChange }: { level: Level; value: ProgramId; current?: ProgramId; compact?: boolean; onChange: (id: ProgramId) => void }) {
+  const [detail, setDetail] = useState<ProgramId | null>(null)
   return (
+    <>
+    {detail && (
+      <ProgramDetail
+        start={detail}
+        current={current}
+        onClose={() => setDetail(null)}
+        onPick={(id) => {
+          onChange(id)
+          setDetail(null)
+        }}
+      />
+    )}
     <div role="radiogroup" aria-label={L('프로그램', 'Program')} style={{ display: 'flex', flexDirection: 'column', gap: compact ? 8 : 10 }}>
       {/* 카드 오른쪽 위 숫자 설명: 종목별 주당 횟수 */}
       <span aria-hidden="true" className="num" style={{ alignSelf: 'flex-end', display: 'flex', alignItems: 'baseline', gap: 2, fontSize: 12, fontWeight: 700, marginBottom: -2 }}>
@@ -66,12 +85,13 @@ export function ProgramCards({ level, value, current, compact, onChange }: { lev
       {byLevel(level).map((p) => {
         const on = p.id === value
         return (
+          <div key={p.id} style={{ position: 'relative' }}>
           <button
-            key={p.id}
             role="radio"
             aria-checked={on}
             onClick={() => onChange(p.id)}
             style={{
+              width: '100%',
               textAlign: 'left',
               borderRadius: compact ? 14 : 16,
               border: on ? '2px solid var(--ink)' : '1.5px solid var(--line)',
@@ -99,13 +119,177 @@ export function ProgramCards({ level, value, current, compact, onChange }: { lev
                 <WeekFreq id={p.id} />
               </span>
               {!compact && <span style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--sub)' }}>{p.desc()}</span>}
-              <span className="num" style={{ fontSize: 13, fontWeight: compact ? 400 : 700, color: compact ? 'var(--sub)' : 'var(--ink2)' }}>
+              <span className="num" style={{ fontSize: 13, fontWeight: compact ? 400 : 700, color: compact ? 'var(--sub)' : 'var(--ink2)', paddingRight: 56 }}>
                 {p.flow()}
               </span>
             </span>
           </button>
+          {/* 오른쪽 아래: 자세히 (카드 버튼 밖에 따로 둔다) */}
+          <button
+            onClick={() => setDetail(p.id)}
+            aria-label={L(`${p.name()} 자세히`, `${p.name()} details`)}
+            style={{ position: 'absolute', right: 8, bottom: 6, height: 32, padding: '0 8px', borderRadius: 8, fontSize: 13, fontWeight: 700, color: 'var(--sub)', display: 'flex', alignItems: 'center', gap: 1 }}
+          >
+            {L('자세히', 'Details')}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+          </div>
         )
       })}
     </div>
+    </>
+  )
+}
+
+const LIFT_NAME = (k: LiftKey) => (k === 'B' ? L('벤치', 'Bench') : k === 'D' ? L('데드', 'Deadlift') : k === 'S' ? L('스쿼트', 'Squat') : 'OHP')
+
+/** {B} {D} {S} {O}를 종목 색 이름으로 */
+function Rich({ text }: { text: string }) {
+  const parts = text.split(/\{([BDSO])\}/)
+  return (
+    <>
+      {parts.map((t, i) =>
+        i % 2 === 1 ? (
+          <b key={i} style={{ color: TH[t as LiftKey].text, fontWeight: 800 }}>
+            {LIFT_NAME(t as LiftKey)}
+          </b>
+        ) : (
+          <Fragment key={i}>{t}</Fragment>
+        ),
+      )}
+    </>
+  )
+}
+
+/** 수준 순서대로 모든 프로그램 (자세히 보기에서 옆으로 넘기는 순서) */
+const ALL = ([0, 1, 2] as Level[]).flatMap((lv) => byLevel(lv))
+
+/** 프로그램 자세히: 간단한 설명 + 자세한 설명, 옆으로 밀면 다른 프로그램 */
+export function ProgramDetail({ start, current, onClose, onPick }: { start: ProgramId; current?: ProgramId; onClose: () => void; onPick?: (id: ProgramId) => void }) {
+  const [idx, setIdx] = useState(Math.max(0, ALL.findIndex((p) => p.id === start)))
+  const pager = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = pager.current
+    if (el) el.scrollLeft = idx * el.clientWidth
+    // 처음 한 번만 (시작 프로그램으로)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const go = (i: number) => {
+    const el = pager.current
+    if (!el) return
+    el.scrollTo({ left: Math.max(0, Math.min(ALL.length - 1, i)) * el.clientWidth, behavior: 'smooth' })
+  }
+  const onScroll = () => {
+    const el = pager.current
+    if (!el) return
+    const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
+    if (i !== idx) {
+      setIdx(i)
+      // 다른 프로그램으로 넘기면 위에서부터
+      const sheet = el.closest('.sheet')
+      if (sheet) sheet.scrollTop = 0
+    }
+  }
+  const p = ALL[idx]
+  const host = document.querySelector('.app') ?? document.body
+  const arrow = (dir: -1 | 1): ReactNode => (
+    <button
+      onClick={() => go(idx + dir)}
+      disabled={dir < 0 ? idx === 0 : idx === ALL.length - 1}
+      aria-label={dir < 0 ? L('이전 프로그램', 'Previous program') : L('다음 프로그램', 'Next program')}
+      style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (dir < 0 ? idx === 0 : idx === ALL.length - 1) ? 0.35 : 1 }}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={dir < 0 ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
+      </svg>
+    </button>
+  )
+  return createPortal(
+    <Sheet onClose={onClose} tall gap={12}>
+      {/* 위: 이전·다음 + 점 (지금 몇 번째인지) */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {arrow(-1)}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mute)' }}>
+            {levelName(p.level)} · {idx + 1}/{ALL.length}
+          </span>
+          <span style={{ display: 'flex', gap: 4 }} aria-hidden="true">
+            {ALL.map((x, i) => (
+              <span key={x.id} style={{ width: i === idx ? 14 : 6, height: 6, borderRadius: 3, background: i === idx ? 'var(--ink)' : 'var(--line2)', transition: 'width 200ms ease' }} />
+            ))}
+          </span>
+        </div>
+        {arrow(1)}
+      </div>
+
+      <div ref={pager} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', margin: '0 -20px' }}>
+        {ALL.map((x) => {
+          const info = PROGRAM_INFO[x.id]
+          return (
+            <article key={x.id} style={{ flex: '0 0 100%', scrollSnapAlign: 'start', boxSizing: 'border-box', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <header style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <h2 style={{ fontSize: 22, fontWeight: 800 }}>{x.name()}</h2>
+                  {x.rec && <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#E8F0FE', color: '#1B64DA', fontSize: 12, fontWeight: 700, lineHeight: '20px' }}>{L('추천', 'Pick')}</span>}
+                  {current === x.id && <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: 'var(--fill)', color: 'var(--ink2)', fontSize: 12, fontWeight: 700, lineHeight: '20px' }}>{L('지금', 'Now')}</span>}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink2)' }}>{x.flow()}</span>
+                  <WeekFreq id={x.id} />
+                </span>
+              </header>
+
+              {/* 간단한 설명 */}
+              <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.55 }}>
+                  <Rich text={L(...info.short)} />
+                </span>
+                <span style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--sub)' }}>
+                  {L('이런 분께', 'Best for')} · <Rich text={L(...info.who)} />
+                </span>
+              </div>
+
+              {/* 자세한 설명 */}
+              {info.sections.map((sec) => (
+                <section key={sec.title[0]} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <h3 style={{ fontSize: 15, fontWeight: 800 }}>{L(...sec.title)}</h3>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {sec.items.map((it) => (
+                      <li key={it[0]} className="num" style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink2)' }}>
+                        <Rich text={L(...it)} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+              <section style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 4 }}>
+                <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--mute)' }}>{L('모든 프로그램 공통', 'All programs')}</h3>
+                <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {COMMON_NOTES.map((it) => (
+                    <li key={it[0]} style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--mute)' }}>
+                      {L(...it)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </article>
+          )
+        })}
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, position: 'sticky', bottom: 0, background: 'var(--surface)', paddingTop: 8 }}>
+        <button onClick={onClose} style={{ width: 96, flexShrink: 0, height: 52, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+          {L('닫기', 'Close')}
+        </button>
+        {onPick && (
+          <button onClick={() => onPick(p.id)} style={{ flex: 1, height: 52, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 16, fontWeight: 700 }}>
+            {L(`${programOf(p.id).name()} 고르기`, `Choose ${programOf(p.id).name()}`)}
+          </button>
+        )}
+      </div>
+    </Sheet>,
+    host,
   )
 }

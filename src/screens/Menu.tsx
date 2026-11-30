@@ -321,28 +321,16 @@ export default function Menu({ go }: { go: Go }) {
         <Sheet onClose={() => setPop(null)} title={L('프로그램', 'Program')}>
           <LevelTabs value={lv} onChange={setLv} />
           <ProgramCards level={lv} value={pick} current={prog.id} compact onChange={setPick} />
-          {/* 고른 프로그램 설명 (높이 고정: 수준·프로그램을 바꿔도 창이 들썩이지 않게) */}
-          <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4, minHeight: 168, boxSizing: 'border-box' }}>
-            {s.active ? (
-              <>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>{L('기록 중인 훈련이 있어요', 'A workout is in progress')}</span>
-                <span style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--sub)' }}>{L('기록을 끝내거나 취소한 뒤에 바꿀 수 있어요.', 'Finish or discard it first.')}</span>
-              </>
-            ) : (
-              <>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>
-                  {programOf(pick).name()}
-                  {pick === prog.id && <span style={{ fontWeight: 600, color: 'var(--mute)' }}> · {L('지금 하는 중', 'current')}</span>}
-                </span>
-                <span style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--sub)' }}>{programOf(pick).desc()}</span>
-                {pick !== prog.id && (
-                  <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--mute)', marginTop: 'auto', paddingTop: 4 }}>
-                    {L('바꾸면 세 종목 모두 새 사이클로 시작해요. 지금 사이클 기록은 이전 사이클에 남아요.', 'Switching starts a new cycle for all three lifts. Your current cycle stays in Past cycles.')}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
+          {/* 설명은 카드의 '자세히'에서. 여기는 꼭 알아야 할 한 줄만 */}
+          {s.active ? (
+            <span style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--sub)', padding: '0 4px' }}>{L('기록 중인 훈련이 있어요. 기록을 끝내거나 취소한 뒤에 바꿀 수 있어요.', 'A workout is in progress. Finish or discard it first.')}</span>
+          ) : (
+            pick !== prog.id && (
+              <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--mute)', padding: '0 4px' }}>
+                {L('바꾸면 세 종목 모두 새 사이클로 시작해요. 지금 사이클 기록은 이전 사이클에 남아요.', 'Switching starts a new cycle for all three lifts. Your current cycle stays in Past cycles.')}
+              </span>
+            )
+          )}
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => setPop(null)} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
               {L('취소', 'Cancel')}
