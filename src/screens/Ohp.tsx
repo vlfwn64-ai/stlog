@@ -12,6 +12,7 @@ import type { Range } from '../ui'
 import type { Go } from '../App'
 import { latestEst, liftPoints } from './Home'
 import DaySheet from './DaySheet'
+import { LiftTabs } from './Etc'
 
 /** OHP 1RM 다이얼 (처음 OHP 화면에 들어갈 때, 설정에서). first면 건너뛰기 버튼 */
 export function OhpRmSheet({ first, onClose }: { first?: boolean; onClose: () => void }) {
@@ -64,7 +65,9 @@ const bestOf = (x: SessionLog) =>
 const ohpSessions = (s: AppState) =>
   s.sessions.filter((x) => x.lift === 'O' && bestOf(x)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
 
-/** 프로그램 밖 OHP: 자유 기록 + 1RM 추이 (자유 훈련 맨 위·홈 OHP 칸에서 들어온다) */
+let swipe: { x: number; y: number } | null = null
+
+/** 프로그램 밖 OHP: 자유 기록 + 1RM 추이 (OHP 탭·홈 OHP 칸에서 들어온다) */
 export function OhpFree({ go }: { go: Go }) {
   const s = useApp()
   const th = TH.O
@@ -90,15 +93,21 @@ export function OhpFree({ go }: { go: Go }) {
   }
 
   return (
-    <div className="screen">
-      <header style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 0 8px', borderBottom: '1px solid var(--fill)' }}>
-        <button aria-label={L('뒤로', 'Back')} onClick={() => go({ name: 'etc', from: 'left' })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </button>
-        <h1 style={{ flex: 1, fontSize: 18, fontWeight: 800, color: th.text, padding: '10px 0 12px' }}>{L('OHP · 오버헤드프레스', 'OHP · Overhead Press')}</h1>
-      </header>
+    <div
+      className="screen"
+      onTouchStart={(e) => (swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+      onTouchEnd={(e) => {
+        const st0 = swipe
+        swipe = null
+        if (!st0 || openId || askRm || discard) return
+        const dx = e.changedTouches[0].clientX - st0.x
+        const dy = e.changedTouches[0].clientY - st0.y
+        // 옆으로 확실히 민 경우만: 왼쪽은 Squat, 오른쪽은 ETC
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+        go(dx < 0 ? { name: 'etc', from: 'right' } : { name: 'lift', lift: 'S', from: 'left' })
+      }}
+    >
+      <LiftTabs cur="O" go={go} />
 
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0' }}>
         <h1 className="num" style={{ fontSize: 21, fontWeight: 800 }}>

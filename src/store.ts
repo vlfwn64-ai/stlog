@@ -211,8 +211,8 @@ export function prepare(s: AppState): AppState {
 /** 지금 프로그램이 OHP를 처방하는지 (아니면 OHP는 자유 기록 + 1RM 추이만) */
 export const hasOhp = (s: AppState) => programOf(s.settings.program).ohp
 
-/** 종목 화면 위쪽 탭 순서: OHP를 처방하는 프로그램이면 Squat 다음에 OHP */
-export const tabLifts = (s: AppState): LiftKey[] => (hasOhp(s) ? ['B', 'D', 'S', 'O'] : ['B', 'D', 'S'])
+/** 종목 화면 위쪽 탭 순서: Bench · Deadlift · Squat · OHP (OHP는 프로그램과 상관없이 늘 탭에) */
+export const tabLifts = (_s?: AppState): LiftKey[] => ['B', 'D', 'S', 'O']
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)
