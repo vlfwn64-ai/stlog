@@ -1,7 +1,7 @@
 import { L } from './i18n'
 import { useRef, useState } from 'react'
 import { Sheet } from './ui'
-import type { LiftKey } from './logic/program'
+import type { Big3, LiftKey } from './logic/program'
 import { CARD_ORDER, TH, fmt, gearName } from './theme'
 import type { Body } from './store'
 import { tick, unlockAudio } from './sound'
@@ -122,7 +122,7 @@ export function Dial({ lift, name, min = 0, value, step, unit, onChange }: { lif
 }
 
 /** 세 종목 다이얼 + 3대 합계 (온보딩 목표·현재, 설정의 1RM·목표). 한 칸 = 최소 원판 × 2 */
-export function DialSet({ vals, unit, step, onChange }: { vals: Record<LiftKey, number>; unit: string; step: number; onChange: (v: Record<LiftKey, number>) => void }) {
+export function DialSet({ vals, unit, step, onChange }: { vals: Record<Big3, number>; unit: string; step: number; onChange: (v: Record<Big3, number>) => void }) {
   return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>

@@ -3,7 +3,7 @@ import type { Level, ProgramId } from '../logic/programs'
 import { byLevel, levelHint, levelName, recommendLevel } from '../logic/programs'
 import { LevelTabs, ProgramCards } from './ProgramPicker'
 import { useState } from 'react'
-import type { LiftKey, Unit } from '../logic/program'
+import type { Big3, Unit } from '../logic/program'
 import { stepOf } from '../logic/program'
 import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PLATES, PlatePicker } from '../dial'
 import type { Body } from '../store'
@@ -11,7 +11,7 @@ import { GEAR, initialLifts, setState, today } from '../store'
 import { CARD_ORDER, TH } from '../theme'
 import { SegToggle } from '../ui'
 
-type Vals = Record<LiftKey, number>
+type Vals = Record<Big3, number>
 
 /** 수준별 추천 프로그램 */
 const recOf = (lv: Level) => (byLevel(lv).find((p) => p.rec) ?? byLevel(lv)[0]).id

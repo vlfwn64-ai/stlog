@@ -2,13 +2,13 @@ import { ChoiceSheet, LoginScreen, Splash } from './screens/Account'
 import { cloudReady, startCloud, useCloud } from './cloud'
 import { deviceLang, setLang } from './i18n'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import type { LiftKey } from './logic/program'
-import { useApp } from './store'
+import type { Big3, LiftKey } from './logic/program'
+import { hasOhp, useApp } from './store'
 import { TH, setDark } from './theme'
 import Home from './screens/Home'
 import { TierUp, TierView, liftTier, overallTier } from './screens/Tier'
 import Lift from './screens/Lift'
-import Menu from './screens/Menu'
+import { OhpFree } from './screens/Ohp'
 import Onboarding from './screens/Onboarding'
 import Result from './screens/Result'
 import Test from './screens/Test'
@@ -18,12 +18,12 @@ import Admin from './screens/Admin'
 import { EtcLift, EtcLobby } from './screens/Etc'
 import type { EtcItem } from './store'
 
-export type Tab = 'grow' | 'home' | 'rec'
+export type Tab = 'grow' | 'home' | 'rec' | 'menu'
 
 export type Route =
   | { name: 'home'; tab?: Tab }
-  | { name: 'tierup'; lift: LiftKey; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; then?: 'etc' }
-  | { name: 'tierview'; lift?: LiftKey }
+  | { name: 'tierup'; lift: Big3; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; then?: 'etc' }
+  | { name: 'tierview'; lift?: Big3 }
   | { name: 'add'; date: string; lift: LiftKey; back: Route }
   | { name: 'menu' }
   | { name: 'admin' }
@@ -106,7 +106,6 @@ export default function App() {
   useEffect(() => {
     const base = dark ? '#17171C' : '#FFFFFF'
     if (s.onboarded && route.name === 'test') setStatusColor(TH[route.lift].testBg)
-    else if (s.onboarded && route.name === 'menu') setStatusColor(dark ? '#202027' : '#FFFFFF')
     else if (s.onboarded && (route.name === 'tierup' || route.name === 'tierview')) setStatusColor(tierUpColor ?? base)
     else setStatusColor(base)
   }, [route, dark, s.onboarded, tierUpColor])
@@ -117,9 +116,12 @@ export default function App() {
   if (intro || syncing) view = <Splash loading={!intro && syncing} />
   else if (cloudReady && !cloud.session) view = <LoginScreen />
   else if (!s.onboarded) view = <Onboarding onDone={() => go({ name: 'tutorial' })} />
-  else if (route.name === 'menu') view = <Menu go={go} />
+  // 설정은 하단 탭 맨 오른쪽 (예전 'menu' 화면으로 오면 그 탭으로)
+  else if (route.name === 'menu') view = <Home go={go} tab="menu" />
   else if (route.name === 'admin') view = <Admin go={go} />
   else if (route.name === 'tutorial') view = <Tutorial onDone={() => go({ name: route.back ?? 'home' })} />
+  // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면
+  else if (route.name === 'lift' && route.lift === 'O' && !hasOhp(s)) view = <OhpFree go={go} />
   else if (route.name === 'lift') view = <Lift key={route.lift} lift={route.lift} go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
   else if (route.name === 'workout') view = <Workout go={go} />
   else if (route.name === 'edit') view = <Workout key={route.id} go={go} editId={route.id} back={route.back} />

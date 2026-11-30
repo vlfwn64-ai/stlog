@@ -1,7 +1,7 @@
 import type { LiftKey, Rpe, Unit } from './logic/program'
-import { deloadSets, e1rm, roundDown, stepOf, testResult, warmups } from './logic/program'
+import { deloadSets, roundDown, stepOf, testResult, warmups } from './logic/program'
 import type { AfterResult, ProgramId } from './logic/programs'
-import { atTest, programOf, sessionE1rm, toPlate, withMain } from './logic/programs'
+import { atTest, programOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
 import { getState, initLift, progOf, setState, step, today, uid } from './store'
@@ -32,13 +32,29 @@ export function startWorkout(lift: LiftKey, deload = false) {
     ]
   } else {
     const work = prog.sets(lift, p, st)
-    const top = Math.max(...work.map((w) => w.weight))
+    // 본세트가 피라미드로 올라가는 프로그램은 첫 본세트까지만 웜업
+    const top = prog.warmFirst ? work[0].weight : Math.max(...work.map((w) => w.weight))
     sets = [
       ...warmups(top, { lift, step: st, bar, unit, heavy: prog.heavy(p) }).map((w) => row('W', w.weight, w.reps)),
       ...work.map((w) => row(w.type, w.weight, w.reps, { goal: w.reps, ...(w.rpe ? {} : { noRpe: true }) })),
     ]
   }
   setState((x) => ({ ...x, active: { start: Date.now(), lift, program: prog.id, date: today(), stage: p.stage, deload, sets } }))
+}
+
+/** 프로그램 밖 자유 기록 시작 (OHP가 없는 프로그램의 OHP): 지난번 세트를 그대로, 없으면 1RM 70%로 3×5 */
+export function startFreeWorkout(lift: LiftKey) {
+  const s = getState()
+  const p = s.lifts[lift]
+  const st = step(s)
+  const { bar, unit } = s.settings
+  const last = [...s.sessions].reverse().find((x) => x.lift === lift && !x.deload && x.sets.some((r) => r.type !== 'W' && r.done))
+  const work = last
+    ? last.sets.filter((r) => r.type !== 'W' && r.done).map((r) => row(r.type, r.weight, r.reps))
+    : [0, 1, 2].map(() => row('N', Math.max(st, roundDown(p.oneRM * 0.7, st)), 5))
+  const top = Math.max(...work.map((w) => w.weight))
+  const sets = [...warmups(top, { lift, step: st, bar, unit, heavy: false }).map((w) => row('W', w.weight, w.reps)), ...work]
+  setState((x) => ({ ...x, active: { start: Date.now(), lift, date: today(), stage: p.stage, deload: false, free: true, sets } }))
 }
 
 export function updateSets(fn: (sets: SetRow[]) => SetRow[]) {
@@ -78,9 +94,10 @@ export function finishWorkout(): string | null {
   const p = s.lifts[a.lift]
   const prog = programOf(a.program)
   const est = sessionE1rm(a.sets)
-  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: est, cycle: p.cycle ?? 1, program: prog.id, ...(a.start ? { start: a.start, end: Date.now() } : {}) }
+  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: a.free ? (est ?? roughE1rm(a.sets)) : est, cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
   let lifts = s.lifts
-  if (!a.deload) {
+  // 자유 기록은 처방을 안 바꾼다
+  if (!a.deload && !a.free) {
     const r = prog.after(a.lift, p, a.sets, st)
     const np = applyResult(prog, a.lift, p, r, st)
     if (r !== null && (r.advanced || r.change !== 0 || r.next !== p)) {
@@ -121,6 +138,8 @@ export function finishTest(lift: LiftKey, attempts: { weight: number; ok: boolea
     mode === 'new' ? { ...initLift(s.settings.program, lift, newRM, step(s)), cycleStart: today(), cycle: (p.cycle ?? 1) + 1 } : { ...p, oneRM: newRM }
   setState((x) => ({
     ...x,
+    // OHP 테스트를 했으면 OHP 1RM은 정한 것
+    settings: lift === 'O' ? { ...x.settings, ohpRmSet: true } : x.settings,
     lifts: { ...x.lifts, [lift]: lp },
     tests: [
       ...x.tests,
@@ -139,6 +158,17 @@ export function finishTest(lift: LiftKey, attempts: { weight: number; ok: boolea
     rmHistory: [...x.rmHistory, { date: today(), lift, rm: newRM }],
   }))
   return id
+}
+
+/** OHP 1RM 정하기 (처음 OHP 화면·설정의 다이얼) */
+export function setOhpRM(rm: number) {
+  if (rm !== getState().lifts.O.oneRM) setOneRM('O', rm)
+  setState((x) => ({ ...x, settings: { ...x.settings, ohpRmSet: true } }))
+}
+
+/** OHP 1RM 묻기를 건너뜀 (처음 값 그대로, 설정에서 바꿀 수 있다) */
+export function skipOhpRM() {
+  setState((x) => ({ ...x, settings: { ...x.settings, ohpRmSet: true } }))
 }
 
 /** 설정에서 1RM을 직접 바꾸면 지금 줄 처방도 다시 계산 */
@@ -189,7 +219,7 @@ export function changeUnit(to: Unit) {
   const lifts = Object.fromEntries(
     (Object.keys(s.lifts) as LiftKey[]).map((k) => {
       const p = s.lifts[k]
-      const q = { ...p, oneRM: five(p.oneRM), top: roundDown(p.top * f, st), backoff: roundDown(p.backoff * f, st), ...(p.tm !== undefined ? { tm: roundDown(p.tm * f, st) } : {}) }
+      const q = { ...p, oneRM: five(p.oneRM), top: roundDown(p.top * f, st), backoff: roundDown(p.backoff * f, st), ...(p.tm !== undefined ? { tm: roundDown(p.tm * f, st) } : {}), ...(p.base !== undefined ? { base: roundDown(p.base * f, st) } : {}) }
       return [k, withMain(progOf(s), k, q, st)]
     }),
   ) as typeof s.lifts
@@ -204,10 +234,9 @@ export function changeUnit(to: Unit) {
       body: x.settings.body ? { ...x.settings.body, weight: Math.round(x.settings.body.weight * f * 2) / 2 } : undefined,
     },
     lifts,
-    sessions: x.sessions.map((ss) => ({
+    sessions: x.sessions.map((ss) => recalcE1rm({
       ...ss,
       sets: ss.sets.map(conv),
-      e1rm: ss.e1rm === null ? null : half(ss.e1rm),
       next: ss.next ? { ...ss.next, top: half(ss.next.top), backoff: half(ss.next.backoff), topChange: half(ss.next.topChange), boChange: half(ss.next.boChange) } : undefined,
     })),
     tests: x.tests.map((t) => ({ ...t, attempts: t.attempts.map(conv), prevRM: five(t.prevRM), newRM: five(t.newRM) })),
@@ -236,12 +265,6 @@ export function setRest(rest: RestState) {
 /** 지난 기록 수정 (기록만 바뀌고 지금 처방은 그대로) */
 export function saveSession(id: string, sets: SetRow[]) {
   setState((x) => ({ ...x, sessions: x.sessions.map((ss) => (ss.id === id ? { ...ss, sets, e1rm: sessionE1rm(sets) ?? (ss.free ? roughE1rm(sets) : null) } : ss)) }))
-}
-
-/** RPE가 없는 기록: 가장 무거운 세트를 끝까지 한 것으로 보고 추정 */
-function roughE1rm(sets: SetRow[]): number | null {
-  const m = sets.filter((r) => r.type !== 'W' && r.done && r.reps > 0).reduce<SetRow | undefined>((a, r) => (!a || r.weight > a.weight ? r : a), undefined)
-  return m ? e1rm(m.weight, m.reps, 10) : null
 }
 
 /** 지난 날짜에 기록 추가 (지금 처방은 그대로) */

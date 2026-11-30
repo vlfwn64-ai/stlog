@@ -3,20 +3,23 @@ import { cloudReady, isAdmin, providerOf, signOut, useCloud } from '../cloud'
 import { L, getLang, isEn, timesLabel } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { LiftKey, Unit } from '../logic/program'
+import type { Big3, Unit } from '../logic/program'
 import { stepOf } from '../logic/program'
 import type { Level, ProgramId } from '../logic/programs'
 import { levelName, mainSet, programOf } from '../logic/programs'
 import { changeUnit, liftsAtPlate, setBody, setMinPlate, setOneRM, setProgram } from '../actions'
 import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PlatePicker } from '../dial'
+import { OhpRmSheet } from './Ohp'
+import { PreviewTag } from './Home'
 import type { Body } from '../store'
 import { LevelTabs, ProgramCards } from './ProgramPicker'
 import { GEAR, allGear, progOf, setState, useApp } from '../store'
 import { CARD_ORDER, TH, fmt, gearName } from '../theme'
 import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
+import { PREVIEW } from '../config'
 import type { Go } from '../App'
 
-type Pop = null | 'rm' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body'
+type Pop = null | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body'
 
 /** 피드백을 받을 인스타그램 계정 */
 const FEEDBACK_IG = 'pharmaco_lifting_stlog'
@@ -43,7 +46,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const saveBtn = { height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 } as const
 
-export default function Menu({ go }: { go: Go }) {
+/** embedded: 하단 탭 안에 들어간 설정 (닫기 버튼 없음, 위·아래 여백은 홈 화면이 맡음) */
+export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   const s = useApp()
   const st = s.settings
   const u = st.unit
@@ -54,7 +58,7 @@ export default function Menu({ go }: { go: Go }) {
   useEffect(() => {
     if (cloud.session) void isAdmin().then(setAdmin)
   }, [cloud.session])
-  const [rm, setRm] = useState<Record<LiftKey, number>>({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })
+  const [rm, setRm] = useState<Record<Big3, number>>({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })
   const [goal, setGoal] = useState(st.goal)
   const [plate, setPlate] = useState(st.minPlate)
   const [bar, setBar] = useState(st.bar)
@@ -89,21 +93,27 @@ export default function Menu({ go }: { go: Go }) {
       return { k, top: [a?.weight ?? s.lifts[k].top, b?.weight ?? nl[k].top], bo: [s.lifts[k].backoff, nl[k].backoff] }
     }).filter((c) => c.top[0] !== c.top[1] || (prog.id === 'stlog' && c.bo[0] !== c.bo[1]))
   }
-  const trio = (o: Record<LiftKey, number>) => `${CARD_ORDER.map((k) => fmt(o[k])).join(' · ')} ${u} ›`
+  const trio = (o: Record<Big3, number>) => `${CARD_ORDER.map((k) => fmt(o[k])).join(' · ')} ${u} ›`
 
   return (
-    <div className="screen" style={{ background: 'var(--page2)', paddingTop: 0 }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'calc(var(--safe-top) + 16px) 12px 8px 20px', background: 'var(--surface)' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800 }}>{L('설정', 'Settings')}</h1>
-        <button aria-label={L('닫기', 'Close')} onClick={() => go({ name: 'home' })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+    <div className={embedded ? undefined : 'screen'} style={{ background: 'var(--page2)', paddingTop: 0, ...(embedded ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : {}) }}>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: embedded ? '14px 12px 10px 20px' : 'calc(var(--safe-top) + 16px) 12px 8px 20px', background: 'var(--surface)' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, lineHeight: '44px', display: 'flex', alignItems: 'center', gap: 8 }}>
+          {L('설정', 'Settings')}
+          {PREVIEW && <PreviewTag />}
+        </h1>
+        {!embedded && (
+          <button aria-label={L('닫기', 'Close')} onClick={() => go({ name: 'home' })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
       </header>
-      <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 0 var(--safe-bot)' }}>
+      <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: embedded ? '8px 0 16px' : '8px 0 var(--safe-bot)' }}>
         <Section title={L('내 기록', 'My records')}>
           <Row label={L('1RM 설정', '1RM')} value={trio({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })} onClick={() => open('rm')} />
+          <Row label={L('OHP 1RM', 'OHP 1RM')} value={`${fmt(s.lifts.O.oneRM)} ${u} ›`} onClick={() => open('ohp')} />
           <Row label={L('목표 중량', 'Goals')} value={trio(st.goal)} onClick={() => open('goal')} />
           <Row label={L('내 정보', 'About me')} value={st.body ? `${st.body.height}cm · ${fmt(st.body.weight)}${u} ›` : `${L('입력', 'Add')} ›`} onClick={() => open('body')} />
         </Section>
@@ -145,7 +155,7 @@ export default function Menu({ go }: { go: Go }) {
           {cloudReady && cloud.session && <Row label={L('로그아웃', 'Sign out')} value="›" onClick={() => setPop('reset')} color="#D92B3A" />}
           {admin && <Row label={L('관리자', 'Admin')} value={`${L('사용자 기록', 'User data')} ›`} onClick={() => go({ name: 'admin' })} />}
         </Section>
-        <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.5</div>
+        <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.6{PREVIEW ? L(' · 미리보기 (서버에 저장 안 됨)', ' · Preview (not saved to server)') : ''}</div>
       </main>
 
       {pop === 'rm' && (
@@ -162,6 +172,7 @@ export default function Menu({ go }: { go: Go }) {
           </button>
         </Sheet>
       )}
+      {pop === 'ohp' && <OhpRmSheet onClose={() => setPop(null)} />}
       {pop === 'goal' && (
         <Sheet onClose={() => setPop(null)} title={L('목표 중량', 'Goals')} gap={20}>
           <DialSet vals={goal} unit={u} step={stepOf(st.minPlate)} onChange={setGoal} />
@@ -317,28 +328,16 @@ export default function Menu({ go }: { go: Go }) {
         <Sheet onClose={() => setPop(null)} title={L('프로그램', 'Program')}>
           <LevelTabs value={lv} onChange={setLv} />
           <ProgramCards level={lv} value={pick} current={prog.id} compact onChange={setPick} />
-          {/* 고른 프로그램 설명 (높이 고정: 수준·프로그램을 바꿔도 창이 들썩이지 않게) */}
-          <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4, minHeight: 168, boxSizing: 'border-box' }}>
-            {s.active ? (
-              <>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>{L('기록 중인 훈련이 있어요', 'A workout is in progress')}</span>
-                <span style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--sub)' }}>{L('기록을 끝내거나 취소한 뒤에 바꿀 수 있어요.', 'Finish or discard it first.')}</span>
-              </>
-            ) : (
-              <>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>
-                  {programOf(pick).name()}
-                  {pick === prog.id && <span style={{ fontWeight: 600, color: 'var(--mute)' }}> · {L('지금 하는 중', 'current')}</span>}
-                </span>
-                <span style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--sub)' }}>{programOf(pick).desc()}</span>
-                {pick !== prog.id && (
-                  <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--mute)', marginTop: 'auto', paddingTop: 4 }}>
-                    {L('바꾸면 세 종목 모두 새 사이클로 시작해요. 지금 사이클 기록은 이전 사이클에 남아요.', 'Switching starts a new cycle for all three lifts. Your current cycle stays in Past cycles.')}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
+          {/* 설명은 카드의 '자세히'에서. 여기는 꼭 알아야 할 한 줄만 */}
+          {s.active ? (
+            <span style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--sub)', padding: '0 4px' }}>{L('기록 중인 훈련이 있어요. 기록을 끝내거나 취소한 뒤에 바꿀 수 있어요.', 'A workout is in progress. Finish or discard it first.')}</span>
+          ) : (
+            pick !== prog.id && (
+              <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--mute)', padding: '0 4px' }}>
+                {L('바꾸면 세 종목 모두 새 사이클로 시작해요. 지금 사이클 기록은 이전 사이클에 남아요.', 'Switching starts a new cycle for all three lifts. Your current cycle stays in Past cycles.')}
+              </span>
+            )
+          )}
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => setPop(null)} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
               {L('취소', 'Cancel')}

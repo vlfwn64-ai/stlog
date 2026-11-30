@@ -3,11 +3,12 @@ import { useRef, useState } from 'react'
 import type { LiftKey } from '../logic/program'
 import { deloadSets, firstAttempt, warmups } from '../logic/program'
 import type { Program } from '../logic/programs'
-import { atTest, groupSets, levelName, mainSet, phaseTitle, programOf, repsText } from '../logic/programs'
+import { atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle } from '../logic/programs'
 import { cancelWorkout, goNextStage, previewNextStage, startWorkout } from '../actions'
 import type { AppState, SessionLog } from '../store'
-import { progOf, step as stepOf, useApp } from '../store'
-import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
+import { progOf, step as stepOf, tabLifts, useApp } from '../store'
+import { OhpRmSheet } from './Ohp'
+import { ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Confirm, LiftChart, PillToggle, RangeTabs, Sheet, SummaryRows, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
@@ -95,10 +96,15 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const toggle = () => setMode(mode === 'est' ? 'act' : 'est')
 
   const est = latestEst(s, lift)
-  const goal = s.settings.goal[lift]
+  // OHP는 목표가 없다 (3대만)
+  const goal = lift === 'O' ? null : s.settings.goal[lift]
   const live = s.active?.lift === lift
   const otherLive = !!s.active && !live
   const prog = progOf(s)
+  /** 위쪽 탭: OHP를 처방하는 프로그램이면 B · D · S · OHP */
+  const tabs = tabLifts(s)
+  // OHP 1RM을 아직 안 정했으면 처음 들어올 때 다이얼로 묻는다
+  const [askRm, setAskRm] = useState(lift === 'O' && !s.settings.ohpRmSet)
   const test = atTest(prog, p)
   const main = mainSet(prog, lift, p, st)
   const work = test ? [] : groupSets(prog.sets(lift, p, st))
@@ -111,7 +117,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const fa = firstAttempt(p.oneRM, st)
   const bar = s.settings.bar
   const testWarm = warmups(fa, { lift, step: st, bar, unit: u, heavy: true })
-  const todayWarm = warmups(main?.weight ?? p.top, { lift, step: st, bar, unit: u, heavy: prog.heavy(p) })
+  const todayWarm = warmups((prog.warmFirst ? work[0]?.weight : main?.weight) ?? p.top, { lift, step: st, bar, unit: u, heavy: prog.heavy(p) })
+  const nextWord = prog.nextWord?.() ?? L('다음 단계', 'Next stage')
   const dlWarm = warmups(dl[0].weight, { lift, step: st, bar, unit: u, heavy: false })
   const lastSession = [...s.sessions].reverse().find((x) => x.lift === lift && !x.deload && mainOf(x))
   const lastTop = lastSession && mainOf(lastSession)
@@ -156,11 +163,11 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         const dy = t.clientY - st0.y
         // 옆으로 확실히 민 경우만 (세로 스크롤과 구분)
         if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-        const i = CARD_ORDER.indexOf(lift)
+        const i = tabs.indexOf(lift)
         const j = i + (dx < 0 ? 1 : -1)
-        if (j === CARD_ORDER.length) return go({ name: 'etc', from: 'right' })
-        if (j < 0 || j > CARD_ORDER.length) return
-        go({ name: 'lift', lift: CARD_ORDER[j], from: dx < 0 ? 'right' : 'left' })
+        if (j === tabs.length) return go({ name: 'etc', from: 'right' })
+        if (j < 0 || j > tabs.length) return
+        go({ name: 'lift', lift: tabs[j], from: dx < 0 ? 'right' : 'left' })
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 0 8px', borderBottom: '1px solid var(--fill)' }}>
@@ -170,17 +177,17 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           </svg>
         </button>
         <nav aria-label={L('종목', 'Lifts')} style={{ display: 'flex', gap: 4, flex: 1 }}>
-          {CARD_ORDER.map((k) => {
+          {tabs.map((k) => {
             const on = k === lift
             return (
-              <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: CARD_ORDER.indexOf(k) > CARD_ORDER.indexOf(lift) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-                <span style={{ fontSize: 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
+              <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: tabs.indexOf(k) > tabs.indexOf(lift) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
+                <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
                 <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
               </button>
             )
           })}
           <button onClick={() => go({ name: 'etc', from: 'right' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-            <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
+            <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
             <span style={{ width: '60%', height: 3, borderRadius: 2, background: ETC_TH.acc }} />
           </button>
         </nav>
@@ -194,7 +201,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             </>
           ) : (
             <>
-              {prog.id === 'stlog' ? L(`${main.reps}회 탑`, `Top ${main.reps}`) : phaseTitle(prog, lift, p.stage)}{' '}
+              {prog.id === 'stlog' ? L(`${main.reps}회 탑`, `Top ${main.reps}`) : todayTitle(prog, lift, p)}{' '}
               <span style={{ color: th.text }}>
                 {fmt(main.weight)}
                 {u}
@@ -208,7 +215,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('1RM 추이', '1RM trend')}
               <span className="num" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mute)' }}>
-                {goal > p.oneRM ? L(`목표까지 ${fmt(goal - p.oneRM)}${u}`, `${fmt(goal - p.oneRM)}${u} to goal`) : L('목표 달성', 'Goal reached')}
+                {goal === null ? '' : goal > p.oneRM ? L(`목표까지 ${fmt(goal - p.oneRM)}${u}`, `${fmt(goal - p.oneRM)}${u} to goal`) : L('목표 달성', 'Goal reached')}
               </span>
             </h2>
             <PillToggle value={mode === 'est' ? 0 : 1} onToggle={toggle} a={L('추정', 'Est.')} b={L('실제', 'Actual')} label={L('그래프 기준 바꾸기', 'Switch chart')} />
@@ -224,7 +231,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             [
               [L('추정 1RM', 'Est. 1RM'), est],
               ['1RM', p.oneRM],
-              [L('목표', 'Goal'), goal],
+              ...(goal === null ? [] : [[L('목표', 'Goal'), goal]]),
             ] as [string, number | null][]
           ).map(([k, v]) => (
             <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -235,6 +242,13 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               </span>
             </div>
           ))}
+          {/* OHP는 목표 대신 1RM 바꾸기 (다이얼) */}
+          {goal === null && (
+            <button type="button" onClick={() => setAskRm(true)} style={{ display: 'flex', flexDirection: 'column', gap: 0, textAlign: 'left' }}>
+              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('1RM', '1RM')}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: th.text, lineHeight: '25px' }}>{L('바꾸기 ›', 'Change ›')}</span>
+            </button>
+          )}
         </div>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -260,6 +274,12 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               {p.tm !== undefined && (
                 <span className="num" style={{ fontSize: 12, color: 'var(--mute)' }}>
                   {L('트레이닝 맥스', 'Training max')} {fmt(p.tm)}
+                  {u}
+                </span>
+              )}
+              {p.base !== undefined && prog.baseLabel && (
+                <span className="num" style={{ fontSize: 12, color: 'var(--mute)' }}>
+                  {prog.baseLabel()} {fmt(p.base)}
                   {u}
                 </span>
               )}
@@ -342,6 +362,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         </button>
       </div>
 
+      {askRm && <OhpRmSheet first={!s.settings.ohpRmSet} onClose={() => setAskRm(false)} />}
       {openId && <DaySheet sessionId={openId} go={go} back={{ name: 'lift', lift }} onClose={() => setOpenId(null)} />}
       {pop === 'start' && (
         <Sheet onClose={() => setPop(null)} gap={18}>
@@ -351,7 +372,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               {mainW}
             </span>
             <span style={{ fontSize: 14, color: 'var(--sub)' }}>
-              {th.name} · {prog.id === 'stlog' ? L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`) : `${prog.name()} · ${phaseTitle(prog, lift, p.stage)}`}
+              {th.name} · {prog.id === 'stlog' ? L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`) : `${prog.name()} · ${todayTitle(prog, lift, p)}`}
             </span>
           </div>
           <SummaryRows
@@ -359,8 +380,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             rows={[
               [`${L('웜업', 'Warm-up')} ${setsLabel(todayWarm.length)}`, todayWarm.map((w) => fmt(w.weight)).join(' → ')],
               ...work.map((x, i): [string, string] => [
-                x.type === 'B' ? L('백오프', 'Back-off') : x.type === 'A' ? L('암렙', 'AMRAP') : prog.id === 'stlog' || prog.id === 'rpe1' ? L('탑세트', 'Top set') : `${L('본세트', 'Set')}${work.filter((y) => y.type !== 'B').length > 1 ? ` ${i + 1}` : ''}`,
-                `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}`,
+                x.type === 'B' ? L('백오프', 'Back-off') : x.type === 'A' ? L('암렙', 'AMRAP') : prog.topSet && x.type === 'T' ? L('탑세트', 'Top set') : `${L('본세트', 'Set')}${work.filter((y) => y.type !== 'B').length > 1 ? ` ${i + 1}` : ''}`,
+                `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}${x.at !== undefined ? ` @${x.at}` : ''}`,
               ]),
             ]}
           />
@@ -415,10 +436,10 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
       {pop === 'next' && nextP && (
         <Confirm
           lift={lift}
-          eyebrow={`${th.name} · ${prog.id === '531' ? L('다음 주', 'Next week') : L('다음 단계', 'Next stage')}`}
-          title={prog.id === '531' ? L('다음 주로 넘어갈까요?', 'Move to the next week?') : L('다음 단계로 넘어갈까요?', 'Move to the next stage?')}
+          eyebrow={`${th.name} · ${nextWord}`}
+          title={L(`${nextWord}로 넘어갈까요?`, `Move to the ${nextWord.toLowerCase()}?`)}
           rows={[
-            [L('지금', 'Now'), `${phaseTitle(prog, lift, p.stage)} · ${mainW}`],
+            [L('지금', 'Now'), `${todayTitle(prog, lift, p)} · ${mainW}`],
             ...((atTest(prog, nextP)
               ? [
                   [L('다음', 'Next'), L('1RM 테스트', '1RM test')],
@@ -427,7 +448,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               : (() => {
                   const m = mainSet(prog, lift, nextP, st)
                   return [
-                    [L('다음', 'Next'), `${nextPre?.newCycle ? `${L('새 사이클', 'New cycle')} · ` : ''}${phaseTitle(prog, lift, nextP.stage)}${m ? ` · ${fmt(m.weight)}${u} × ${repsText(m)}` : ''}`],
+                    [L('다음', 'Next'), `${nextPre?.newCycle ? `${L('새 사이클', 'New cycle')} · ` : ''}${todayTitle(prog, lift, nextP)}${m ? ` · ${fmt(m.weight)}${u} × ${repsText(m)}` : ''}`],
                     ...(nextP.tm !== undefined && nextPre?.newCycle ? [[L('트레이닝 맥스', 'Training max'), `${fmt(p.tm ?? 0)} → ${fmt(nextP.tm)}${u}`]] : []),
                   ]
                 })()) as [string, string][]),

@@ -1,11 +1,12 @@
-// 프로그램 6종 (초급·중급·고급 × 2). 화면과 무관한 순수 함수만 둔다.
+// 프로그램 10종 (초급 3 · 중급 4 · 고급 3). 화면과 무관한 순수 함수만 둔다.
 // 모든 프로그램은 같은 LiftProgress를 쓰고, stage = 이번 사이클의 몇 번째 줄인지.
-// top·backoff는 화면에 보여줄 대표 무게(withMain으로 맞춘다), tm은 5/3/1 방식의 트레이닝 맥스.
+// 앱은 스쿼트·벤치·데드만 자동 계산하므로, 원래 프로그램의 다른 종목(OHP·파워클린·로우·변형 종목)은 빼고 3대 부분만 옮겼다.
+// top·backoff는 화면에 보여줄 대표 무게(withMain으로 맞춘다), tm은 5/3/1 트레이닝 맥스, base는 프로그램별 기준 무게.
 import { L } from '../i18n'
-import type { LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
-import { STAGES, advanceStage, e1rm, nextAfterSession, roundDown, stagePrescription, topDelta } from './program'
+import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
+import { STAGES, asBig3, advanceStage, e1rm, nextAfterSession, pctAt, roundDown, stagePrescription } from './program'
 
-export type ProgramId = 'linear' | 'gzclp' | 'stlog' | '531' | 'rpe1' | 'block6'
+export type ProgramId = 'ss' | 'linear' | 'gzclp' | 'texas' | '531' | 'candito' | 'stlog' | 'sheiko' | 'conjugate' | 'rts'
 export type Level = 0 | 1 | 2
 
 /** 처방 세트 하나. type 'A'는 암렙(정한 횟수 이상 할 수 있는 만큼) */
@@ -15,6 +16,8 @@ export interface WorkSet {
   reps: number
   /** 완료할 때 RPE를 묻는지 */
   rpe: boolean
+  /** 목표 RPE (화면에 @8로 표시) */
+  at?: number
 }
 
 /** 기록된 세트 (세션 결과 판정용) */
@@ -43,13 +46,14 @@ export interface AfterResult {
   change: number
   /** 백오프 무게 변화 (ST LOG 기본만) */
   boChange: number
-  /** 다음 줄(단계·주)로 넘어갔는지 */
+  /** 다음 줄(단계·주·날)로 넘어갔는지 */
   advanced: boolean
-  /** 새 사이클이 시작됐는지 (5/3/1 방식 4주 끝) */
+  /** 새 사이클이 시작됐는지 (5/3/1 4주 끝) */
   newCycle: boolean
 }
 
-export interface Program {
+/** 프로그램 정의. K는 받는 종목 (정의는 3대만, 밖에서는 OHP도 받는다) */
+interface ProgramDef<K extends LiftKey> {
   id: ProgramId
   level: Level
   /** 이 수준의 추천 프로그램 */
@@ -57,38 +61,371 @@ export interface Program {
   name: () => string
   desc: () => string
   flow: () => string
-  phases: (lift: LiftKey) => Phase[]
+  phases: (lift: K) => Phase[]
   /** 이 줄이면 오늘은 1RM 테스트 (없으면 null) */
   testStage: Stage | null
   /** '다음 단계로' 버튼 */
   canAdvance: boolean
   advanceLabel: () => string
-  init: (lift: LiftKey, oneRM: number, step: number) => LiftProgress
+  /** 확인 팝업 제목에 쓰는 말: 다음 주 / 다음 단계 / 다음 날 */
+  nextWord?: () => string
+  init: (lift: K, oneRM: number, step: number) => LiftProgress
   /** 1RM을 직접 바꿨을 때 지금 줄 처방을 다시 계산 */
-  rebase: (lift: LiftKey, p: LiftProgress, oneRM: number, step: number) => LiftProgress
-  sets: (lift: LiftKey, p: LiftProgress, step: number) => WorkSet[]
-  after: (lift: LiftKey, p: LiftProgress, done: DoneSet[], step: number) => AfterResult
-  advance: (lift: LiftKey, p: LiftProgress, step: number) => AfterResult
+  rebase: (lift: K, p: LiftProgress, oneRM: number, step: number) => LiftProgress
+  sets: (lift: K, p: LiftProgress, step: number) => WorkSet[]
+  after: (lift: K, p: LiftProgress, done: DoneSet[], step: number) => AfterResult
+  advance: (lift: K, p: LiftProgress, step: number) => AfterResult
   /** 웜업을 92%까지 하는지 */
   heavy: (p: LiftProgress) => boolean
+  /** 'T' 세트를 '탑세트'로 부르는지 (아니면 '본세트') */
+  topSet?: boolean
+  /** 웜업을 첫 본세트 무게까지만 (Sheiko처럼 본세트가 피라미드로 올라가는 경우) */
+  warmFirst?: boolean
+  /** 같은 줄 안에서 오늘이 무슨 날인지 (예: 볼륨일, 2/4회차) */
+  today?: (lift: K, p: LiftProgress) => string
+  /** base 값을 화면에 보여줄 이름 */
+  baseLabel?: () => string
+}
+/** 앱이 쓰는 프로그램: OHP('O')는 벤치처럼 상체로 계산 */
+export type Program = ProgramDef<LiftKey> & {
+  /** 원래 프로그램에 OHP가 메인 종목으로 있는지 (홈에 OHP 칸) */
+  ohp: boolean
+}
+type Def = ProgramDef<Big3>
+function wrap(d: Def, ohp: boolean): Program {
+  const k = asBig3
+  return {
+    ...d,
+    ohp,
+    phases: (l) => d.phases(k(l)),
+    init: (l, rm, st) => d.init(k(l), rm, st),
+    rebase: (l, p, rm, st) => d.rebase(k(l), p, rm, st),
+    sets: (l, p, st) => d.sets(k(l), p, st),
+    after: (l, p, done, st) => d.after(k(l), p, done, st),
+    advance: (l, p, st) => d.advance(k(l), p, st),
+    today: d.today && ((l, p) => (d.today as NonNullable<Def['today']>)(k(l), p)),
+  }
 }
 
 const work = (done: DoneSet[]) => done.filter((r) => r.type !== 'W')
 /** 마지막으로 RPE를 적은 세트 (잘 모르겠음은 빼고) */
 const lastRpe = (done: DoneSet[], type: SetType) => [...done].reverse().find((r) => r.type === type && r.done && r.rpe !== undefined && r.rpe !== 'skip')
-/** 하체(스쿼트·데드)는 증량 2배 */
+/** 상체 +S, 하체 +2S (GZCLP·5/3/1: 상체 5lb, 하체 10lb) */
 const incOf = (lift: LiftKey, step: number) => (lift === 'B' ? step : 2 * step)
+/** 스쿼트·벤치 +S, 데드 +2S (Starting Strength·StrongLifts) */
+const incLin = (lift: LiftKey, step: number) => (lift === 'D' ? 2 * step : step)
 const add = (w: number, d: number, step: number) => Math.max(step, +(w + d).toFixed(2))
 const same = (p: LiftProgress): AfterResult => ({ next: p, change: 0, boChange: 0, advanced: false, newCycle: false })
+const moved = (p: LiftProgress): AfterResult => ({ ...same(p), advanced: true })
 const rep = (n: number, s: WorkSet) => Array.from({ length: n }, () => ({ ...s }))
+const pctOf = (base: number, pct: number, step: number) => Math.max(step, roundDown(base * pct, step))
 /** 정한 횟수를 다 했는지 (세트를 안 했거나, 횟수가 모자라거나, 실패면 false) */
 const allMade = (done: DoneSet[], goal: number) => {
   const w = work(done)
   return w.length > 0 && w.every((r) => r.done && r.reps >= (r.goal ?? goal) && r.rpe !== 'fail')
 }
+const anyDone = (done: DoneSet[]) => work(done).some((r) => r.done)
+/** 추정 1RM에서 횟수·RPE로 무게 (앱의 추정 1RM 공식을 거꾸로) */
+const loadAt = (est: number, reps: number, rpe: number, step: number) => pctOf(est, pctAt(reps + 10 - rpe), step)
+
+// ───────── 초급: Starting Strength · StrongLifts 5×5 (성공하면 매번 증량) ─────────
+function linearLP(o: { id: ProgramId; rec: boolean; sets: number; start: number; name: () => string; desc: () => string; flow: () => string }): Def {
+  const n = (lift: Big3) => (lift === 'D' ? 1 : o.sets)
+  const prog: Def = {
+    id: o.id,
+    level: 0,
+    rec: o.rec,
+    name: o.name,
+    desc: o.desc,
+    flow: o.flow,
+    phases: (lift) => [{ n: 1, label: `${n(lift)}×5` }],
+    testStage: null,
+    canAdvance: false,
+    advanceLabel: () => '',
+    init: (_l, oneRM, step) => {
+      const top = pctOf(oneRM, o.start, step)
+      return { oneRM, stage: 1, stall: 0, top, backoff: top }
+    },
+    rebase: (l, p, oneRM, step) => ({ ...p, ...prog.init(l, oneRM, step), stage: p.stage }),
+    sets: (lift, p) => Array.from({ length: n(lift) }, (_, i) => ({ type: 'T' as SetType, weight: p.top, reps: 5, rpe: i === n(lift) - 1 })),
+    after: (lift, p, done, step) => {
+      if (!anyDone(done)) return same(p)
+      let top = p.top
+      let stall = p.stall
+      if (allMade(done, 5)) {
+        top = add(top, incLin(lift, step), step)
+        stall = 0
+      } else if (++stall >= 3) {
+        // 같은 무게에서 3번 실패하면 10% 내려서 다시
+        top = pctOf(top, 0.9, step)
+        stall = 0
+      }
+      return { next: { ...p, top, backoff: top, stall }, change: +(top - p.top).toFixed(2), boChange: 0, advanced: false, newCycle: false }
+    },
+    advance: (_l, p) => same(p),
+    heavy: () => false,
+  }
+  return prog
+}
+
+const ss = linearLP({
+  id: 'ss',
+  rec: false,
+  sets: 3,
+  start: 0.75,
+  name: () => 'Starting Strength',
+  desc: () => L('스쿼트·벤치 3×5, 데드 1×5. 성공하면 매 훈련 무게를 올려요. 원래 프로그램의 OHP·파워클린은 보조 운동으로 기록하세요.', 'Squat and bench 3×5, deadlift 1×5. Add weight every session you make it. Log the press and power clean as extra exercises.'),
+  flow: () => L('3×5 · 매번 증량', '3×5 · add weight each time'),
+})
+
+const linear = linearLP({
+  id: 'linear',
+  rec: true,
+  sets: 5,
+  start: 0.7,
+  name: () => 'StrongLifts 5×5',
+  desc: () => L('스쿼트·벤치 5×5, 데드 1×5. 성공하면 매 훈련 무게를 올리고, 같은 무게에서 3번 실패하면 10% 내려요.', 'Squat and bench 5×5, deadlift 1×5. Add weight each session; after 3 misses at a weight, drop 10%.'),
+  flow: () => L('5×5 · 매번 증량', '5×5 · add weight each time'),
+})
+
+// ───────── 초급: GZCLP (T1만. 막히면 세트 구성을 바꿔서 이어감) ─────────
+const GZ: Record<1 | 2 | 3, [number, number]> = { 1: [5, 3], 2: [6, 2], 3: [10, 1] }
+const gzclp: Def = {
+  id: 'gzclp',
+  level: 0,
+  rec: false,
+  name: () => 'GZCLP',
+  desc: () => L('T1(고중량) 3대를 5×3+로 시작해 성공하면 증량하고, 막히면 같은 무게로 6×2+, 10×1+로 바꿔요. T2·T3는 보조 운동으로 기록하세요.', 'T1 lifts start at 5×3+. Add weight when you make it; when you stall, switch to 6×2+ then 10×1+ at the same weight. Log T2/T3 as extras.'),
+  flow: () => '5×3+ → 6×2+ → 10×1+ → TEST',
+  phases: () => [
+    { n: 1, label: '5×3', sub: '3+' },
+    { n: 2, label: '6×2', sub: '2+' },
+    { n: 3, label: '10×1', sub: '1+' },
+    { n: 4, label: L('1회', '1RM'), test: true },
+  ],
+  testStage: 4,
+  canAdvance: true,
+  advanceLabel: () => L('다음 단계로', 'Next stage'),
+  // 원래는 5RM의 85%에서 시작 (5RM = 1RM × 86.3%, RPE 표)
+  init: (_l, oneRM, step) => {
+    const top = pctOf(oneRM, 0.85 * pctAt(5), step)
+    return { oneRM, stage: 1, stall: 0, top, backoff: top }
+  },
+  rebase: (l, p, oneRM, step) => ({ ...p, ...gzclp.init(l, oneRM, step), stage: p.stage }),
+  sets: (_l, p) => {
+    const [n, reps] = GZ[Math.min(3, p.stage) as 1 | 2 | 3]
+    return [...rep(n - 1, { type: 'T', weight: p.top, reps, rpe: false }), { type: 'A', weight: p.top, reps, rpe: false }]
+  },
+  after: (lift, p, done, step) => {
+    if (!anyDone(done)) return same(p)
+    const reps = GZ[Math.min(3, p.stage) as 1 | 2 | 3][1]
+    if (allMade(done, reps)) {
+      const top = add(p.top, incOf(lift, step), step)
+      return { next: { ...p, top, backoff: top, stall: 0 }, change: +(top - p.top).toFixed(2), boChange: 0, advanced: false, newCycle: false }
+    }
+    // 실패: 같은 무게로 다음 구성 (10×1에서도 실패하면 테스트 후 다시 5×3)
+    return gzclp.advance(lift, p, step)
+  },
+  advance: (_l, p) => moved({ ...p, stage: Math.min(4, p.stage + 1) as Stage, stall: 0 }),
+  heavy: (p) => p.stage >= 3,
+}
+
+// ───────── 중급: Texas Method (볼륨 → 회복 → 강도, 주 3회) ─────────
+const texasBase = (p: LiftProgress, step: number) => p.base ?? pctOf(p.oneRM, 0.85, step)
+const TEXAS_DAY = () => [L('볼륨', 'Vol.'), L('회복', 'Rec.'), L('강도', 'Int.')]
+const texas: Def = {
+  id: 'texas',
+  level: 1,
+  rec: false,
+  name: () => 'Texas Method',
+  desc: () =>
+    L(
+      '한 주에 같은 종목을 볼륨(5×5 @90%) · 회복(2×5 @볼륨의 80%) · 강도(1×5 신기록) 날로 나눠요. 강도일에 5회를 성공하면 다음 주 무게가 같이 올라요. 데드는 주 1회 1×5예요.',
+      'Each week splits a lift into volume (5×5 @90%), recovery (2×5 @80% of volume) and intensity (1×5 PR) days. Hit 5 on intensity day and next week goes up. Deadlift is 1×5 once a week.',
+    ),
+  flow: () => L('볼륨 5×5 → 회복 2×5 → 강도 1×5', 'Vol 5×5 → Rec 2×5 → Int 1×5'),
+  phases: (lift) =>
+    lift === 'D'
+      ? [{ n: 1, label: '1×5' }]
+      : [
+          { n: 1, label: TEXAS_DAY()[0], sub: '5×5' },
+          { n: 2, label: TEXAS_DAY()[1], sub: '2×5' },
+          { n: 3, label: TEXAS_DAY()[2], sub: '1×5' },
+        ],
+  testStage: null,
+  canAdvance: true,
+  advanceLabel: () => L('다음 날로', 'Next day'),
+  nextWord: () => L('다음 날', 'Next day'),
+  init: (_l, oneRM, step) => {
+    const base = pctOf(oneRM, 0.85, step)
+    return { oneRM, stage: 1, stall: 0, base, top: base, backoff: base }
+  },
+  rebase: (l, p, oneRM, step) => ({ ...p, oneRM, base: texas.init(l, oneRM, step).base }),
+  sets: (lift, p, step) => {
+    const base = texasBase(p, step)
+    if (lift === 'D' || p.stage === 3) return [{ type: 'T', weight: base, reps: 5, rpe: true }]
+    const vol = pctOf(base, 0.9, step)
+    if (p.stage === 1) return Array.from({ length: 5 }, (_, i) => ({ type: 'T' as SetType, weight: vol, reps: 5, rpe: i === 4 }))
+    return Array.from({ length: 2 }, (_, i) => ({ type: 'T' as SetType, weight: pctOf(vol, 0.8, step), reps: 5, rpe: i === 1 }))
+  },
+  after: (lift, p, done, step) => {
+    if (!anyDone(done)) return same(p)
+    // 볼륨·회복일은 무게를 안 바꾸고 다음 날로
+    if (lift !== 'D' && p.stage < 3) return moved({ ...p, stage: (p.stage + 1) as Stage })
+    const base0 = texasBase(p, step)
+    let base = base0
+    let stall = p.stall
+    if (allMade(done, 5)) {
+      base = add(base0, lift === 'D' ? 2 * step : step, step)
+      stall = 0
+    } else if (++stall >= 3) {
+      base = pctOf(base0, 0.9, step)
+      stall = 0
+    }
+    const next = { ...p, base, stall, stage: 1 as Stage }
+    return { next, change: +(base - base0).toFixed(2), boChange: 0, advanced: lift !== 'D', newCycle: false }
+  },
+  advance: (lift, p) => (lift === 'D' ? same(p) : moved({ ...p, stage: (p.stage >= 3 ? 1 : p.stage + 1) as Stage })),
+  heavy: (p) => p.stage === 3,
+  baseLabel: () => L('강도일 목표', 'Intensity-day target'),
+}
+
+// ───────── 중급: Wendler 5/3/1 (트레이닝 맥스 × 주차별 %) ─────────
+const W531: Record<1 | 2 | 3 | 4, [number, number][]> = {
+  1: [
+    [0.65, 5],
+    [0.75, 5],
+    [0.85, 5],
+  ],
+  2: [
+    [0.7, 3],
+    [0.8, 3],
+    [0.9, 3],
+  ],
+  3: [
+    [0.75, 5],
+    [0.85, 3],
+    [0.95, 1],
+  ],
+  4: [
+    [0.4, 5],
+    [0.5, 5],
+    [0.6, 5],
+  ],
+}
+const tmOf = (p: LiftProgress, step: number) => p.tm ?? roundDown(p.oneRM * 0.9, step)
+const p531: Def = {
+  id: '531',
+  level: 1,
+  rec: false,
+  name: () => 'Wendler 5/3/1',
+  desc: () => L('트레이닝 맥스(1RM의 90%) 기준으로 4주씩 돌아요. 주마다 마지막 세트는 암렙, 첫 세트 무게로 5×5(FSL)를 더해요.', 'Runs in 4-week waves off a training max (90% of 1RM). Last set each week is AMRAP, plus 5×5 at the first-set weight (FSL).'),
+  flow: () => L('1주 5+ → 2주 3+ → 3주 1+ → 디로드', 'Wk1 5+ → Wk2 3+ → Wk3 1+ → deload'),
+  phases: () => [
+    { n: 1, label: L('1주', 'Wk 1'), sub: '5+' },
+    { n: 2, label: L('2주', 'Wk 2'), sub: '3+' },
+    { n: 3, label: L('3주', 'Wk 3'), sub: '1+' },
+    { n: 4, label: L('디로드', 'Deload'), sub: '5' },
+  ],
+  testStage: null,
+  canAdvance: true,
+  advanceLabel: () => L('다음 주로', 'Next week'),
+  nextWord: () => L('다음 주', 'Next week'),
+  init: (_l, oneRM, step) => ({ oneRM, stage: 1, stall: 0, tm: roundDown(oneRM * 0.9, step), fail: false, top: 0, backoff: 0 }),
+  rebase: (_l, p, oneRM, step) => ({ ...p, oneRM, tm: roundDown(oneRM * 0.9, step) }),
+  sets: (_l, p, step) => {
+    const tm = tmOf(p, step)
+    const wk = W531[Math.min(4, p.stage) as 1 | 2 | 3 | 4]
+    const main: WorkSet[] = wk.map(([pct, reps], i) => ({ type: i === 2 && p.stage < 4 ? 'A' : 'T', weight: roundDown(tm * pct, step), reps, rpe: false }))
+    // 첫 세트 무게로 5×5 (FSL)
+    const fsl = p.stage < 4 ? rep(5, { type: 'B', weight: main[0].weight, reps: 5, rpe: false }) : []
+    return [...main, ...fsl]
+  },
+  after: (lift, p, done, step) => {
+    if (!anyDone(done)) return same(p)
+    let fail = p.fail ?? false
+    if (p.stage === 3) {
+      const a = done.find((r) => r.type === 'A')
+      fail = !a || !a.done || a.reps < 1 || a.rpe === 'fail'
+    }
+    return p531.advance(lift, { ...p, fail }, step)
+  },
+  advance: (lift, p, step) => {
+    if (p.stage < 4) return moved({ ...p, stage: (p.stage + 1) as Stage })
+    // 4주가 끝나면 새 사이클: TM을 올린다 (3주차 암렙을 못 했으면 10% 내림)
+    const tm0 = tmOf(p, step)
+    const tm = p.fail ? roundDown(tm0 * 0.9, step) : add(tm0, incOf(lift, step), step)
+    return { next: { ...p, stage: 1, tm, fail: false }, change: 0, boChange: 0, advanced: true, newCycle: true }
+  },
+  heavy: () => false,
+}
+
+// ───────── 중급: Candito 6주 (주마다 목적이 바뀌는 블록) ─────────
+// 1주 근지구력 → 2주 근비대 → 3주 선형 강도 → 4주 고중량 적응 → 5주 최대 근력 → 6주 테스트
+type CWeek = { pct: number; sets: number; dSets: number; reps: number; amrap?: boolean; speed?: number }
+const CW: Record<1 | 2 | 3 | 4 | 5, CWeek> = {
+  1: { pct: 0.8, sets: 4, dSets: 2, reps: 6 },
+  2: { pct: 0.825, sets: 3, dSets: 2, reps: 8, amrap: true },
+  3: { pct: 0.875, sets: 3, dSets: 2, reps: 4, amrap: true },
+  4: { pct: 0.9, sets: 2, dSets: 2, reps: 3, speed: 3 },
+  5: { pct: 0.95, sets: 1, dSets: 1, reps: 1, amrap: true },
+}
+const cBase = (p: LiftProgress) => p.base ?? p.oneRM
+const candito: Def = {
+  id: 'candito',
+  level: 1,
+  rec: false,
+  name: () => L('Candito 6주', 'Candito 6 Week'),
+  desc: () =>
+    L(
+      '주마다 목적이 바뀌어요: 근지구력 → 근비대 → 선형 강도 → 고중량 적응 → 최대 근력 → 테스트. 3주차에 모든 세트 6회를 하면 기준을 2.5% 올리고, 정한 횟수를 못 채우면 2.5% 내려요.',
+      'Each week has its own goal: conditioning → hypertrophy → linear max → heavy acclimation → max strength → test. Hit 6 reps on every week-3 set and the base goes up 2.5%; miss a required rep and it drops 2.5%.',
+    ),
+  flow: () => L('6×4 → 8×3+ → 4~6×3 → 3×2 → 1~4 → TEST', '4×6 → 3×8+ → 3×4-6 → 2×3 → 1-4 → Test'),
+  phases: (lift) => {
+    const s = (w: 1 | 2 | 3 | 4 | 5) => (lift === 'D' ? CW[w].dSets : CW[w].sets)
+    return [
+      { n: 1, label: L('1주', 'Wk 1'), sub: `${s(1)}×6` },
+      { n: 2, label: L('2주', 'Wk 2'), sub: `${s(2)}×8+` },
+      { n: 3, label: L('3주', 'Wk 3'), sub: `${s(3)}×4+` },
+      { n: 4, label: L('4주', 'Wk 4'), sub: `${s(4)}×3` },
+      { n: 5, label: L('5주', 'Wk 5'), sub: '1~4' },
+      { n: 6, label: L('1회', '1RM'), test: true },
+    ]
+  },
+  testStage: 6,
+  canAdvance: true,
+  advanceLabel: () => L('다음 주로', 'Next week'),
+  nextWord: () => L('다음 주', 'Next week'),
+  init: (_l, oneRM) => ({ oneRM, stage: 1, stall: 0, base: oneRM, top: 0, backoff: 0 }),
+  rebase: (_l, p, oneRM) => ({ ...p, oneRM, base: oneRM }),
+  sets: (lift, p, step) => {
+    const w = CW[Math.min(5, p.stage) as 1 | 2 | 3 | 4 | 5]
+    const n = lift === 'D' ? w.dSets : w.sets
+    const wt = pctOf(cBase(p), w.pct, step)
+    const main = Array.from({ length: n }, (_, i): WorkSet => ({ type: w.amrap && i === n - 1 ? 'A' : 'T', weight: wt, reps: w.reps, rpe: !w.amrap && i === n - 1 }))
+    // 4주차: 무거운 세트 뒤 70%로 빠르게 3×3
+    const speed = w.speed ? rep(lift === 'D' ? 2 : w.speed, { type: 'N', weight: pctOf(cBase(p), 0.7, step), reps: 3, rpe: false }) : []
+    return [...main, ...speed]
+  },
+  after: (_l, p, done) => {
+    if (!anyDone(done)) return same(p)
+    const base0 = cBase(p)
+    const w = CW[Math.min(5, p.stage) as 1 | 2 | 3 | 4 | 5]
+    let base = base0
+    const main = work(done).filter((r) => r.type !== 'N')
+    if (!allMade(main, w.reps)) base = +(base0 * 0.975).toFixed(2)
+    else if (p.stage === 3 && main.every((r) => r.reps >= 6)) base = +(base0 * 1.025).toFixed(2)
+    const next = { ...p, base, stage: Math.min(6, p.stage + 1) as Stage }
+    return { next, change: 0, boChange: 0, advanced: true, newCycle: false }
+  },
+  advance: (_l, p) => moved({ ...p, stage: Math.min(6, p.stage + 1) as Stage }),
+  heavy: (p) => p.stage >= 4,
+  baseLabel: () => L('기준 1RM', 'Base 1RM'),
+}
 
 // ───────── 중급: ST LOG 기본 (탑세트 + 백오프, RPE) ─────────
-const stlog: Program = {
+const stlog: Def = {
   id: 'stlog',
   level: 1,
   rec: true,
@@ -117,242 +454,259 @@ const stlog: Program = {
     const r = nextAfterSession(p, { topWeight: top.weight, topRpe: top.rpe, boWeight: bo?.weight ?? p.backoff, boRpe: bo?.rpe ?? 9 }, step)
     return { next: r.next, change: r.topChange, boChange: bo ? r.boChange : 0, advanced: r.advanced, newCycle: false }
   },
-  advance: (_l, p, step) => ({ ...same(advanceStage(p, step)), advanced: true }),
+  advance: (_l, p, step) => moved(advanceStage(p, step)),
   heavy: (p) => p.stage >= 3,
+  topSet: true,
 }
 
-// ───────── 초급: 선형 5×5 (성공하면 매번 증량) ─────────
-const linear: Program = {
-  id: 'linear',
-  level: 0,
-  rec: true,
-  name: () => L('선형 5×5', 'Linear 5×5'),
-  desc: () => L('성공하면 매 훈련 무게를 조금씩 올려요. 막 시작했을 때 가장 빨리 늘어요.', 'Add a little weight every session you make it. The fastest way to grow when you’re new.'),
-  flow: () => L('5회 × 5세트 · 매번 증량', '5×5 · add weight each time'),
-  phases: (lift) => [{ n: 1, label: lift === 'D' ? '1×5' : '5×5' }],
-  testStage: null,
-  canAdvance: false,
-  advanceLabel: () => '',
-  init: (_l, oneRM, step) => {
-    const top = roundDown(oneRM * 0.7, step)
-    return { oneRM, stage: 1, stall: 0, top, backoff: top }
-  },
-  rebase: (l, p, oneRM, step) => ({ ...p, ...linear.init(l, oneRM, step), stage: p.stage }),
-  sets: (lift, p) => {
-    const n = lift === 'D' ? 1 : 5
-    return Array.from({ length: n }, (_, i) => ({ type: 'T' as SetType, weight: p.top, reps: 5, rpe: i === n - 1 }))
-  },
-  after: (lift, p, done, step) => {
-    if (!work(done).some((r) => r.done)) return same(p)
-    let top = p.top
-    let stall = p.stall
-    if (allMade(done, 5)) {
-      top = add(top, incOf(lift, step), step)
-      stall = 0
-    } else if (++stall >= 3) {
-      // 같은 무게에서 3번 실패하면 10% 내려서 다시
-      top = Math.max(step, roundDown(top * 0.9, step))
-      stall = 0
-    }
-    return { next: { ...p, top, backoff: top, stall }, change: +(top - p.top).toFixed(2), boChange: 0, advanced: false, newCycle: false }
-  },
-  advance: (_l, p) => same(p),
-  heavy: () => false,
-}
-
-// ───────── 초급: GZCLP 방식 (막히면 세트 구성을 바꿔서 이어감) ─────────
-const GZ: Record<1 | 2 | 3, [number, number]> = { 1: [5, 3], 2: [6, 2], 3: [10, 1] }
-const gzclp: Program = {
-  id: 'gzclp',
-  level: 0,
-  rec: false,
-  name: () => L('GZCLP 방식', 'GZCLP-style'),
-  desc: () => L('무거운 세트로 시작하고, 막히면 세트 구성을 바꿔서 계속 올려요.', 'Start heavy, and when you stall, change the set scheme and keep adding weight.'),
-  flow: () => '5×3 → 6×2 → 10×1',
-  phases: () => [
-    { n: 1, label: '5×3', sub: '3+' },
-    { n: 2, label: '6×2', sub: '2+' },
-    { n: 3, label: '10×1', sub: '1+' },
-    { n: 4, label: L('1회', '1RM'), test: true },
-  ],
-  testStage: 4,
-  canAdvance: true,
-  advanceLabel: () => L('다음 단계로', 'Next stage'),
-  init: (_l, oneRM, step) => {
-    const top = roundDown(oneRM * 0.75, step)
-    return { oneRM, stage: 1, stall: 0, top, backoff: top }
-  },
-  rebase: (l, p, oneRM, step) => ({ ...p, ...gzclp.init(l, oneRM, step), stage: p.stage }),
-  sets: (_l, p) => {
-    const [n, reps] = GZ[Math.min(3, p.stage) as 1 | 2 | 3]
-    return [...rep(n - 1, { type: 'T', weight: p.top, reps, rpe: false }), { type: 'A', weight: p.top, reps, rpe: false }]
-  },
-  after: (lift, p, done, step) => {
-    if (!work(done).some((r) => r.done)) return same(p)
-    const reps = GZ[Math.min(3, p.stage) as 1 | 2 | 3][1]
-    if (allMade(done, reps)) {
-      const top = add(p.top, incOf(lift, step), step)
-      return { next: { ...p, top, backoff: top, stall: 0 }, change: +(top - p.top).toFixed(2), boChange: 0, advanced: false, newCycle: false }
-    }
-    // 실패: 같은 무게로 다음 구성 (10×1에서도 실패하면 테스트)
-    return gzclp.advance(lift, p, step)
-  },
-  advance: (_l, p) => ({ ...same({ ...p, stage: Math.min(4, p.stage + 1) as Stage, stall: 0 }), advanced: true }),
-  heavy: (p) => p.stage >= 3,
-}
-
-// ───────── 중급: 5/3/1 방식 (트레이닝 맥스 × 주차별 %) ─────────
-const W531: Record<1 | 2 | 3 | 4, [number, number][]> = {
+// ───────── 고급: Sheiko (중강도 피라미드, 1RM % 고정, 고빈도) ─────────
+// [1RM 비율, 횟수, 세트] 파동. 같은 줄 안에서 A·B 날을 번갈아 한다.
+type Wave = [number, number, number][]
+const SH: Record<1 | 2 | 3, [Wave, Wave]> = {
   1: [
-    [0.65, 5],
-    [0.75, 5],
-    [0.85, 5],
+    [
+      [0.65, 4, 1],
+      [0.7, 3, 2],
+      [0.75, 3, 4],
+    ],
+    [
+      [0.65, 5, 1],
+      [0.75, 4, 1],
+      [0.8, 3, 4],
+    ],
   ],
   2: [
-    [0.7, 3],
-    [0.8, 3],
-    [0.9, 3],
+    [
+      [0.7, 3, 1],
+      [0.8, 3, 2],
+      [0.85, 2, 4],
+    ],
+    [
+      [0.7, 3, 1],
+      [0.8, 2, 2],
+      [0.85, 2, 2],
+      [0.9, 1, 2],
+    ],
   ],
   3: [
-    [0.75, 5],
-    [0.85, 3],
-    [0.95, 1],
-  ],
-  4: [
-    [0.4, 5],
-    [0.5, 5],
-    [0.6, 5],
+    [
+      [0.7, 3, 1],
+      [0.8, 2, 1],
+      [0.9, 1, 2],
+      [0.8, 3, 2],
+    ],
+    [
+      [0.7, 3, 1],
+      [0.8, 2, 2],
+      [0.85, 1, 2],
+    ],
   ],
 }
-const tmOf = (p: LiftProgress, step: number) => p.tm ?? roundDown(p.oneRM * 0.9, step)
-const p531: Program = {
-  id: '531',
-  level: 1,
+/** 줄마다 세션 수 */
+const SH_N: Record<1 | 2 | 3, number> = { 1: 4, 2: 4, 3: 2 }
+const shStage = (p: LiftProgress) => Math.min(3, p.stage) as 1 | 2 | 3
+const sheiko: Def = {
+  id: 'sheiko',
+  level: 2,
   rec: false,
-  name: () => L('5/3/1 방식', '5/3/1-style'),
-  desc: () => L('4주 단위로 돌아요. 주마다 마지막 세트는 할 수 있는 만큼(암렙).', 'Runs in 4-week waves. The last set each week is as many reps as you can (AMRAP).'),
-  flow: () => L('1주 5+ → 2주 3+ → 3주 1+ → 디로드', 'Wk1 5+ → Wk2 3+ → Wk3 1+ → deload'),
+  name: () => 'Sheiko',
+  desc: () =>
+    L(
+      '1RM의 65~85%로 여러 번 나눠 올라가는 피라미드 세트를 자주 해요. 90% 이상은 드물게만. 무게는 1RM 비율로 고정이고, 준비 → 강화 → 피킹을 마치면 테스트해요.',
+      'Frequent pyramid sets mostly at 65–85% of 1RM, with 90%+ only rarely. Loads are fixed percentages; finish prep → build → peak, then test.',
+    ),
+  flow: () => L('준비 4회 → 강화 4회 → 피킹 2회 → TEST', 'Prep ×4 → Build ×4 → Peak ×2 → Test'),
   phases: () => [
-    { n: 1, label: L('1주', 'Wk 1'), sub: '5+' },
-    { n: 2, label: L('2주', 'Wk 2'), sub: '3+' },
-    { n: 3, label: L('3주', 'Wk 3'), sub: '1+' },
-    { n: 4, label: L('디로드', 'Deload'), sub: '5' },
-  ],
-  testStage: null,
-  canAdvance: true,
-  advanceLabel: () => L('다음 주로', 'Next week'),
-  init: (_l, oneRM, step) => ({ oneRM, stage: 1, stall: 0, tm: roundDown(oneRM * 0.9, step), fail: false, top: 0, backoff: 0 }),
-  rebase: (_l, p, oneRM, step) => ({ ...p, oneRM, tm: roundDown(oneRM * 0.9, step) }),
-  sets: (_l, p, step) => {
-    const tm = tmOf(p, step)
-    const wk = W531[p.stage as 1 | 2 | 3 | 4]
-    const main: WorkSet[] = wk.map(([pct, reps], i) => ({ type: i === 2 && p.stage < 4 ? 'A' : 'T', weight: roundDown(tm * pct, step), reps, rpe: false }))
-    // 첫 세트 무게로 5×5 (FSL)
-    const fsl = p.stage < 4 ? rep(5, { type: 'B', weight: main[0].weight, reps: 5, rpe: false }) : []
-    return [...main, ...fsl]
-  },
-  after: (lift, p, done, step) => {
-    if (!work(done).some((r) => r.done)) return same(p)
-    let fail = p.fail ?? false
-    if (p.stage === 3) {
-      const a = done.find((r) => r.type === 'A')
-      fail = !a || !a.done || a.reps < 1 || a.rpe === 'fail'
-    }
-    return p531.advance(lift, { ...p, fail }, step)
-  },
-  advance: (lift, p, step) => {
-    if (p.stage < 4) return { ...same({ ...p, stage: (p.stage + 1) as Stage }), advanced: true }
-    // 4주가 끝나면 새 사이클: TM을 올린다 (3주차 암렙을 못 했으면 10% 내림)
-    const tm0 = tmOf(p, step)
-    const tm = p.fail ? roundDown(tm0 * 0.9, step) : add(tm0, incOf(lift, step), step)
-    return { next: { ...p, stage: 1, tm, fail: false }, change: 0, boChange: 0, advanced: true, newCycle: true }
-  },
-  heavy: () => false,
-}
-
-// ───────── 고급: RPE 탑싱글 (RPE 8 싱글 + 백오프) ─────────
-const SINGLE: Record<string, number> = { 6: 2, 7: 1, 8: 1, 9: 0, 9.5: -1, 10: -2, fail: -2 }
-const rpe1: Program = {
-  id: 'rpe1',
-  level: 2,
-  rec: true,
-  name: () => L('RPE 탑싱글', 'RPE Top Single'),
-  desc: () => L('RPE 8 싱글로 그날 컨디션을 재고, 그 무게를 기준으로 백오프를 해요.', 'Gauge the day with a single at RPE 8, then do back-offs off that weight.'),
-  flow: () => L('탑싱글 @8 → 백오프', 'Top single @8 → back-offs'),
-  phases: () => [{ n: 1, label: L('싱글', 'Single'), sub: '@8' }],
-  testStage: null,
-  canAdvance: false,
-  advanceLabel: () => '',
-  init: (_l, oneRM, step) => {
-    const top = roundDown(oneRM * 0.9, step)
-    return { oneRM, stage: 1, stall: 0, top, backoff: roundDown(top * 0.82, step) }
-  },
-  rebase: (l, p, oneRM, step) => ({ ...p, ...rpe1.init(l, oneRM, step), stage: p.stage }),
-  sets: (lift, p, step) => [
-    { type: 'T', weight: p.top, reps: 1, rpe: true },
-    ...rep(lift === 'D' ? 3 : 4, { type: 'B', weight: roundDown(p.top * 0.82, step), reps: lift === 'D' ? 4 : 5, rpe: false }),
-  ],
-  after: (_l, p, done, step) => {
-    const t = lastRpe(done, 'T')
-    if (!t || t.rpe === undefined) return same(p)
-    const top = add(t.weight, (SINGLE[String(t.rpe)] ?? 0) * step, step)
-    return { next: { ...p, top, backoff: roundDown(top * 0.82, step) }, change: +(top - t.weight).toFixed(2), boChange: 0, advanced: false, newCycle: false }
-  },
-  advance: (_l, p) => same(p),
-  heavy: () => true,
-}
-
-// ───────── 고급: 6주 블록 (볼륨 → 강도 → 피킹 → 테스트) ─────────
-const BLOCK: Record<1 | 2 | 3, { pct: number; sets: number; reps: number; n: number }> = {
-  1: { pct: 0.75, sets: 4, reps: 6, n: 2 },
-  2: { pct: 0.85, sets: 4, reps: 3, n: 2 },
-  3: { pct: 0.9, sets: 3, reps: 2, n: 1 },
-}
-const blockAt = (p: LiftProgress, stage: Stage, step: number): LiftProgress => {
-  if (stage >= 4) return { ...p, stage: 4, count: 0 }
-  const top = roundDown(p.oneRM * BLOCK[stage as 1 | 2 | 3].pct, step)
-  return { ...p, stage, count: 0, top, backoff: top }
-}
-const block6: Program = {
-  id: 'block6',
-  level: 2,
-  rec: false,
-  name: () => L('6주 블록', '6-Week Block'),
-  desc: () => L('볼륨에서 강도로 무게를 끌어올리고 6주째에 1RM을 테스트해요.', 'Build from volume to intensity, then test your 1RM in week 6.'),
-  flow: () => L('볼륨 2주 → 강도 2주 → 피킹 → 테스트', 'Volume 2 wk → Intensity 2 wk → Peak → Test'),
-  phases: (lift) => [
-    { n: 1, label: L('볼륨', 'Vol.'), sub: `${BLOCK[1].sets - (lift === 'D' ? 1 : 0)}×${BLOCK[1].reps}` },
-    { n: 2, label: L('강도', 'Int.'), sub: `${BLOCK[2].sets - (lift === 'D' ? 1 : 0)}×${BLOCK[2].reps}` },
-    { n: 3, label: L('피킹', 'Peak'), sub: `${BLOCK[3].sets - (lift === 'D' ? 1 : 0)}×${BLOCK[3].reps}` },
+    { n: 1, label: L('준비', 'Prep'), sub: '65~80%' },
+    { n: 2, label: L('강화', 'Build'), sub: '70~90%' },
+    { n: 3, label: L('피킹', 'Peak'), sub: '~90%' },
     { n: 4, label: L('1회', '1RM'), test: true },
   ],
   testStage: 4,
   canAdvance: true,
   advanceLabel: () => L('다음 단계로', 'Next stage'),
-  init: (_l, oneRM, step) => blockAt({ oneRM, stage: 1, stall: 0, top: 0, backoff: 0 }, 1, step),
-  rebase: (_l, p, oneRM, step) => ({ ...blockAt({ ...p, oneRM }, p.stage, step), count: p.count ?? 0 }),
-  sets: (lift, p) => {
-    const b = BLOCK[Math.min(3, p.stage) as 1 | 2 | 3]
-    const n = b.sets - (lift === 'D' ? 1 : 0)
-    return Array.from({ length: n }, (_, i) => ({ type: 'T' as SetType, weight: p.top, reps: b.reps, rpe: i === n - 1 }))
+  init: (_l, oneRM) => ({ oneRM, stage: 1, stall: 0, count: 0, top: 0, backoff: 0 }),
+  rebase: (_l, p, oneRM) => ({ ...p, oneRM }),
+  sets: (lift, p, step) => {
+    const waves = SH[shStage(p)][(p.count ?? 0) % 2]
+    const heavyIdx = waves.reduce((m, w, i) => (w[0] > waves[m][0] ? i : m), 0)
+    return waves.flatMap(([pct, reps, n], wi) => {
+      // 데드는 세트를 절반으로
+      const k = lift === 'D' ? Math.max(1, Math.ceil(n / 2)) : n
+      return Array.from({ length: k }, (_, i): WorkSet => ({ type: 'T', weight: pctOf(p.oneRM, pct, step), reps, rpe: wi === heavyIdx && i === k - 1 }))
+    })
   },
-  after: (_l, p, done, step) => {
-    if (!work(done).some((r) => r.done)) return same(p)
-    const t = lastRpe(done, 'T')
-    const top = t && t.rpe !== undefined ? add(t.weight, topDelta(t.rpe) * step, step) : p.top
+  after: (_l, p, done) => {
+    if (!anyDone(done)) return same(p)
     const count = (p.count ?? 0) + 1
-    if (p.stage < 4 && count >= BLOCK[Math.min(3, p.stage) as 1 | 2 | 3].n) {
-      const next = blockAt(p, (p.stage + 1) as Stage, step)
-      return { next, change: +((next.top || p.top) - p.top).toFixed(2), boChange: 0, advanced: true, newCycle: false }
-    }
-    return { next: { ...p, top, backoff: top, count }, change: +(top - p.top).toFixed(2), boChange: 0, advanced: false, newCycle: false }
+    if (p.stage < 4 && count >= SH_N[shStage(p)]) return moved({ ...p, stage: (p.stage + 1) as Stage, count: 0 })
+    return { ...same({ ...p, count }), advanced: true }
   },
-  advance: (_l, p, step) => ({ ...same(blockAt(p, Math.min(4, p.stage + 1) as Stage, step)), advanced: true }),
-  heavy: (p) => p.stage >= 3,
+  advance: (_l, p) => moved({ ...p, stage: Math.min(4, p.stage + 1) as Stage, count: 0 }),
+  heavy: () => false,
+  warmFirst: true,
+  today: (_l, p) => (p.stage >= 4 ? '' : L(`${(p.count ?? 0) + 1}/${SH_N[shStage(p)]}회차`, `Day ${(p.count ?? 0) + 1}/${SH_N[shStage(p)]}`)),
 }
 
-export const PROGRAMS: Program[] = [linear, gzclp, stlog, p531, rpe1, block6]
-export const programOf = (id?: ProgramId): Program => PROGRAMS.find((x) => x.id === id) ?? stlog
+// ───────── 고급: Conjugate / Westside (ME · DE 번갈아) ─────────
+const DE: Record<Big3, { sets: number; reps: number; wave: number[] }> = {
+  S: { sets: 10, reps: 2, wave: [0.5, 0.55, 0.6] },
+  B: { sets: 9, reps: 3, wave: [0.5, 0.5, 0.5] },
+  D: { sets: 8, reps: 1, wave: [0.6, 0.65, 0.7] },
+}
+const ME_STEP: Record<string, number> = { 6: 2, 7: 2, 8: 2, 9: 1, 9.5: 0, 10: 0, fail: -1 }
+const conjugate: Def = {
+  id: 'conjugate',
+  level: 2,
+  rec: false,
+  name: () => 'Conjugate (Westside)',
+  desc: () =>
+    L(
+      'ME 날은 그날 최고 싱글까지, DE 날은 50~60%로 빠르게 여러 세트. DE 무게는 3주 파동으로 올라가요. 원래는 ME에서 매주 변형 종목을 바꾸고 DE에 밴드·체인을 걸어요.',
+      'Max-effort days work up to a top single; dynamic-effort days do fast sets at 50–60% in a 3-week wave. The original rotates ME variations weekly and adds bands/chains on DE.',
+    ),
+  flow: () => L('ME 싱글 ↔ DE 스피드 세트', 'ME single ↔ DE speed sets'),
+  phases: (lift) => [
+    { n: 1, label: 'ME', sub: L('싱글', 'Single') },
+    { n: 2, label: 'DE', sub: `${DE[lift].sets}×${DE[lift].reps}` },
+  ],
+  testStage: null,
+  canAdvance: true,
+  advanceLabel: () => L('다음 날로', 'Next day'),
+  nextWord: () => L('다음 날', 'Next day'),
+  init: (_l, oneRM, step) => {
+    const base = pctOf(oneRM, 0.9, step)
+    return { oneRM, stage: 1, stall: 0, count: 0, base, top: base, backoff: base }
+  },
+  rebase: (l, p, oneRM, step) => ({ ...p, oneRM, base: conjugate.init(l, oneRM, step).base }),
+  sets: (lift, p, step) => {
+    if (p.stage === 1) return [{ type: 'T', weight: p.base ?? pctOf(p.oneRM, 0.9, step), reps: 1, rpe: true }]
+    const d = DE[lift]
+    return rep(d.sets, { type: 'N', weight: pctOf(p.oneRM, d.wave[(p.count ?? 0) % 3], step), reps: d.reps, rpe: false })
+  },
+  after: (_l, p, done, step) => {
+    if (!anyDone(done)) return same(p)
+    if (p.stage === 1) {
+      const t = lastRpe(done, 'T')
+      const base0 = p.base ?? p.top
+      const base = t && t.rpe !== undefined ? add(t.weight, (ME_STEP[String(t.rpe)] ?? 0) * step, step) : base0
+      return { next: { ...p, base, stage: 2 }, change: +(base - base0).toFixed(2), boChange: 0, advanced: true, newCycle: false }
+    }
+    return moved({ ...p, stage: 1, count: (p.count ?? 0) + 1 })
+  },
+  advance: (_l, p) => moved(p.stage === 1 ? { ...p, stage: 2 } : { ...p, stage: 1, count: (p.count ?? 0) + 1 }),
+  heavy: (p) => p.stage === 1,
+  topSet: true,
+  today: (lift, p) => (p.stage === 2 ? L(`파동 ${((p.count ?? 0) % 3) + 1}주 · ${Math.round(DE[lift].wave[(p.count ?? 0) % 3] * 100)}%`, `Wave wk ${((p.count ?? 0) % 3) + 1} · ${Math.round(DE[lift].wave[(p.count ?? 0) % 3] * 100)}%`) : ''),
+  baseLabel: () => L('ME 목표', 'ME target'),
+}
+
+// ───────── 고급: RTS / DUP 블록 (RPE 탑세트 + 백오프, 날마다 목적이 다름) ─────────
+// 블록: 근비대 → 근력 → 피킹 → 테스트. 블록 안에서 볼륨일 · 파워일 · 근력일을 돌아가며.
+type RDay = { reps: number; at: number; bo: number; boReps: number; drop: number } | { power: true; sets: number; reps: number }
+const RTS: Record<1 | 2 | 3, [RDay, RDay, RDay]> = {
+  1: [
+    { reps: 8, at: 8, bo: 3, boReps: 8, drop: 0.15 },
+    { power: true, sets: 3, reps: 4 },
+    { reps: 6, at: 8, bo: 2, boReps: 6, drop: 0.1 },
+  ],
+  2: [
+    { reps: 5, at: 8, bo: 3, boReps: 5, drop: 0.15 },
+    { power: true, sets: 4, reps: 3 },
+    { reps: 3, at: 9, bo: 2, boReps: 3, drop: 0.1 },
+  ],
+  3: [
+    { reps: 3, at: 8, bo: 2, boReps: 3, drop: 0.1 },
+    { power: true, sets: 3, reps: 2 },
+    { reps: 1, at: 9, bo: 2, boReps: 2, drop: 0.1 },
+  ],
+}
+const RTS_N: Record<1 | 2 | 3, number> = { 1: 6, 2: 6, 3: 3 }
+const RTS_DAY = () => [L('볼륨일', 'Volume day'), L('파워일', 'Power day'), L('근력일', 'Strength day')]
+const rStage = (p: LiftProgress) => Math.min(3, p.stage) as 1 | 2 | 3
+const rDay = (p: LiftProgress) => RTS[rStage(p)][(p.count ?? 0) % 3]
+const rts: Def = {
+  id: 'rts',
+  level: 2,
+  rec: true,
+  name: () => L('RTS / DUP 블록', 'RTS / DUP Block'),
+  desc: () =>
+    L(
+      '목표 RPE에 맞춘 탑세트 하나를 하고, 그 무게에서 10~15% 내려 백오프를 해요. 볼륨일 · 파워일 · 근력일을 돌아가며, 탑세트 RPE로 추정 1RM을 고쳐 다음 무게를 정해요.',
+      'One top set to a target RPE, then back-offs 10–15% lighter. Rotates volume, power and strength days, and updates your estimated max from each top set.',
+    ),
+  flow: () => L('근비대 → 근력 → 피킹 → TEST', 'Hypertrophy → Strength → Peak → Test'),
+  phases: () => [
+    { n: 1, label: L('비대', 'Hyp.'), sub: '8·6' },
+    { n: 2, label: L('근력', 'Str.'), sub: '5·3' },
+    { n: 3, label: L('피킹', 'Peak'), sub: '3·1' },
+    { n: 4, label: L('1회', '1RM'), test: true },
+  ],
+  testStage: 4,
+  canAdvance: true,
+  advanceLabel: () => L('다음 단계로', 'Next stage'),
+  init: (_l, oneRM) => ({ oneRM, stage: 1, stall: 0, count: 0, base: oneRM, top: 0, backoff: 0 }),
+  rebase: (_l, p, oneRM) => ({ ...p, oneRM, base: oneRM }),
+  sets: (lift, p, step) => {
+    const est = p.base ?? p.oneRM
+    const d = rDay(p)
+    if ('power' in d) return rep(d.sets, { type: 'N', weight: loadAt(est, d.reps, 6, step), reps: d.reps, rpe: false, at: 6 })
+    const top = loadAt(est, d.reps, d.at, step)
+    const n = lift === 'D' ? Math.max(1, d.bo - 1) : d.bo
+    return [{ type: 'T', weight: top, reps: d.reps, rpe: true, at: d.at }, ...rep(n, { type: 'B', weight: pctOf(top, 1 - d.drop, step), reps: d.boReps, rpe: false })]
+  },
+  after: (_l, p, done) => {
+    if (!anyDone(done)) return same(p)
+    const est0 = p.base ?? p.oneRM
+    const t = lastRpe(done, 'T')
+    let est = est0
+    if (t && t.rpe === 'fail') est = +(est0 * 0.975).toFixed(1)
+    else if (t && t.rpe !== undefined) est = e1rm(t.weight, t.reps, t.rpe) ?? est0
+    const count = (p.count ?? 0) + 1
+    const next = p.stage < 4 && count >= RTS_N[rStage(p)] ? { ...p, base: est, stage: (p.stage + 1) as Stage, count: 0 } : { ...p, base: est, count }
+    return { next, change: 0, boChange: 0, advanced: true, newCycle: false }
+  },
+  advance: (_l, p) => moved({ ...p, stage: Math.min(4, p.stage + 1) as Stage, count: 0 }),
+  heavy: (p) => p.stage >= 2,
+  topSet: true,
+  today: (_l, p) => (p.stage >= 4 ? '' : RTS_DAY()[(p.count ?? 0) % 3]),
+  baseLabel: () => L('추정 1RM', 'Est. max'),
+}
+
+/** OHP가 메인 종목인 프로그램: Starting Strength · StrongLifts · GZCLP(T1) · Texas · 5/3/1 */
+export const PROGRAMS: Program[] = [
+  wrap(ss, true),
+  wrap(linear, true),
+  wrap(gzclp, true),
+  wrap(texas, true),
+  wrap(p531, true),
+  wrap(candito, false),
+  wrap(stlog, false),
+  wrap(sheiko, false),
+  wrap(conjugate, false),
+  wrap(rts, false),
+]
+/**
+ * 종목별 주당 권장 횟수 (B · D · S · OHP 순, null = 이 프로그램은 OHP 처방 없음)
+ * 원래 프로그램 기준이되, 이 앱이 한 세션 = 한 줄로 세는 프로그램(Candito·ST LOG 기본)은 앱 기준
+ */
+export const WEEK_FREQ: Record<ProgramId, [number, number, number, number | null]> = {
+  ss: [1.5, 1.5, 3, 1.5], // A/B 번갈아: 스쿼트 매번, 벤치·OHP·데드는 번갈아
+  linear: [1.5, 1.5, 3, 1.5], // StrongLifts A/B
+  gzclp: [1, 1, 1, 1], // T1 기준 (T2는 보조 운동으로)
+  texas: [1.5, 1, 3, 1.5], // 스쿼트 볼륨·회복·강도, 벤치·OHP 번갈아, 데드 주 1회
+  '531': [1, 1, 1, 1], // 주 4일, 하루 한 종목
+  candito: [1, 1, 1, null], // 앱은 한 세션 = 한 주
+  stlog: [1, 1, 1, null], // 종목별 주 1회 권장
+  sheiko: [2, 1, 2, null], // 벤치·스쿼트 자주, 데드 적게
+  conjugate: [2, 2, 2, null], // ME 1 + DE 1
+  rts: [3, 2, 3, null], // 볼륨·파워·근력일
+}
+
+/** 예전 프로그램 id → 지금 id (저장된 기록·설정용) */
+const OLD: Record<string, ProgramId> = { rpe1: 'rts', block6: 'candito' }
+export const normProgram = (id?: string): ProgramId | undefined => (id ? (OLD[id] ?? (PROGRAMS.some((x) => x.id === id) ? (id as ProgramId) : undefined)) : undefined)
+export const programOf = (id?: string): Program => PROGRAMS.find((x) => x.id === normProgram(id)) ?? (PROGRAMS.find((x) => x.id === 'stlog') as Program)
 export const byLevel = (lv: Level) => PROGRAMS.filter((x) => x.level === lv)
 export const levelName = (lv: Level) => [L('초급', 'Novice'), L('중급', 'Intermediate'), L('고급', 'Advanced')][lv]
 export const levelHint = (lv: Level) =>
@@ -376,8 +730,14 @@ export function mainSet(prog: Program, lift: LiftKey, p: LiftProgress, step: num
   return s.reduce<WorkSet | null>((m, x) => (!m || x.weight > m.weight ? x : m), null)
 }
 
-/** "3" / "3+" */
-export const repsText = (s: WorkSet) => `${s.reps}${s.type === 'A' ? '+' : ''}`
+/** "3" / "3+" / "3 @8" */
+export const repsText = (s: WorkSet) => `${s.reps}${s.type === 'A' ? '+' : ''}${s.at !== undefined ? ` @${s.at}` : ''}`
+
+/** 오늘 처방 이름: 줄 이름 + 같은 줄 안의 날 (예: 근력 5·3 · 파워일) */
+export function todayTitle(prog: Program, lift: LiftKey, p: LiftProgress): string {
+  const d = prog.today?.(lift, p)
+  return d ? `${phaseTitle(prog, lift, p.stage)} · ${d}` : phaseTitle(prog, lift, p.stage)
+}
 
 /** 화면에 보여줄 대표 무게(top)·백오프(backoff)를 처방에 맞춘다 */
 export function withMain(prog: Program, lift: LiftKey, p: LiftProgress, step: number): LiftProgress {
@@ -390,7 +750,7 @@ export function withMain(prog: Program, lift: LiftKey, p: LiftProgress, step: nu
 
 /** 원판 단위가 바뀌었을 때 지금 처방을 새 단위로 내림 */
 export function toPlate(prog: Program, lift: LiftKey, p: LiftProgress, step: number): LiftProgress {
-  const q = { ...p, top: roundDown(p.top, step), backoff: roundDown(p.backoff, step), ...(p.tm !== undefined ? { tm: roundDown(p.tm, step) } : {}) }
+  const q = { ...p, top: roundDown(p.top, step), backoff: roundDown(p.backoff, step), ...(p.tm !== undefined ? { tm: roundDown(p.tm, step) } : {}), ...(p.base !== undefined ? { base: roundDown(p.base, step) } : {}) }
   return withMain(prog, lift, q, step)
 }
 
@@ -415,6 +775,24 @@ export function sessionE1rm(sets: DoneSet[]): number | null {
   } else if (top && top.rpe !== undefined) return e1rm(top.weight, top.reps, top.rpe)
   const a = [...sets].reverse().find((r) => r.done && r.type === 'A' && r.reps > 0 && r.rpe !== 'fail')
   return a ? e1rm(a.weight, a.reps, 10) : null
+}
+
+/** RPE가 없는 기록: 세트마다 끝까지 한 것(RPE 10)으로 보고 가장 큰 추정치 */
+export function roughE1rm(sets: DoneSet[]): number | null {
+  let best: number | null = null
+  for (const r of sets) {
+    if (r.type === 'W' || !r.done) continue
+    const reps = r.rpe === 'fail' ? (r.got ?? 0) : r.reps
+    const e = reps > 0 ? e1rm(r.weight, reps, 10) : null
+    if (e !== null && (best === null || e > best)) best = e
+  }
+  return best
+}
+
+/** 저장된 세션 추정 1RM을 지금 공식으로 다시 계산 (예전 공식으로 저장된 기록·다른 기기 기록 맞춤) */
+export function recalcE1rm<T extends { sets: DoneSet[]; e1rm: number | null }>(ss: T): T {
+  const e = sessionE1rm(ss.sets) ?? (ss.e1rm !== null ? roughE1rm(ss.sets) : null)
+  return e === ss.e1rm ? ss : { ...ss, e1rm: e }
 }
 
 /** 같은 종류·무게·횟수 세트를 묶는다 (예: 백오프 85 × 6 × 3) */

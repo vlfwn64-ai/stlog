@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { PREVIEW } from './config'
 import { watchForUpdates } from './update'
 
 createRoot(document.getElementById('root')!).render(
@@ -45,7 +46,7 @@ window.addEventListener('pageshow', (e) => {
 watchForUpdates()
 
 // 오프라인 캐시 (배포 환경에서만)
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && !PREVIEW) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {})
   })

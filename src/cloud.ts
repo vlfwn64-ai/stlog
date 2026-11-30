@@ -5,9 +5,9 @@
 import { useSyncExternalStore } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
+import { PREVIEW, SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
 import type { AppState } from './store'
-import { getState, onChange, resetAll, setState } from './store'
+import { getState, onChange, prepare, resetAll, setState } from './store'
 
 export const cloudReady = !!(SUPABASE_URL && SUPABASE_ANON_KEY)
 
@@ -220,6 +220,8 @@ async function fetchRemote(): Promise<{ data: AppState; at: number } | null | 'e
 /** 지금 기기 기록을 클라우드에 올린다 */
 export async function push() {
   if (!sb || !cs.session) return
+  // 미리보기는 클라우드에 올리지 않는다 (원래 앱 기록 보호)
+  if (PREVIEW) return emit({ status: 'idle' })
   emit({ status: 'syncing' })
   const s = getState()
   const at = s.updatedAt ?? Date.now()
@@ -228,7 +230,8 @@ export async function push() {
 }
 
 function applyRemote(remote: AppState, at: number) {
-  setState(() => ({ ...remote, updatedAt: at }), { fromCloud: true })
+  // 예전 기록이면 OHP 상태를 채우고, 추정 1RM을 지금 공식으로 맞춰서 받는다
+  setState(() => prepare({ ...remote, updatedAt: at }), { fromCloud: true })
 }
 
 /** 로그인 직후: 어느 기록을 쓸지 정한다 */

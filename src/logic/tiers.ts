@@ -1,7 +1,7 @@
 // 티어: DOTS 점수(체중·성별을 보정한 파워리프팅 점수)로 9단계 (엘리트 위에 마스터·레전드).
 // 종목별 티어는 3대 티어 기준 합계를 스쿼트 36% · 벤치 24% · 데드 40%로 나눈 값.
 import { L } from '../i18n'
-import type { LiftKey, Unit } from './program'
+import type { Big3, Unit } from './program'
 import type { Sex } from './programs'
 
 export interface Tier {
@@ -46,7 +46,7 @@ export const PEARL_LINE = '#C4B8DA'
 /** 무게로 나온 티어를 미라클로 바꾼다 (점수는 그대로) */
 export const asMiracle = (t: TierInfo): TierInfo => ({ ...t, tier: MIRACLE, next: null, need: 0, progress: 1, base: t })
 
-export const SHARE: Record<LiftKey, number> = { S: 0.36, B: 0.24, D: 0.4 }
+export const SHARE: Record<Big3, number> = { S: 0.36, B: 0.24, D: 0.4 }
 
 const LB = 2.20462
 
@@ -90,7 +90,7 @@ export interface TierInfo {
 /** 티어 기준 무게는 원판 단위와 상관없이 1kg(lb) 단위 */
 const STEP = 1
 
-export function tierInfo(weight: number, bw: number, sex: Sex, unit: Unit, lift?: LiftKey): TierInfo {
+export function tierInfo(weight: number, bw: number, sex: Sex, unit: Unit, lift?: Big3): TierInfo {
   const step = STEP
   const share = lift ? SHARE[lift] : 1
   const score = dots(weight / share, bw, sex, unit)
@@ -104,7 +104,7 @@ export function tierInfo(weight: number, bw: number, sex: Sex, unit: Unit, lift?
 }
 
 /** 티어 표: 각 티어가 시작하는 무게 (1 단위로 올림) */
-export function tierTable(bw: number, sex: Sex, unit: Unit, lift?: LiftKey) {
+export function tierTable(bw: number, sex: Sex, unit: Unit, lift?: Big3) {
   const step = STEP
   const share = lift ? SHARE[lift] : 1
   return TIERS.map((t) => ({ tier: t, from: t.min === 0 ? 0 : Math.ceil((totalFor(t.min, bw, sex, unit) * share) / step - 1e-6) * step }))

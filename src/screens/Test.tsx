@@ -76,22 +76,26 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const best = testResult(p.oneRM, attempts)
   const others = CARD_ORDER.filter((k) => k !== lift).reduce((a, k) => a + s.lifts[k].oneRM, 0)
   const prog = progOf(s)
-  const midCycle = !atTest(prog, p)
+  // OHP를 처방하지 않는 프로그램이면 OHP 테스트는 1RM만 바꾼다 (사이클 없음)
+  const freeOhp = lift === 'O' && !prog.ohp
+  const midCycle = !freeOhp && !atTest(prog, p)
 
   const commit = (mode: 'new' | 'keep', etc: boolean) => {
     const prevRM = s.lifts[lift].oneRM
     const newRM = testResult(prevRM, attempts)
-    const allBefore = overallTier(s)
-    const allAfter = tierWith(s, lift, newRM)
-    const liftBefore = liftTier(s, lift)
-    const liftAfter = liftTier(s, lift, newRM)
+    // OHP는 티어가 없다 (3대 자리 밖)
+    const big = lift === 'O' ? null : lift
+    const allBefore = big && overallTier(s)
+    const allAfter = big && tierWith(s, big, newRM)
+    const liftBefore = big && liftTier(s, big)
+    const liftAfter = big && liftTier(s, big, newRM)
     finishTest(lift, attempts, mode)
     if (etc) startEtc(start)
     // 종목 티어·3대 티어가 오르면 승급 화면 (종목 먼저, 3대 이어서)
     const upLift = liftBefore && liftAfter && liftAfter.tier.i > liftBefore.tier.i ? liftBefore.tier.i : undefined
     const upAll = allBefore && allAfter && allAfter.tier.i > allBefore.tier.i ? allBefore.tier.i : undefined
-    // 승급 화면은 그대로 보여 주고, 확인을 누르면 자유 훈련으로
-    if (upLift !== undefined || upAll !== undefined) go({ name: 'tierup', lift, prevRM, newRM, fromLift: upLift, fromAll: upAll, then: etc ? 'etc' : undefined })
+    // 승급 화면은 그대로 보여 주고, 확인을 누르면 자유 훈련으로 (OHP는 티어가 없다)
+    if (big && (upLift !== undefined || upAll !== undefined)) go({ name: 'tierup', lift: big, prevRM, newRM, fromLift: upLift, fromAll: upAll, then: etc ? 'etc' : undefined })
     else if (etc) go({ name: 'etcLobby' })
     else go({ name: 'lift', lift })
   }
@@ -197,10 +201,12 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                 {best > p.oneRM ? `+${fmt(best - p.oneRM)}${u}` : L('기존 1RM 유지', '1RM unchanged')}
               </span>
             </div>
-            <span className="num" style={{ fontSize: 15, fontWeight: 700, textAlign: 'center', flexShrink: 0 }}>
-              {L('3대', 'Total')} {fmt(p.oneRM + others)} → {fmt(best + others)}
-              {u}
-            </span>
+            {lift !== 'O' && (
+              <span className="num" style={{ fontSize: 15, fontWeight: 700, textAlign: 'center', flexShrink: 0 }}>
+                {L('3대', 'Total')} {fmt(p.oneRM + others)} → {fmt(best + others)}
+                {u}
+              </span>
+            )}
             {attempts.length > 0 && (
               <div style={{ background: 'rgba(0,0,0,0.16)', borderRadius: 16, padding: '6px 16px', display: 'flex', flexDirection: 'column', minHeight: 0, flexShrink: 1, overflowY: 'auto', overscrollBehavior: 'contain' }}>
                 {attempts.map((a, k) => (
@@ -224,8 +230,8 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                 {L('어떻게 이어갈까요?', 'How do you want to continue?')}
               </p>
             )}
-            <button onClick={() => setAsk('new')} style={{ height: 56, borderRadius: 14, background: fg, color: th.testBg, fontSize: 17, fontWeight: 700 }}>
-              {midCycle ? L('새 사이클 시작 (처음부터)', 'New cycle (from the start)') : L('새 사이클 시작', 'Start new cycle')}
+            <button onClick={() => setAsk(freeOhp ? 'keep' : 'new')} style={{ height: 56, borderRadius: 14, background: fg, color: th.testBg, fontSize: 17, fontWeight: 700 }}>
+              {freeOhp ? L('1RM 저장', 'Save 1RM') : midCycle ? L('새 사이클 시작 (처음부터)', 'New cycle (from the start)') : L('새 사이클 시작', 'Start new cycle')}
             </button>
             {midCycle && (
               <button onClick={() => setAsk('keep')} style={{ height: 56, borderRadius: 14, background: ghost, color: fg, fontSize: 17, fontWeight: 700 }}>

@@ -21,8 +21,9 @@ import {
   startEtc,
 } from "../actions";
 import type { AppState, EtcItem, SetRow } from "../store";
-import { uid, useApp } from "../store";
-import { CARD_ORDER, ETC_TH, TH, fmt, md } from "../theme";
+import { tabLifts, uid, useApp } from "../store";
+import type { LiftKey } from "../logic/program";
+import { ETC_TH, TH, fmt, md } from "../theme";
 import { L, dayTitle } from "../i18n";
 import { Confirm, Sheet } from "../ui";
 import type { Go, Route } from "../App";
@@ -167,7 +168,7 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
         if (dx > 60 && Math.abs(dx) > Math.abs(dy) * 1.5)
           go({
             name: "lift",
-            lift: CARD_ORDER[CARD_ORDER.length - 1],
+            lift: tabLifts(s)[tabLifts(s).length - 1],
             from: "left",
           });
       }}
@@ -254,9 +255,10 @@ export function EtcLift({ go, slide }: { go: Go; slide?: "left" | "right" }) {
 }
 let swipeStart: { x: number; y: number } | null = null;
 
-/** 종목 화면 위쪽 탭: Bench · Deadlift · Squat · ETC */
-export function LiftTabs({ cur, go }: { cur: "B" | "D" | "S" | "E"; go: Go }) {
-  const order = [...CARD_ORDER, "E" as const];
+/** 종목 화면 위쪽 탭: Bench · Deadlift · Squat · (OHP) · ETC */
+export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
+  const s = useApp();
+  const order = [...tabLifts(s), "E" as const];
   return (
     <header
       style={{
@@ -323,7 +325,7 @@ export function LiftTabs({ cur, go }: { cur: "B" | "D" | "S" | "E"; go: Go }) {
             >
               <span
                 style={{
-                  fontSize: 16,
+                  fontSize: order.length > 4 ? 15 : 16,
                   fontWeight: on ? 700 : 500,
                   color: on ? th.text : "var(--sub)",
                 }}

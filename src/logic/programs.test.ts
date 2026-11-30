@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LiftProgress } from './program'
 import type { DoneSet } from './programs'
-import { atTest, mainSet, programOf, recommendLevel, sessionE1rm, withMain } from './programs'
+import { PROGRAMS, atTest, byLevel, normProgram, programOf, recalcE1rm, recommendLevel, roughE1rm, sessionE1rm, withMain } from './programs'
 
 const S = 5
 const made = (sets: { type: DoneSet['type']; weight: number; reps: number }[], extra: Partial<DoneSet> = {}): DoneSet[] =>
@@ -17,9 +17,35 @@ describe('추천 수준', () => {
   })
 })
 
-describe('선형 5×5', () => {
+describe('프로그램 목록', () => {
+  it('초급 3 · 중급 4 · 고급 3, 수준마다 추천 하나', () => {
+    expect(PROGRAMS).toHaveLength(10)
+    expect([0, 1, 2].map((lv) => byLevel(lv as 0 | 1 | 2).length)).toEqual([3, 4, 3])
+    for (const lv of [0, 1, 2] as const) expect(byLevel(lv).filter((x) => x.rec)).toHaveLength(1)
+  })
+  it('예전 id는 새 프로그램으로', () => {
+    expect(programOf('rpe1').id).toBe('rts')
+    expect(programOf('block6').id).toBe('candito')
+    expect(normProgram('nope')).toBeUndefined()
+    expect(programOf(undefined).id).toBe('stlog')
+  })
+  it('모든 프로그램·종목·줄에서 처방이 나온다', () => {
+    for (const pr of PROGRAMS)
+      for (const lift of ['S', 'B', 'D'] as const) {
+        let p = withMain(pr, lift, pr.init(lift, 150, 2.5), 2.5)
+        for (let i = 0; i < 30 && !atTest(pr, p); i++) {
+          const sets = pr.sets(lift, p, 2.5)
+          expect(sets.length).toBeGreaterThan(0)
+          for (const x of sets) expect(x.weight).toBeGreaterThan(0)
+          p = withMain(pr, lift, pr.after(lift, p, made(sets, { rpe: 8 }), 2.5).next, 2.5)
+        }
+      }
+  })
+})
+
+describe('StrongLifts 5×5', () => {
   const pr = programOf('linear')
-  it('1RM의 70%에서 시작, 성공하면 벤치 +S, 스쿼트 +2S', () => {
+  it('1RM의 70%에서 시작, 성공하면 스쿼트·벤치 +S, 데드 +2S', () => {
     const p = pr.init('B', 100, S)
     expect(p.top).toBe(70)
     const sets = pr.sets('B', p, S)
@@ -27,7 +53,10 @@ describe('선형 5×5', () => {
     const r = pr.after('B', p, made(sets), S)
     expect(r.next.top).toBe(75)
     const q = pr.init('S', 100, S)
-    expect(pr.after('S', q, made(pr.sets('S', q, S)), S).next.top).toBe(80)
+    expect(pr.after('S', q, made(pr.sets('S', q, S)), S).next.top).toBe(75)
+    const d = pr.init('D', 100, S)
+    expect(pr.sets('D', d, S)).toHaveLength(1)
+    expect(pr.after('D', d, made(pr.sets('D', d, S)), S).next.top).toBe(80)
   })
   it('3번 실패하면 10% 내림', () => {
     let p = pr.init('B', 100, S)
@@ -40,7 +69,17 @@ describe('선형 5×5', () => {
   })
 })
 
-describe('GZCLP 방식', () => {
+describe('Starting Strength', () => {
+  it('3×5, 데드 1×5, 75%에서 시작', () => {
+    const pr = programOf('ss')
+    const p = pr.init('S', 100, S)
+    expect(p.top).toBe(75)
+    expect(pr.sets('S', p, S)).toHaveLength(3)
+    expect(pr.sets('D', pr.init('D', 100, S), S)).toHaveLength(1)
+  })
+})
+
+describe('GZCLP', () => {
   const pr = programOf('gzclp')
   it('실패하면 같은 무게로 6×2, 10×1, 그다음 테스트', () => {
     let p = pr.init('B', 100, S)
@@ -56,7 +95,7 @@ describe('GZCLP 방식', () => {
   })
 })
 
-describe('5/3/1 방식', () => {
+describe('Wendler 5/3/1', () => {
   const pr = programOf('531')
   it('TM 90%, 주차별 세트, 4주 뒤 TM 증가와 새 사이클', () => {
     let p = withMain(pr, 'B', pr.init('B', 125, 2.5), 2.5)
@@ -85,46 +124,154 @@ describe('5/3/1 방식', () => {
   })
 })
 
-describe('RPE 탑싱글', () => {
-  const pr = programOf('rpe1')
-  it('RPE로 다음 싱글, 백오프는 82%', () => {
+describe('Texas Method', () => {
+  const pr = programOf('texas')
+  it('볼륨 90% 5×5 → 회복 2×5 → 강도 1×5, 성공하면 다음 주 +S', () => {
+    let p = pr.init('S', 200, S)
+    expect(p.base).toBe(170)
+    expect(pr.sets('S', p, S).map((x) => x.weight)).toEqual([150, 150, 150, 150, 150])
+    p = pr.after('S', p, made(pr.sets('S', p, S)), S).next
+    expect(p.stage).toBe(2)
+    expect(pr.sets('S', p, S).map((x) => x.weight)).toEqual([120, 120])
+    p = pr.after('S', p, made(pr.sets('S', p, S)), S).next
+    expect(pr.sets('S', p, S)).toEqual([{ type: 'T', weight: 170, reps: 5, rpe: true }])
+    const r = pr.after('S', p, made(pr.sets('S', p, S)), S)
+    expect(r.next.stage).toBe(1)
+    expect(r.next.base).toBe(175)
+  })
+  it('데드는 주 1회 1×5', () => {
     const p = pr.init('D', 200, S)
-    expect(p.top).toBe(180)
-    const sets = pr.sets('D', p, S)
-    expect(sets[1].weight).toBe(145)
-    expect(pr.after('D', p, made(sets.slice(0, 1), { rpe: 7 }), S).next.top).toBe(185)
-    expect(pr.after('D', p, made(sets.slice(0, 1), { rpe: 9.5 }), S).next.top).toBe(175)
+    expect(pr.phases('D')).toHaveLength(1)
+    expect(pr.after('D', p, made(pr.sets('D', p, S)), S).next.base).toBe(180)
   })
 })
 
-describe('6주 블록', () => {
-  const pr = programOf('block6')
-  it('볼륨 2회 → 강도 2회 → 피킹 1회 → 테스트', () => {
-    let p = pr.init('B', 100, S)
-    expect(p.top).toBe(75)
-    const run = () => (p = pr.after('B', p, made(pr.sets('B', p, S)).map((x, i, a) => (i === a.length - 1 ? { ...x, rpe: 8 as const } : x)), S).next)
-    run()
-    expect(p.stage).toBe(1)
-    expect(p.top).toBe(80)
-    run()
-    expect(p.stage).toBe(2)
-    expect(p.top).toBe(85)
-    run()
-    run()
-    expect(p.stage).toBe(3)
-    run()
+describe('Candito 6주', () => {
+  const pr = programOf('candito')
+  it('주마다 구성이 바뀌고 6주째 테스트', () => {
+    let p = pr.init('S', 200, S)
+    expect(pr.sets('S', p, S).map((x) => `${x.weight}x${x.reps}`)).toEqual(['160x6', '160x6', '160x6', '160x6'])
+    for (let w = 1; w <= 5; w++) p = pr.after('S', p, made(pr.sets('S', p, S)), S).next
     expect(atTest(pr, p)).toBe(true)
-    expect(mainSet(pr, 'B', p, S)).toBeNull()
+  })
+  it('3주차 모든 세트 6회면 기준 +2.5%, 횟수를 못 채우면 −2.5%', () => {
+    const p: LiftProgress = { ...pr.init('B', 100, S), stage: 3 }
+    const six = made(pr.sets('B', p, S)).map((x) => ({ ...x, reps: 6 }))
+    expect(pr.after('B', p, six, S).next.base).toBe(102.5)
+    const miss = made(pr.sets('B', p, S)).map((x, i) => (i === 0 ? { ...x, reps: 2 } : x))
+    expect(pr.after('B', p, miss, S).next.base).toBe(97.5)
+  })
+  it('4주차는 무거운 세트 뒤 70% 스피드 세트', () => {
+    const p: LiftProgress = { ...pr.init('S', 200, S), stage: 4 }
+    expect(pr.sets('S', p, S).map((x) => x.weight)).toEqual([180, 180, 140, 140, 140])
+  })
+})
+
+describe('Sheiko', () => {
+  const pr = programOf('sheiko')
+  it('1RM % 피라미드, 준비 4 → 강화 4 → 피킹 2 → 테스트, 데드는 세트 절반', () => {
+    let p = pr.init('S', 200, S)
+    expect(pr.sets('S', p, S).map((x) => x.weight)).toEqual([130, 140, 140, 150, 150, 150, 150])
+    expect(pr.sets('D', p, S)).toHaveLength(4)
+    expect(pr.warmFirst).toBe(true)
+    const runs: number[] = []
+    while (!atTest(pr, p)) {
+      runs.push(p.stage)
+      p = pr.after('S', p, made(pr.sets('S', p, S)), S).next
+    }
+    expect(runs).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3])
+  })
+})
+
+describe('Conjugate', () => {
+  const pr = programOf('conjugate')
+  it('ME 싱글은 RPE로 조정, DE는 3주 파동', () => {
+    let p = pr.init('S', 200, S)
+    expect(pr.sets('S', p, S)).toEqual([{ type: 'T', weight: 180, reps: 1, rpe: true }])
+    const r = pr.after('S', p, made(pr.sets('S', p, S), { rpe: 9 }), S)
+    expect(r.next.base).toBe(185)
+    p = r.next
+    expect(p.stage).toBe(2)
+    const de = pr.sets('S', p, S)
+    expect(de).toHaveLength(10)
+    expect(de[0].weight).toBe(100)
+    p = pr.after('S', p, made(de), S).next
+    p = pr.after('S', p, made(pr.sets('S', p, S), { rpe: 9.5 }), S).next
+    expect(pr.sets('S', p, S)[0].weight).toBe(110)
+  })
+})
+
+describe('RTS / DUP 블록', () => {
+  const pr = programOf('rts')
+  it('RPE 탑세트 + 10~15% 백오프, 볼륨 → 파워 → 근력일, 탑세트로 추정 1RM 갱신', () => {
+    let p = pr.init('S', 200, S)
+    const v = pr.sets('S', p, S)
+    // 8회 @8 = 총 10회 → 200 × 73.9% = 147.8 → 145
+    expect(v[0]).toMatchObject({ type: 'T', reps: 8, at: 8, weight: 145 })
+    expect(v.slice(1).map((x) => x.weight)).toEqual([120, 120, 120])
+    // 145 × 8 @7 = 총 11회 → 145 ÷ 70.7% = 205
+    p = pr.after('S', p, made([v[0]], { rpe: 7 }), S).next
+    expect(p.base).toBe(205)
+    expect(pr.sets('S', p, S).every((x) => x.type === 'N' && x.at === 6)).toBe(true)
+    expect(pr.today?.('S', p)).toBe('파워일')
+  })
+  it('6회 · 6회 · 3회 뒤 테스트', () => {
+    let p = pr.init('B', 100, S)
+    let n = 0
+    while (!atTest(pr, p)) {
+      p = pr.after('B', p, made(pr.sets('B', p, S), { rpe: 8 }), S).next
+      n++
+    }
+    expect(n).toBe(15)
   })
 })
 
 describe('추정 1RM', () => {
   it('RPE 탑세트가 없으면 암렙으로', () => {
-    expect(sessionE1rm([{ type: 'A', weight: 100, reps: 6, done: true }])).toBe(120)
+    // 100 × 6 → 100 ÷ 83.7% = 119.5
+    expect(sessionE1rm([{ type: 'A', weight: 100, reps: 6, done: true }])).toBe(119.5)
     expect(sessionE1rm([{ type: 'T', weight: 100, reps: 5, done: true }])).toBeNull()
   })
   it('실패한 탑세트는 실제로 든 개수로', () => {
-    expect(sessionE1rm([{ type: 'T', weight: 150, reps: 5, done: true, rpe: 'fail', got: 3 }])).toBe(165)
+    // 150 × 3 → 150 ÷ 92.2% = 162.5
+    expect(sessionE1rm([{ type: 'T', weight: 150, reps: 5, done: true, rpe: 'fail', got: 3 }])).toBe(162.5)
     expect(sessionE1rm([{ type: 'T', weight: 150, reps: 5, done: true, rpe: 'fail' }])).toBeNull()
+  })
+})
+
+describe('RPE 없는 기록 추정 1RM', () => {
+  it('가장 무거운 세트가 아니라 가장 큰 추정치', () => {
+    // 100 × 1 → 100, 90 × 8 → 90 ÷ 78.6% = 114.5
+    expect(roughE1rm([{ type: 'N', weight: 100, reps: 1, done: true }, { type: 'N', weight: 90, reps: 8, done: true }])).toBe(114.5)
+  })
+  it('웜업·안 한 세트는 빼고, 실패 세트는 든 개수로', () => {
+    expect(roughE1rm([{ type: 'W', weight: 200, reps: 5, done: true }, { type: 'N', weight: 100, reps: 5, done: false }])).toBeNull()
+    expect(roughE1rm([{ type: 'N', weight: 100, reps: 5, done: true, rpe: 'fail', got: 2 }])).toBe(104.5)
+  })
+})
+
+describe('저장된 추정 1RM 다시 계산', () => {
+  it('예전 공식 값은 지금 공식으로, RPE 없어서 비어 있던 건 그대로', () => {
+    const old = { sets: [{ type: 'T' as const, weight: 100, reps: 1, done: true, rpe: 10 as const }], e1rm: 103.5 }
+    expect(recalcE1rm(old).e1rm).toBe(100)
+    const none = { sets: [{ type: 'T' as const, weight: 100, reps: 5, done: true }], e1rm: null }
+    expect(recalcE1rm(none)).toBe(none)
+  })
+})
+
+describe('OHP', () => {
+  it('OHP가 메인인 프로그램만 ohp', () => {
+    expect(PROGRAMS.filter((x) => x.ohp).map((x) => x.id)).toEqual(['ss', 'linear', 'gzclp', 'texas', '531'])
+  })
+  it('OHP는 벤치처럼 상체로 계산 (StrongLifts 5×5, 성공 +S)', () => {
+    const pr = programOf('linear')
+    const p = pr.init('O', 60, S)
+    expect(pr.sets('O', p, S)).toHaveLength(5)
+    expect(pr.after('O', p, made(pr.sets('O', p, S)), S).next.top).toBe(p.top + S)
+  })
+  it('5/3/1 OHP: 사이클 끝 TM +S (상체)', () => {
+    const pr = programOf('531')
+    const p: LiftProgress = { ...pr.init('O', 60, 2.5), stage: 4 }
+    expect(pr.advance('O', p, 2.5).next.tm).toBe(52.5 + 2.5)
   })
 })

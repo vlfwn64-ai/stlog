@@ -4,6 +4,7 @@ import {
   backoffDelta,
   deloadSets,
   e1rm,
+  pctAt,
   firstAttempt,
   nextAfterSession,
   roundDown,
@@ -37,8 +38,26 @@ describe('RPE 조정', () => {
 })
 
 describe('추정 1RM', () => {
-  it('115×3 @9 → 115×(1+4/30)', () => {
-    expect(e1rm(115, 3, 9)).toBe(130.5)
+  it('115×3 @9 → 115 ÷ 89.2% (RPE 표 4회)', () => {
+    expect(e1rm(115, 3, 9)).toBe(129)
+  })
+  it('1회 @10은 그 무게 그대로 (1RM보다 크게 나오지 않음)', () => {
+    expect(e1rm(100, 1, 10)).toBe(100)
+    expect(e1rm(180, 1, 10)).toBe(180)
+  })
+  it('RPE 9.5는 표 사이 값으로', () => {
+    // 1회 @9.5 → 총 1.5회 → (100% + 95.5%)/2 = 97.75%
+    expect(e1rm(100, 1, 9.5)).toBe(102.5)
+    expect(pctAt(1.5)).toBeCloseTo(0.9775, 4)
+  })
+  it('모름·0회·15회 초과는 계산하지 않음', () => {
+    expect(e1rm(100, 3, 'skip')).toBeNull()
+    expect(e1rm(100, 0, 10)).toBeNull()
+    expect(e1rm(60, 16, 10)).toBeNull()
+    expect(e1rm(60, 15, 10)).not.toBeNull()
+  })
+  it('횟수가 늘수록 비율이 계속 줄어든다 (12회 뒤로도 이어짐)', () => {
+    for (let n = 1; n < 20; n += 0.5) expect(pctAt(n + 0.5)).toBeLessThan(pctAt(n))
   })
   it('실패는 제외', () => {
     expect(e1rm(115, 3, 'fail')).toBeNull()

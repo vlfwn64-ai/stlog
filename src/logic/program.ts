@@ -1,14 +1,20 @@
 // ST LOG 훈련 로직 — 화면과 무관한 순수 함수만 둔다.
 
-export type LiftKey = 'S' | 'B' | 'D'
+/** 3대 (티어·합계·목표는 이 셋만) */
+export type Big3 = 'S' | 'B' | 'D'
+/** O: OHP. 프로그램에 OHP가 있을 때만 쓰는 상체 종목 (3대 자리 밖) */
+export type LiftKey = Big3 | 'O'
 export type Unit = 'kg' | 'lb'
-export type Stage = 1 | 2 | 3 | 4
+/** 사이클 안의 줄 번호 (Candito 6주가 6줄로 가장 길다) */
+export type Stage = 1 | 2 | 3 | 4 | 5 | 6
 /** N: 일반 세트 (칸에 1, 2, 3 번호) */
 export type SetType = 'N' | 'W' | 'T' | 'B' | 'A' | 'D' | 'S' | 'F'
 /** RPE 값. 'fail'은 실패, 'skip'은 잘 모르겠음 (무게 계산에 안 씀) */
 export type Rpe = 6 | 7 | 8 | 9 | 9.5 | 10 | 'fail' | 'skip'
 
-export const LIFTS: LiftKey[] = ['S', 'B', 'D']
+export const LIFTS: Big3[] = ['S', 'B', 'D']
+/** 프로그램 계산에서 OHP는 벤치처럼 상체로 본다 */
+export const asBig3 = (k: LiftKey): Big3 => (k === 'O' ? 'B' : k)
 
 /** 단계별 탑세트 횟수·비율, 백오프 비율·세트수×횟수 */
 export const STAGES = {
@@ -18,7 +24,7 @@ export const STAGES = {
 } as const
 
 /** 디로드 세트 (오늘 1RM의 65%) */
-export const DELOAD = { pct: 0.65, sets: 3, reps: { S: 5, B: 5, D: 5 }, setsD: 2 }
+export const DELOAD = { pct: 0.65, sets: 3, reps: { S: 5, B: 5, D: 5, O: 5 }, setsD: 2 }
 
 /** 증량 폭 S = 최소 원판 × 2 */
 export const stepOf = (minPlate: number) => minPlate * 2
@@ -57,11 +63,31 @@ export function backoffDelta(rpe: Rpe): -1 | 0 | 1 {
   return 0
 }
 
-/** 추정 1RM: w × (1 + (reps + RIR)/30). 실패면 null */
+/**
+ * RPE 표 (RTS): 한계까지 남은 총 횟수(횟수 + RIR)별 1RM 대비 비율.
+ * 1 = 100%, 2 = 95.5% … 12 = 68%. 사이 값(RPE 9.5 등)은 선형 보간
+ */
+const RPE_TABLE = [1, 0.955, 0.922, 0.892, 0.863, 0.837, 0.811, 0.786, 0.762, 0.739, 0.707, 0.68]
+/** 이 횟수를 넘으면 추정이 너무 부정확해서 계산하지 않는다 */
+export const E1RM_MAX_REPS = 15
+
+/** 총 횟수 n(횟수 + RIR)으로 들 수 있는 무게 ÷ 1RM. 12 넘으면 Epley 기울기로 이어 붙인다 */
+export function pctAt(n: number): number {
+  if (n <= 1) return 1
+  if (n <= RPE_TABLE.length) {
+    const i = Math.floor(n) - 1
+    const f = n - Math.floor(n)
+    return f === 0 ? RPE_TABLE[i] : RPE_TABLE[i] + (RPE_TABLE[i + 1] - RPE_TABLE[i]) * f
+  }
+  const k = RPE_TABLE.length
+  return RPE_TABLE[k - 1] * (1 + k / 30) / (1 + n / 30)
+}
+
+/** 추정 1RM: 무게 ÷ RPE 표 비율(횟수 + RIR). 실패·모름·15회 초과면 null */
 export function e1rm(weight: number, reps: number, rpe: Rpe): number | null {
-  if (rpe === 'fail' || rpe === 'skip' || reps <= 0) return null
+  if (rpe === 'fail' || rpe === 'skip' || reps <= 0 || reps > E1RM_MAX_REPS) return null
   const rir = 10 - rpe
-  return Math.round(weight * (1 + (reps + rir) / 30) * 2) / 2
+  return Math.round((weight / pctAt(reps + rir)) * 2) / 2
 }
 
 export interface WarmSet {
@@ -120,11 +146,13 @@ export interface LiftProgress {
   backoff: number
   /** 증량 없이 끝난 연속 세션 수 */
   stall: number
-  /** 트레이닝 맥스 (5/3/1 방식) */
+  /** 트레이닝 맥스 (5/3/1) */
   tm?: number
-  /** 이번 줄에서 한 세션 수 (6주 블록) */
+  /** 프로그램별 기준 무게 (Texas 강도일 5회 목표, Candito 기준 1RM, RTS 추정 1RM, Conjugate ME 싱글) */
+  base?: number
+  /** 이번 줄에서 한 세션 수 (Sheiko·RTS 블록, Conjugate DE 파동) */
   count?: number
-  /** 3주차 암렙 실패 (5/3/1 방식) */
+  /** 3주차 암렙 실패 (5/3/1) */
   fail?: boolean
 }
 

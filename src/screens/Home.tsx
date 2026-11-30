@@ -1,18 +1,20 @@
 import { L, dayTitle, monthTitle, setsLabel, weekHead } from '../i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
-import type { LiftKey } from '../logic/program'
+import type { CSSProperties, ReactNode } from 'react'
+import type { Big3, LiftKey } from '../logic/program'
 import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState } from '../store'
-import { progOf, step as stepOf, today, useApp } from '../store'
+import { hasOhp, progOf, step as stepOf, today, useApp } from '../store'
 import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Elapsed } from './Etc'
 import { HomeChart, PillToggle, RangeTabs, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Pt } from '../ui'
+import { PREVIEW } from '../config'
 import type { Go, Tab } from '../App'
 import { GrowthTiers, HomeTierBig, TierSheet } from './Tier'
 import DaySheet from './DaySheet'
+import Menu from './Menu'
 
 /** 종목 색: 3대 또는 ETC */
 const col = (k: LiftKey | 'E') => (k === 'E' ? ETC_TH : TH[k])
@@ -30,10 +32,15 @@ export function liftPoints(s: AppState, lift: LiftKey, mode: 'est' | 'act'): Pt[
 /** 날짜순 (같은 날은 들어온 순서). 지난 기록을 고치거나 추가해도 그날 자리에 들어간다 */
 const byDate = <T extends { date: string }>(l: T[]) => l.map((x, i) => ({ x, i })).sort((a, b) => (a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.i - b.i)).map((a) => a.x)
 
-/** 가장 최근 날짜의 추정 1RM */
+/** 추정 1RM을 몇 일 묶어서 볼지: 볼륨일·근력일처럼 날마다 횟수가 달라도 숫자가 출렁이지 않게 */
+export const EST_WINDOW_DAYS = 14
+
+/** 지금 추정 1RM: 가장 최근 기록 날짜부터 2주 안의 세션 중 가장 큰 값 */
 export function latestEst(s: AppState, lift: LiftKey): number | null {
   const l = byDate(s.sessions.filter((x) => x.lift === lift && x.e1rm))
-  return l.length ? (l[l.length - 1].e1rm as number) : null
+  if (!l.length) return null
+  const from = ts(l[l.length - 1].date) - EST_WINDOW_DAYS * 86400000
+  return Math.max(...l.filter((x) => ts(x.date) > from).map((x) => x.e1rm as number))
 }
 
 const arrowBtn: CSSProperties = { width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12 }
@@ -165,7 +172,16 @@ const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
   { k: 'grow', ko: '성장', en: 'Progress', icon: 'M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3' },
   { k: 'home', ko: '홈', en: 'Home', icon: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z' },
   { k: 'rec', ko: '기록', en: 'Log', icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M9 3v4M15 3v4' },
+  { k: 'menu', ko: '메뉴', en: 'Menu', icon: 'M4 7h16M4 12h16M4 17h16' },
 ]
+
+/** 미리보기 빌드 표시 */
+export function PreviewTag() {
+  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 800, lineHeight: '20px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>
+}
+
+/** 시트·팝업·새 페이지(프로그램 자세히 등) 안에서 민 건 탭 넘기기로 안 본다 */
+const inSheet = (e: { target: EventTarget }) => e.target instanceof Element && !!e.target.closest('.sheet-wrap, [role="dialog"]')
 
 /** 기록 탭 목록 한 줄: 세션 대표 세트 */
 function sessionLine(x: AppState['sessions'][number], u: string): string {
@@ -179,7 +195,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   const s = useApp()
   const [tab, setTabRaw] = useState<Tab>(tab0 ?? 'home')
   const [slide, setSlide] = useState<'fromRight' | 'fromLeft' | null>(null)
-  const [tierOpen, setTierOpen] = useState<false | 'all' | LiftKey>(false)
+  const [tierOpen, setTierOpen] = useState<false | 'all' | Big3>(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const setTab = (t: Tab) => {
     if (t === tab) return
@@ -202,6 +218,8 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   const root = useRef<HTMLDivElement>(null)
   const cards = useRef<(HTMLButtonElement | null)[]>([])
   const u = s.settings.unit
+  const lastEtc = (s.etcLogs ?? [])[(s.etcLogs ?? []).length - 1]
+  const ohp = ohpCard(s)
   const toggle = () => setMode(mode === 'est' ? 'act' : 'est')
   const series = (['S', 'B', 'D'] as LiftKey[]).map((k) => ({ lift: k, pts: liftPoints(s, k, mode).map((p) => ({ t: p.x, y: p.y })) }))
   const val = (k: LiftKey) => (mode === 'est' ? (latestEst(s, k) ?? s.lifts[k].oneRM) : s.lifts[k].oneRM)
@@ -242,8 +260,13 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   // 홈은 스크롤이 잠겨 있어서, 넘치면 티어 카드부터 단계별로 줄여 한 화면에 맞춘다 (0 보통 → 3 종목 티어 칸 숨김, 4면 스크롤 허용)
   const mainRef = useRef<HTMLElement>(null)
   const [fit, setFit] = useState(0)
+  /** 한 번 되돌렸다가 다시 넘치면 그 뒤로는 되돌리지 않는다 (왔다 갔다 막기) */
+  const stepped = useRef<'none' | 'down' | 'locked'>('none')
   useEffect(() => {
-    const reset = () => setFit(0)
+    const reset = () => {
+      stepped.current = 'none'
+      setFit(0)
+    }
     window.addEventListener('resize', reset)
     return () => window.removeEventListener('resize', reset)
   }, [])
@@ -251,7 +274,21 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
     const m = mainRef.current
     if (tab !== 'home' || !m) return
     const check = () => {
-      if (m.scrollHeight > m.clientHeight + 1) setFit((f) => Math.min(4, f + 1))
+      if (m.scrollHeight > m.clientHeight + 1) {
+        if (stepped.current === 'down') stepped.current = 'locked'
+        return setFit((f) => Math.min(4, f + 1))
+      }
+      // 티어 카드가 늘어나 남는 높이가 충분하면 한 단계 되돌린다 (처음 그릴 때 잠깐 좁았던 경우 등)
+      const c = m.querySelector<HTMLElement>('[data-tier-center]')
+      if (!c || fit === 0 || fit >= 4 || stepped.current === 'locked') return
+      const used = Array.from(c.children).reduce((a, el) => a + el.getBoundingClientRect().height, 0) + 5 * Math.max(0, c.children.length - 1)
+      const slack = c.clientHeight - used
+      // 한 단계 되돌릴 때 더 필요한 높이 (+ 여유 20px)
+      const need = [0, 115, 85, 140][fit]
+      if (slack > need) {
+        stepped.current = 'down'
+        setFit((f) => Math.max(0, f - 1))
+      }
     }
     check()
     const ro = new ResizeObserver(check)
@@ -264,24 +301,36 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
 
   return (
     <div className="screen" ref={root}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 12px 4px 20px', opacity: moving ? 0 : 1, transition: 'opacity 220ms ease' }}>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}>ST LOG</span>
-          {tab === 'home' && <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>}
-        </span>
-        <button aria-label={L('메뉴 열기', 'Open menu')} onClick={() => go({ name: 'menu' })} style={arrowBtn}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-      </header>
+      {/* 위쪽 ST LOG 줄은 없앰 (설정은 하단 탭 맨 오른쪽) */}
+      {tab === 'menu' ? (
+        <div
+          key="menu"
+          onTouchStart={(e) => {
+            const t = e.touches[0]
+            swipe.current = inSheet(e) ? null : { x: t.clientX, y: t.clientY }
+          }}
+          onTouchEnd={(e) => {
+            const st0 = swipe.current
+            swipe.current = null
+            if (!st0) return
+            const t = e.changedTouches[0]
+            const dx = t.clientX - st0.x
+            const dy = t.clientY - st0.y
+            if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+            shiftTab(dx < 0 ? 1 : -1)
+          }}
+          style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', animation: slide ? `${slide} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}
+        >
+          <Menu go={go} embedded />
+        </div>
+      ) : (
       <main
         key={tab}
         ref={mainRef}
         className="scroll"
         onTouchStart={(e) => {
           const t = e.touches[0]
-          swipe.current = { x: t.clientX, y: t.clientY }
+          swipe.current = inSheet(e) ? null : { x: t.clientX, y: t.clientY }
         }}
         onTouchEnd={(e) => {
           const st0 = swipe.current
@@ -318,11 +367,16 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         )}
         {tab === 'home' && (
           <>
-            <div style={fade}>
-              <HomeTierBig s={s} go={go} fit={fit} />
+            {/* 티어 카드가 남는 높이를 채워서, 훈련 기록하기는 하단 탭 바로 위에 붙는다 */}
+            <div style={{ ...fade, flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
+              <HomeTierBig s={s} go={go} fit={fit} grow />
             </div>
         <section style={fade}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>{L('훈련 기록하기', 'Log a workout')}</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            {L('훈련 기록하기', 'Log a workout')}
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
+            {PREVIEW && <PreviewTag />}
+          </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {CARD_ORDER.map((k, i) => (
               <button
@@ -337,18 +391,30 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
               </button>
             ))}
           </div>
-          <button
-            onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
-            style={{ marginTop: 8, width: '100%', height: fit >= 2 ? 56 : 64, borderRadius: 16, background: ETC_TH.acc, color: ETC_TH.on, display: 'flex', alignItems: 'center', gap: 14, padding: '0 18px 0 20px', visibility: anim ? 'hidden' : undefined }}
-          >
-            <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: -0.5 }}>ETC</span>
-            <span aria-hidden="true" style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.35)' }} />
-            <span style={{ flex: 1, textAlign: 'left', fontSize: 17, fontWeight: 700 }}>{s.etcActive ? L('자유 훈련 · 진행 중', 'Free training · live') : L('자유 훈련', 'Free training')}</span>
-            {s.etcActive && <span style={{ color: '#fff' }}><Elapsed start={s.etcActive.start} size={15} /></span>}
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </button>
+          {/* OHP는 늘 있다: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄) */}
+          <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, visibility: anim ? 'hidden' : undefined }}>
+            <HalfCard
+              bg={TH.O.acc}
+              fg={TH.O.on}
+              name="OHP"
+              small={s.active?.lift === 'O' ? L('기록 중', 'In progress') : ohp.small}
+              big={ohp.big}
+              height={fit >= 2 ? 56 : 64}
+              label={L('OHP 훈련', 'OHP workout')}
+              onClick={() => go({ name: 'lift', lift: 'O', from: 'home' })}
+            />
+            <HalfCard
+              bg={ETC_TH.acc}
+              fg={ETC_TH.on}
+              name="ETC"
+              small={s.etcActive ? L('진행 중', 'Live') : lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Free training')}
+              big={s.etcActive ? <Elapsed start={s.etcActive.start} size={15} /> : lastEtc ? L(`${lastEtc.items.length}종목`, `${lastEtc.items.length} exercises`) : L('시작하기', 'Start')}
+              height={fit >= 2 ? 56 : 64}
+              label={L('자유 훈련', 'Free training')}
+              arrow
+              onClick={() => go(s.etcActive ? { name: 'etcLobby' } : { name: 'etc', from: 'right' })}
+            />
+          </div>
         </section>
           </>
         )}
@@ -384,7 +450,8 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         )}
       </main>
 
-      <nav aria-label={L('탭', 'Tabs')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)', opacity: moving ? 0 : 1, transition: 'opacity 220ms ease' }}>
+      )}
+      <nav aria-label={L('탭', 'Tabs')} style={{ display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)', opacity: moving ? 0 : 1, transition: 'opacity 220ms ease' }}>
         {TABS.map((t) => {
           const on = t.k === tab
           return (
@@ -451,6 +518,36 @@ export function mainText(s: AppState, k: LiftKey): string | null {
 export const cardEst = (s: AppState, k: LiftKey) => {
   const e = latestEst(s, k)
   return e === null ? s.lifts[k].oneRM : Math.round(e * 10) / 10
+}
+
+/** 홈 OHP 칸 글자: 처방하는 프로그램이면 이번 훈련, 아니면 자유 기록의 지난번 */
+function ohpCard(s: AppState): { small: string; big: string } {
+  if (hasOhp(s)) return { small: L('이번 훈련', 'Next'), big: mainText(s, 'O') ?? L('1RM 테스트', '1RM test') }
+  const last = [...s.sessions].reverse().find((x) => x.lift === 'O' && x.sets.some((r) => r.type !== 'W' && r.done))
+  if (!last) return { small: L('자유 기록', 'Free log'), big: L('시작하기', 'Start') }
+  const b = last.sets.filter((r) => r.type !== 'W' && r.done).reduce((m, r) => (r.weight > m.weight ? r : m))
+  return { small: L(`지난번 ${md(last.date)}`, `Last ${md(last.date)}`), big: `${fmt(b.weight)} × ${b.reps}` }
+}
+
+/** 홈 반쪽 칸 (OHP · ETC): 이름 | 작은 글씨 / 큰 글씨 */
+function HalfCard({ bg, fg, name, small, big, height, label, arrow, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; onClick: () => void }) {
+  return (
+    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: '8px 12px 8px 14px', display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
+      <span className="half-name" style={{ fontSize: 20, fontWeight: 900, letterSpacing: -0.5, flexShrink: 0 }}>{name}</span>
+      <span className="half-div" aria-hidden="true" style={{ width: 1, height: 30, background: 'currentColor', opacity: 0.3, flexShrink: 0 }} />
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{small}</span>
+        <span className="num" style={{ fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: fg }}>
+          {big}
+        </span>
+      </span>
+      {arrow && (
+        <svg className="half-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: 0.8, flexShrink: 0 }}>
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      )}
+    </button>
+  )
 }
 
 export function CardFace({ k, est, live, main }: { k: LiftKey; est: number; live: boolean; main: string | null }) {

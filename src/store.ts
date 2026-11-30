@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import type { LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/program'
-import { stepOf } from './logic/program'
+import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/program'
+import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
-import { programOf, withMain } from './logic/programs'
+import { normProgram, programOf, recalcE1rm, withMain } from './logic/programs'
 import type { Exercise, ExerciseRef } from './exercises'
+import { PREVIEW } from './config'
 
 export interface Settings {
   unit: Unit
@@ -14,7 +15,8 @@ export interface Settings {
   customGear: string[]
   /** 목록에서 지운 기본 장비 */
   removedGear?: string[]
-  goal: Record<LiftKey, number>
+  /** 목표 1RM (3대만) */
+  goal: Record<Big3, number>
   /** 화면 테마 */
   theme: 'light' | 'dark' | 'system'
   /** 사용자가 테마를 직접 골랐는지 (안 골랐으면 시스템을 따른다) */
@@ -25,10 +27,12 @@ export interface Settings {
   miracle?: boolean
   /** 언어 (없으면 기기 언어) */
   lang?: 'ko' | 'en'
-  /** 훈련 프로그램 (없으면 ST LOG 기본) */
+  /** 훈련 프로그램 (없으면 ST LOG 기본). 예전 id는 normProgram으로 바꿔 읽는다 */
   program?: ProgramId
   /** 성별·키(cm)·몸무게(설정 단위) */
   body?: Body
+  /** OHP 1RM을 직접 정했는지 (안 정했으면 OHP 화면에 처음 들어갈 때 묻는다) */
+  ohpRmSet?: boolean
 }
 
 export interface Body {
@@ -58,6 +62,8 @@ export interface SetRow {
 export interface ActiveWorkout {
   /** 훈련 시작 시각 (ms). 오른쪽 위 운동 시간 */
   start?: number
+  /** 프로그램 밖 자유 기록 (OHP가 없는 프로그램의 OHP). 다음 처방을 바꾸지 않는다 */
+  free?: boolean
   lift: LiftKey
   program?: ProgramId
   date: string
@@ -160,7 +166,8 @@ export interface AppState {
   updatedAt?: number
 }
 
-const KEY = 'stlog:v1'
+// 미리보기는 따로 저장해서 원래 앱 기록을 건드리지 않는다
+const KEY = PREVIEW ? 'stlog:preview' : 'stlog:v1'
 
 export const GEAR = ['벨트', '스트랩', '니슬리브', '니랩', '리스트랩', '엘보슬리브', '역도화']
 
@@ -180,11 +187,34 @@ export function initLift(program: ProgramId | undefined, lift: LiftKey, oneRM: n
   return withMain(prog, lift, prog.init(lift, oneRM, step), step)
 }
 
-export function initialLifts(now: Record<LiftKey, number>, minPlate: number, program?: ProgramId): Record<LiftKey, LiftState> {
+/** OHP 1RM을 모를 때 처음 값: 벤치 1RM의 60% (설정에서 바꿀 수 있다) */
+export const ohpGuess = (benchRM: number, minPlate: number) => Math.max(stepOf(minPlate), roundDown(benchRM * 0.6, stepOf(minPlate)))
+
+export function initialLifts(now: Record<Big3, number> & { O?: number }, minPlate: number, program?: ProgramId): Record<LiftKey, LiftState> {
   const step = stepOf(minPlate)
-  const mk = (k: LiftKey): LiftState => ({ ...initLift(program, k, now[k], step), cycleStart: today(), cycle: 1 })
-  return { S: mk('S'), B: mk('B'), D: mk('D') }
+  const mk = (k: LiftKey, rm: number): LiftState => ({ ...initLift(program, k, rm, step), cycleStart: today(), cycle: 1 })
+  return { S: mk('S', now.S), B: mk('B', now.B), D: mk('D', now.D), O: mk('O', now.O ?? ohpGuess(now.B, minPlate)) }
 }
+
+/** OHP가 없던 예전 기록이면 OHP 상태를 채운다 (불러올 때·서버에서 받을 때) */
+export function withOhp(s: AppState): AppState {
+  if (s.lifts.O) return s
+  const st = stepOf(s.settings.minPlate)
+  const rm = ohpGuess(s.lifts.B.oneRM, s.settings.minPlate)
+  return { ...s, lifts: { ...s.lifts, O: { ...initLift(s.settings.program, 'O', rm, st), cycleStart: today(), cycle: 1 } } }
+}
+
+/** 불러온 기록 정리: OHP 상태 채우기 + 세션 추정 1RM을 지금 공식으로 다시 계산 */
+export function prepare(s: AppState): AppState {
+  const o = withOhp(s)
+  return { ...o, sessions: o.sessions.map(recalcE1rm) }
+}
+
+/** 지금 프로그램이 OHP를 처방하는지 (아니면 OHP는 자유 기록 + 1RM 추이만) */
+export const hasOhp = (s: AppState) => programOf(s.settings.program).ohp
+
+/** 종목 화면 위쪽 탭 순서: Bench · Deadlift · Squat · OHP (OHP는 프로그램과 상관없이 늘 탭에) */
+export const tabLifts = (_s?: AppState): LiftKey[] => ['B', 'D', 'S', 'O']
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)
@@ -211,7 +241,9 @@ function load(): AppState {
       const settings = { ...d.settings, ...p.settings }
       // 테마를 직접 고른 적이 없으면 기본은 시스템 설정
       if (!settings.themeChosen) settings.theme = 'system'
-      return { ...d, ...p, settings }
+      // 예전 프로그램 id(rpe1·block6)는 지금 id로
+      settings.program = normProgram(settings.program)
+      return prepare({ ...d, ...p, settings })
     }
   } catch {
     /* 저장소를 못 읽으면 기본값 */
