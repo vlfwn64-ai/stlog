@@ -196,7 +196,11 @@ export function FriendsTab({ go }: { go: Go }) {
 
   const head = (right?: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-      <h1 style={{ fontSize: 24, fontWeight: 800 }}>{L('친구', 'Friends')}</h1>
+      <h1 style={{ fontSize: 24, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+        {L('친구', 'Friends')}
+        {/* 아직 베타 */}
+        <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 12, fontWeight: 800, lineHeight: '22px' }}>{L('베타', 'Beta')}</span>
+      </h1>
       {right}
     </div>
   )
