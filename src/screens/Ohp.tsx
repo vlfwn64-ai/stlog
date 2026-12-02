@@ -123,7 +123,6 @@ export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
             L('자유 기록', 'Free log')
           )}
         </h1>
-        <span style={{ fontSize: 13, color: 'var(--mute)', marginTop: -4 }}>{L('지금 프로그램에는 OHP 처방이 없어서 자유롭게 기록해요.', 'Your program doesn’t prescribe OHP, so log it freely.')}</span>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -177,12 +176,13 @@ export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
         <div style={{ height: 16 }} />
       </main>
 
-      <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both' : undefined }}>
-        <button onClick={() => go({ name: 'test', lift: 'O' })} style={{ width: 96, flexShrink: 0, height: 56, borderRadius: 14, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 16, fontWeight: 800, color: th.deep }}>
-          TEST
+      {/* 위 TEST하기, 아래 훈련 시작 (목업 ExpandPlay OHP) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 20px var(--safe-bot)', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both' : undefined }}>
+        <button onClick={() => go({ name: 'test', lift: 'O' })} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
+          {L('TEST하기', 'Test now')}
         </button>
-        <button onClick={start} style={{ flex: 1, height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
-          {live ? L('이어서 기록', 'Resume') : L('기록 시작', 'Start logging')}
+        <button onClick={start} style={{ height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
+          {live ? L('이어서 기록', 'Resume') : L('훈련 시작', 'Start workout')}
         </button>
       </div>
 

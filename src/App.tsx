@@ -136,12 +136,25 @@ export default function App() {
   else if (route.name === 'friend') view = <FriendCompare key={route.id} id={route.id} go={go} />
   else if (route.name === 'tutorial') view = <Tutorial onDone={() => go({ name: route.back ?? 'home' })} />
   // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면
-  else if (route.name === 'lift' && route.lift === 'O' && !hasOhp(s)) view = <OhpFree go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
-  else if (route.name === 'lift') view = <Lift key={route.lift} lift={route.lift} go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
+  // 종목 화면은 홈 위에 펼친 카드로 (목업 ExpandPlay). 홈은 그대로 붙어 있어서 카드가 칸에서 커지고 줄어든다
+  else if (route.name === 'lift' || route.name === 'etc') {
+    const k = route.name === 'etc' ? 'E' : route.lift
+    const slide = route.from === 'left' || route.from === 'right' ? route.from : undefined
+    view = (
+      <Home
+        go={go}
+        tab="home"
+        card={{
+          k,
+          // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면
+          render: (g) => (k === 'E' ? <EtcLift go={g} slide={slide} /> : k === 'O' && !hasOhp(s) ? <OhpFree go={g} slide={slide} /> : <Lift key={k} lift={k} go={g} slide={slide} />),
+        }}
+      />
+    )
+  }
   else if (route.name === 'workout') view = <Workout go={go} />
   else if (route.name === 'edit') view = <Workout key={route.id} go={go} editId={route.id} back={route.back} />
   else if (route.name === 'add') view = <Workout key={`add-${route.date}-${route.lift}`} go={go} add={{ date: route.date, lift: route.lift }} back={route.back} />
-  else if (route.name === 'etc') view = <EtcLift go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
   else if (route.name === 'etcLobby') view = <EtcLobby key={`lobby-${route.pick ? 'p' : ''}${route.ask ?? ''}`} go={go} pick={route.pick} ask={route.ask} />
   else if (route.name === 'etcLog') view = <EtcLobby key={route.id} go={go} logId={route.id} back={route.back} pick={route.pick} />
   else if (route.name === 'group') view = <GroupEdit key={route.id} id={route.id} go={go} back={route.back} />

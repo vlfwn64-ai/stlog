@@ -8,7 +8,8 @@ import { cancelWorkout, goNextStage, previewNextStage, startWorkout } from '../a
 import type { AppState, SessionLog } from '../store'
 import { progOf, step as stepOf, tabLifts, useApp } from '../store'
 import { OhpRmSheet } from './Ohp'
-import { ETC_TH, TH, fmt, md, rpeText } from '../theme'
+import { LiftTabs } from './Etc'
+import { TH, fmt, md, rpeText } from '../theme'
 import { Confirm, LiftChart, PillToggle, RangeTabs, Sheet, SummaryRows, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
@@ -170,28 +171,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         go({ name: 'lift', lift: tabs[j], from: dx < 0 ? 'right' : 'left' })
       }}
     >
-      <header style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 0 8px', borderBottom: '1px solid var(--fill)' }}>
-        <button aria-label={L('홈으로', 'Home')} onClick={() => go({ name: 'home' })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: enter ? 'fadeIn 250ms ease both' : undefined }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </button>
-        <nav aria-label={L('종목', 'Lifts')} style={{ display: 'flex', gap: 4, flex: 1 }}>
-          {tabs.map((k) => {
-            const on = k === lift
-            return (
-              <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: tabs.indexOf(k) > tabs.indexOf(lift) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-                <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
-                <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
-              </button>
-            )
-          })}
-          <button onClick={() => go({ name: 'etc', from: 'right' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-            <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
-            <span style={{ width: '60%', height: 3, borderRadius: 2, background: ETC_TH.acc }} />
-          </button>
-        </nav>
-      </header>
+      <LiftTabs cur={lift} go={go} />
 
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) both' : slide ? `${slide === 'right' ? 'fromRight' : 'fromLeft'} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}>
         <h1 className="num" style={{ fontSize: 21, fontWeight: 800 }}>
@@ -332,13 +312,18 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               </div>
             )
           })}
-          {/* 사이클 마지막 테스트 날에는 아래 '테스트 시작' 하나만 */}
-          {!test && (
-            <div style={{ display: 'grid', gridTemplateColumns: prog.canAdvance ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 8, marginTop: 4 }}>
-              <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
-                {L('TEST하기', 'Test now')}
+          {/* 한 줄: TEST하기 · 디로드(기록 중이면 기록 취소) · 다음 단계로. 사이클 마지막 테스트 날에는 아래 '테스트 시작' 하나만 */}
+          {(!test || live) && (
+            <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 8, marginTop: 4 }}>
+              {!test && (
+                <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
+                  {L('TEST하기', 'Test now')}
+                </button>
+              )}
+              <button onClick={() => setPop(live ? 'discard' : 'deload')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
+                {live ? L('기록 취소', 'Discard') : L('디로드', 'Deload')}
               </button>
-              {prog.canAdvance && (
+              {!test && prog.canAdvance && (
                 <button onClick={() => setPop('next')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
                   {prog.advanceLabel()}
                 </button>
@@ -348,16 +333,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         </section>
       </main>
 
-      <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both' : undefined }}>
-        {(live || !test) && (
-        <button
-          onClick={() => setPop(live ? 'discard' : 'deload')}
-          style={{ width: 96, flexShrink: 0, height: 56, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}
-        >
-          {live ? L('기록 취소', 'Discard') : L('디로드', 'Deload')}
-        </button>
-        )}
-        <button onClick={onStart} style={{ flex: 1, height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
+      <div style={{ padding: '10px 20px var(--safe-bot)' }}>
+        <button onClick={onStart} style={{ width: '100%', height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
           {live ? L('이어서 기록', 'Resume') : test ? L('테스트 시작', 'Start test') : L('훈련 시작', 'Start workout')}
         </button>
       </div>

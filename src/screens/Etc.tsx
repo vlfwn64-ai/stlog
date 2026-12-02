@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Exercise } from "../exercises";
 import {
   ADD_EQUIP,
@@ -265,49 +265,14 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
 }
 let swipeStart: { x: number; y: number } | null = null;
 
-/** 종목 화면 위쪽 탭: Bench · Deadlift · Squat · (OHP) · ETC */
+/** 종목 카드 위쪽 탭: Bench · Deadlift · Squat · OHP · ETC.
+ * 지금 종목은 카드 윗선에서 곡선으로 이어져 내려온 색 칸, 나머지는 종목 색 글씨 (목업 ExpandPlay). 뒤로가기 없음: 카드를 아래로 내려 닫는다 */
 export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
   const s = useApp();
   const order = [...tabLifts(s), "E" as const];
   return (
-    <header
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 4,
-        padding: "12px 12px 0 8px",
-        borderBottom: "1px solid var(--fill)",
-      }}
-    >
-      <button
-        aria-label={L("홈으로", "Home")}
-        onClick={() => go({ name: "home" })}
-        style={{
-          width: 44,
-          height: 44,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#191F28"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-      </button>
-      <nav
-        aria-label={L("종목", "Lifts")}
-        style={{ display: "flex", gap: 4, flex: 1 }}
-      >
+    <header style={{ padding: "0 6px", borderBottom: "1px solid var(--fill)" }}>
+      <nav aria-label={L("종목", "Lifts")} style={{ display: "flex", gap: 4 }}>
         {order.map((k) => {
           const on = k === cur;
           const th = k === "E" ? ETC_TH : TH[k];
@@ -325,31 +290,32 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
                 )
               }
               style={{
-                flex: 1,
+                position: "relative",
+                flex: on ? 1.3 : 1,
+                height: 46,
+                paddingBottom: 4,
                 display: "flex",
-                flexDirection: "column",
                 alignItems: "center",
-                gap: 8,
-                paddingTop: 10,
+                justifyContent: "center",
+                borderRadius: on ? "0 0 16px 16px" : undefined,
+                background: on ? th.acc : undefined,
               }}
             >
+              {on && (
+                <>
+                  <span aria-hidden="true" style={fillet(th.acc, "left")} />
+                  <span aria-hidden="true" style={fillet(th.acc, "right")} />
+                </>
+              )}
               <span
                 style={{
-                  fontSize: order.length > 4 ? 15 : 16,
-                  fontWeight: on ? 700 : 500,
-                  color: on ? th.text : "var(--sub)",
+                  fontSize: 15,
+                  fontWeight: on ? 800 : 700,
+                  color: on ? th.on : th.text,
                 }}
               >
                 {th.tab}
               </span>
-              <span
-                style={{
-                  width: on ? "100%" : "60%",
-                  height: 3,
-                  borderRadius: 2,
-                  background: th.acc,
-                }}
-              />
             </button>
           );
         })}
@@ -357,6 +323,15 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
     </header>
   );
 }
+/** 탭 칸 양옆 위 모서리를 안쪽으로 둥글게 파서 윗선과 곡선으로 잇는다 */
+const fillet = (c: string, side: "left" | "right"): CSSProperties => ({
+  position: "absolute",
+  top: 0,
+  [side]: -14,
+  width: 14,
+  height: 14,
+  background: `radial-gradient(circle at ${side === "left" ? "0" : "100%"} 100%, transparent 13.5px, ${c} 14px)`,
+});
 
 /* ───────── 로비: 가운데 ETC, 운동 시간 이어서, 맨 밑 종목 선택 ───────── */
 

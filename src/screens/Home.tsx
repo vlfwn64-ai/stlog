@@ -248,13 +248,6 @@ function MonthPicker({ y, m, has, onPick, onClose }: { y: number; m: number; has
   )
 }
 
-interface Box {
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
 const EASE = 'cubic-bezier(0.2,0.8,0.2,1)'
 
 const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
@@ -281,7 +274,14 @@ function sessionLine(x: AppState['sessions'][number], u: string): string {
   return `${fmt(m.weight)}${u} × ${m.reps}${m.rpe !== undefined ? ` · ${rpeText(m)}` : ''}`
 }
 
-export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
+type Rect = { x: number; y: number; w: number; h: number }
+/** 홈 위에 펼치는 종목 카드: 어떤 종목인지와, 카드 안에 그릴 종목 화면 (App이 고른다) */
+export type CardSpec = { k: LiftKey | 'E'; render: (go: Go) => ReactNode }
+/** 카드에서 이 화면으로 가면 종목 색이 버튼에서 화면 전체로 번진 뒤 넘어간다 */
+const WIPE_TO: Route['name'][] = ['workout', 'test', 'etcLobby', 'etcWorkout']
+const noMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?: CardSpec }) {
   const s = useApp()
   const [tab, setTabRaw] = useState<Tab>(tab0 ?? (pendingInvite() ? 'friends' : 'home'))
   const [slide, setSlide] = useState<'fromRight' | 'fromLeft' | null>(null)
@@ -304,7 +304,6 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   const [day, setDay] = useState<string | null>(null)
   /** 기록 탭 달력이 보고 있는 달 (이번 달에서 몇 달 떨어졌나) */
   const [calOff, setCalOff] = useState(0)
-  const [anim, setAnim] = useState<null | { lift: LiftKey | 'E'; from: Box[]; to: Box[]; phase: 0 | 1 }>(null)
   const root = useRef<HTMLDivElement>(null)
   const cards = useRef<(HTMLButtonElement | null)[]>([])
   const u = s.settings.unit
@@ -339,28 +338,86 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
     else days.push({ date: h.date, items: [h] })
   }
 
-  /** 카드를 누르면 다섯 칸(B·D·S·OHP·ETC)이 작아지며 위로 올라가 종목 탭이 된다 (목업 HomeFlow) */
+  /* ───── 종목 카드 (목업 ExpandPlay): 칸을 누르면 그 칸이 네모 그대로 커져 화면을 덮는다. 하단 탭은 그대로 ───── */
+  const navRef = useRef<HTMLElement>(null)
+  /** 누른 칸 자리 (카드가 여기서 커진다) */
+  const startRect = useRef<{ k: LiftKey | 'E'; r: Rect } | null>(null)
+  const [cardPh, setCardPh] = useState<'edge' | 'open'>('open')
+  const [edge, setEdge] = useState<Rect | null>(null)
+  const [full, setFull] = useState<Rect | null>(null)
+  /** 아래로 내리는 중인 거리 */
+  const [drag, setDrag] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const dragSt = useRef<{ x: number; y: number; down: boolean | null } | null>(null)
+  /** 카드 안에서 마지막으로 누른 버튼 (훈련 시작 색이 여기서 번진다) */
+  const tapBtn = useRef<HTMLElement | null>(null)
+  const [wipe, setWipe] = useState<null | { r: Rect; color: string; label: string; ph: 0 | 1 | 2 }>(null)
+  const cardK = card?.k
+  const rel = (el: Element): Rect => {
+    const r0 = root.current!.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    return { x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height }
+  }
+  const measureFull = (): Rect | null => {
+    const el = root.current
+    const nav = navRef.current
+    if (!el || !nav) return null
+    const top = (parseFloat(getComputedStyle(el).paddingTop) || 0) + 6
+    return { x: 12, y: top, w: el.clientWidth - 24, h: el.clientHeight - top - nav.offsetHeight }
+  }
+  const tileOf = (k: LiftKey | 'E') => cards.current[ANIM_KEYS.indexOf(k as (typeof ANIM_KEYS)[number])]
+
   const open = (k: LiftKey | 'E') => {
-    if (anim) return
-    const dest: Route = k === 'E' ? { name: 'etc', from: 'home' } : { name: 'lift', lift: k, from: 'home' }
     if (k !== 'E' && s.active?.lift === k) return go({ name: 'workout' })
     if (k === 'E' && s.etcActive) return go({ name: 'etcLobby' })
-    const el = root.current
-    if (!el || cards.current.some((c) => !c) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go(dest)
-    const r0 = el.getBoundingClientRect()
-    const safeTop = parseFloat(getComputedStyle(el).paddingTop) || 0
-    const from = cards.current.map((c) => {
-      const r = c!.getBoundingClientRect()
-      return { x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height }
-    })
-    // 종목 화면 탭 위치: 헤더 왼쪽 8 + 뒤로 44 + 4, 오른쪽 12, 탭 5칸 사이 4
-    const navX = 56
-    const navW = r0.width - navX - 12
-    const tw = (navW - 4 * (ANIM_KEYS.length - 1)) / ANIM_KEYS.length
-    const to = ANIM_KEYS.map((_, i) => ({ x: navX + i * (tw + 4), y: safeTop + 12, w: tw, h: 44 }))
-    setAnim({ lift: k, from, to, phase: 0 })
-    requestAnimationFrame(() => requestAnimationFrame(() => setAnim((a) => a && { ...a, phase: 1 })))
-    setTimeout(() => go(dest), 470)
+    const el = tileOf(k)
+    if (el && root.current && !noMotion()) startRect.current = { k, r: rel(el) }
+    go(k === 'E' ? { name: 'etc', from: 'home' } : { name: 'lift', lift: k, from: 'home' })
+  }
+
+  // 카드가 처음 뜰 때: 누른 칸에서 시작해 커진다 (다른 화면에서 돌아오면 바로 펼친 채)
+  const cardOn = !!cardK
+  useLayoutEffect(() => {
+    if (!cardOn) return
+    setTabRaw('home')
+    setFull(measureFull())
+    setDrag(0)
+    const st = startRect.current
+    startRect.current = null
+    if (st) {
+      setEdge(st.r)
+      setCardPh('edge')
+      requestAnimationFrame(() => requestAnimationFrame(() => setCardPh('open')))
+    } else setCardPh('open')
+    const onResize = () => setFull(measureFull())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardOn])
+
+  /** 카드 닫기: 지금 종목 칸으로 줄어든 뒤 홈으로 */
+  const closeCard = () => {
+    const el = cardK && tileOf(cardK)
+    if (!el || noMotion() || cardPh !== 'open') return go({ name: 'home' })
+    setEdge(rel(el))
+    setDrag(0)
+    setCardPh('edge')
+    setTimeout(() => go({ name: 'home' }), 380)
+  }
+
+  /** 카드 안 화면이 부르는 go: 홈은 카드 닫기, 훈련 시작 같은 화면은 색이 번진 뒤 넘어간다 */
+  const cardGo: Go = (r) => {
+    if (r.name === 'home') return closeCard()
+    const b = tapBtn.current
+    if (WIPE_TO.includes(r.name) && b && b.isConnected && cardK && !noMotion()) {
+      const th = cardK === 'E' ? ETC_TH : TH[cardK]
+      setWipe({ r: rel(b), color: th.acc, label: b.textContent ?? '', ph: 0 })
+      requestAnimationFrame(() => requestAnimationFrame(() => setWipe((w) => w && { ...w, ph: 1 })))
+      setTimeout(() => setWipe((w) => w && { ...w, ph: 2 }), 480)
+      setTimeout(() => go(r), 860)
+      return
+    }
+    go(r)
   }
 
   // 홈은 스크롤이 잠겨 있어서, 넘치면 티어 카드부터 단계별로 줄여 한 화면에 맞춘다 (0 보통 → 3 종목 티어 칸 숨김, 4면 스크롤 허용)
@@ -402,8 +459,6 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
     Array.from(m.children).forEach((c) => ro.observe(c))
     return () => ro.disconnect()
   }, [tab, fit, s.settings.body])
-  const moving = anim?.phase === 1
-  const fade: CSSProperties = { opacity: moving ? 0 : 1, transform: moving ? 'translateY(40px)' : undefined, transition: `opacity 220ms ease, transform 380ms ${EASE}` }
 
   return (
     <div className="screen" ref={root}>
@@ -441,7 +496,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         onTouchEnd={(e) => {
           const st0 = swipe.current
           swipe.current = null
-          if (!st0 || anim) return
+          if (!st0) return
           const t = e.changedTouches[0]
           const dx = t.clientX - st0.x
           const dy = t.clientY - st0.y
@@ -475,10 +530,10 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         {tab === 'home' && (
           <>
             {/* 티어 카드가 남는 높이를 채워서, 훈련 기록하기는 하단 탭 바로 위에 붙는다 */}
-            <div style={{ ...fade, flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
               <HomeTierBig s={s} go={go} fit={fit} grow />
             </div>
-        <section style={fade}>
+        <section>
           <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12, display: 'flex', alignItems: 'baseline', gap: 8 }}>
             {L('훈련 기록하기', 'Log a workout')}
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
@@ -492,14 +547,14 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
                   cards.current[i] = el
                 }}
                 onClick={() => open(k)}
-                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140, visibility: anim ? 'hidden' : undefined }}
+                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140 }}
               >
                 <CardFace k={k} est={cardEst(s, k)} live={s.active?.lift === k} main={mainText(s, k)} />
               </button>
             ))}
           </div>
           {/* OHP는 늘 있다: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄) */}
-          <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, visibility: anim ? 'hidden' : undefined }}>
+          <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
             <HalfCard
               bg={TH.O.acc}
               fg={TH.O.on}
@@ -571,11 +626,11 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
       </main>
 
       )}
-      <nav aria-label={L('탭', 'Tabs')} style={{ display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)', opacity: moving ? 0 : 1, transition: 'opacity 220ms ease' }}>
+      <nav ref={navRef} aria-label={L('탭', 'Tabs')} style={{ display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)' }}>
         {TABS.map((t) => {
           const on = t.k === tab
           return (
-            <button key={t.k} aria-current={on ? 'page' : undefined} onClick={() => setTab(t.k)} style={{ height: 50, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, color: on ? 'var(--ink)' : 'var(--faint)' }}>
+            <button key={t.k} aria-current={on ? 'page' : undefined} onClick={() => (!card ? setTab(t.k) : t.k === 'home' ? closeCard() : (go({ name: 'home' }), setTab(t.k)))} style={{ height: 50, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, color: on ? 'var(--ink)' : 'var(--faint)' }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={t.icon} />
               </svg>
@@ -585,54 +640,77 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         })}
       </nav>
 
-      {anim &&
-        ANIM_KEYS.map((k, i) => {
-          const b = moving ? anim.to[i] : anim.from[i]
-          const on = anim.lift === k
-          const th = k === 'E' ? ETC_TH : TH[k]
-          const half = k === 'O' || k === 'E'
-          const t = `460ms ${EASE}`
-          return (
-            <div
-              key={k}
-              aria-hidden="true"
+      {card && full && (() => {
+        const th = card.k === 'E' ? ETC_TH : TH[card.k]
+        const shut = cardPh !== 'open'
+        const box = shut && edge ? edge : full
+        const ease = `380ms ${EASE}`
+        return (
+          <>
+            <button aria-label={L('카드 닫기', 'Close card')} onClick={closeCard} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: full.y + full.h, zIndex: 5, background: 'rgba(0,0,0,0.28)', opacity: shut ? 0 : Math.max(0.2, 1 - drag / 400), transition: dragging ? 'none' : 'opacity 300ms ease' }} />
+            <section
+              aria-label={L(`${th.name} · 아래로 내려 닫기`, `${th.name} · pull down to close`)}
+              onPointerDownCapture={(e) => (tapBtn.current = e.target instanceof Element ? e.target.closest('button') : null)}
+              onTouchStart={(e) => {
+                const sc = e.target instanceof Element ? e.target.closest('.scroll') : null
+                // 시트 안이거나 목록을 내려 본 상태면 카드를 끌지 않는다
+                dragSt.current = inSheet(e) || (sc && sc.scrollTop > 0) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, down: null }
+              }}
+              onTouchMove={(e) => {
+                const d = dragSt.current
+                if (!d) return
+                const dx = e.touches[0].clientX - d.x
+                const dy = e.touches[0].clientY - d.y
+                if (d.down === null && Math.hypot(dx, dy) > 8) {
+                  d.down = dy > Math.abs(dx)
+                  if (d.down) setDragging(true)
+                }
+                if (d.down) setDrag(Math.max(0, dy))
+              }}
+              onTouchEnd={() => {
+                const d = dragSt.current
+                dragSt.current = null
+                if (!d?.down) return
+                setDragging(false)
+                if (drag > 110) closeCard()
+                else setDrag(0)
+              }}
               style={{
                 position: 'absolute',
-                left: b.x,
-                top: b.y,
-                width: b.w,
-                height: b.h,
-                borderRadius: moving ? 0 : 16,
-                background: moving ? 'transparent' : th.acc,
-                color: th.on,
+                zIndex: 6,
+                left: box.x,
+                top: box.y,
+                width: box.w,
+                height: box.h,
+                transform: drag ? `translateY(${drag}px)` : undefined,
+                borderStyle: 'solid',
+                borderColor: th.acc,
+                borderWidth: shut ? 3 : '3px 3px 0',
+                borderRadius: shut ? 16 : '24px 24px 0 0',
+                background: shut ? th.acc : 'var(--bg)',
                 overflow: 'hidden',
-                zIndex: 5,
-                transition: `left ${t}, top ${t}, width ${t}, height ${t}, border-radius 460ms ease, background-color 300ms ease`,
+                transition: dragging ? 'none' : `left ${ease}, top ${ease}, width ${ease}, height ${ease}, border-radius 380ms ease, transform 300ms ${EASE}, background-color 260ms ease 80ms`,
               }}
             >
-              {half ? (
-                <div style={{ position: 'absolute', inset: 0, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, opacity: moving ? 0 : 1, transition: 'opacity 180ms ease' }}>
-                  {k === 'O' ? (
-                    <HalfFace name="OHP" small={ohp.small} big={ohp.big} fg={TH.O.on} />
-                  ) : (
-                    <HalfFace name="ETC" small={lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Free training')} big={lastEtc ? L(`${lastEtc.items.length}종목`, `${lastEtc.items.length} exercises`) : L('시작하기', 'Start')} fg={ETC_TH.on} arrow />
-                  )}
-                </div>
-              ) : (
-                <div style={{ position: 'absolute', inset: 0, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, opacity: moving ? 0 : 1, transition: 'opacity 180ms ease' }}>
-                  <CardFace k={k} est={cardEst(s, k)} live={false} main={mainText(s, k)} />
-                </div>
-              )}
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8, opacity: moving ? 1 : 0, transition: `opacity 260ms ease ${moving ? 200 : 0}ms` }}>
-                <span style={{ fontSize: 15, fontWeight: on ? 700 : 500, color: on ? th.text : 'var(--sub)' }}>{th.tab}</span>
-                <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: th.acc }} />
+              {/* 카드 안은 상태줄·홈 표시줄 여백이 필요 없다 */}
+              <div style={{ width: full.w - 6, height: full.h - 3, display: 'flex', flexDirection: 'column', opacity: shut ? 0 : 1, transition: `opacity 220ms ease ${shut ? 0 : 160}ms`, ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>
+                {card.render(cardGo)}
               </div>
-            </div>
-          )
-        })}
+            </section>
+          </>
+        )
+      })()}
+      {/* 훈련 시작: 누른 버튼에서 종목 색이 화면 전체로 번지고, 글씨가 아래로 빠진 뒤 기록 중 화면으로 */}
+      {wipe && (
+        <>
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 30, background: wipe.color, clipPath: wipe.ph === 0 ? `inset(${wipe.r.y}px calc(100% - ${wipe.r.x + wipe.r.w}px) calc(100% - ${wipe.r.y + wipe.r.h}px) ${wipe.r.x}px round 14px)` : 'inset(0px 0px 0px 0px round 0px)', transition: 'clip-path 420ms cubic-bezier(0.4,0,0.2,1)' }} />
+          <div aria-live="polite" style={{ position: 'absolute', zIndex: 31, left: wipe.r.x, top: wipe.r.y, width: wipe.r.w, height: wipe.r.h, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: 17, fontWeight: 700, transform: wipe.ph === 2 ? 'translateY(120px)' : undefined, opacity: wipe.ph === 2 ? 0 : 1, transition: 'transform 340ms cubic-bezier(0.4,0,1,1), opacity 340ms ease' }}>
+            {wipe.label}
+          </div>
+        </>
+      )}
       {day && <DaySheet date={day} go={go} back={{ name: 'home', tab }} onClose={() => setDay(null)} />}
       {tierOpen && <TierSheet lift={tierOpen === 'all' ? undefined : tierOpen} onClose={() => setTierOpen(false)} />}
-      {anim && <div style={{ position: 'absolute', left: 0, right: 0, top: anim.to[0].y + 44, height: 1, background: 'var(--fill)', opacity: moving ? 1 : 0, transition: 'opacity 250ms ease' }} />}
     </div>
   )
 }
