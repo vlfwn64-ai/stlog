@@ -16,7 +16,7 @@ import type { Go } from '../App'
 import { latestEst, liftPoints } from './Home'
 import DaySheet from './DaySheet'
 
-type Pop = null | 'deload' | 'next' | 'test' | 'prev' | 'start' | 'startDeload' | 'discard'
+type Pop = null | 'next' | 'test' | 'prev' | 'start' | 'startDeload' | 'discard'
 
 /** 세션 대표 세트 (완료한 본 세트 중 가장 무거운 것) */
 const mainOf = (x: SessionLog) =>
@@ -320,7 +320,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
                   {L('TEST하기', 'Test now')}
                 </button>
               )}
-              <button onClick={() => setPop(live ? 'discard' : 'deload')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
+              <button onClick={() => setPop(live || otherLive ? 'discard' : 'startDeload')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
                 {live ? L('기록 취소', 'Discard') : L('디로드', 'Deload')}
               </button>
               {!test && prog.canAdvance && (
@@ -395,21 +395,6 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         </Sheet>
       )}
 
-      {pop === 'deload' && (
-        <Confirm
-          lift={lift}
-          eyebrow={`${th.name} · ${L('디로드', 'Deload')}`}
-          title={L('오늘은 가볍게 할까요?', 'Go light today?')}
-          rows={[
-            [L('오늘 무게', 'Today'), `${fmt(dl[0].weight)}${u} × ${dl[0].reps} × ${dl.length}`],
-            [L('기준', 'Based on'), L(`1RM ${fmt(p.oneRM)}${u}의 65%`, `65% of 1RM ${fmt(p.oneRM)}${u}`)],
-            [L('다음 훈련', 'Next workout'), test ? L('1RM 테스트', '1RM test') : L(`원래 무게 ${mainW}`, `Back to ${mainW}`)],
-          ]}
-          cta={L('디로드로 시작', 'Start deload')}
-          onCancel={() => setPop(null)}
-          onOk={() => setPop(otherLive ? 'discard' : 'startDeload')}
-        />
-      )}
       {pop === 'next' && nextP && (
         <Confirm
           lift={lift}
@@ -439,22 +424,39 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         />
       )}
       {pop === 'test' && (
-        <Confirm
-          lift={lift}
-          eyebrow={`${th.name} · ${L('1RM 테스트', '1RM test')}`}
-          title={L('한계를 시험해 볼까요?', 'Test your limit?')}
-          rows={[
-            [L('웜업', 'Warm-up'), testWarm.length ? `${setsLabel(testWarm.length)} · ${fmt(testWarm[0].weight)} → ${fmt(testWarm[testWarm.length - 1].weight)}${u}` : L('없음', 'None')],
-            [attemptLabel(1), `${fmt(fa)}${u}`],
-            [L('지금 1RM', 'Current 1RM'), `${fmt(p.oneRM)}${u}`],
-          ]}
-          cta={L('테스트 시작', 'Start test')}
-          onCancel={() => setPop(null)}
-          onOk={() => {
-            setPop(null)
-            go({ name: 'test', lift })
-          }}
-        />
+        <Sheet onClose={() => setPop(null)} gap={18}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>1RM TEST</span>
+            <span className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1 }}>
+              {fmt(fa)}
+              {u}
+            </span>
+            <span style={{ fontSize: 14, color: 'var(--sub)' }}>
+              {th.name} · {attemptLabel(1)} · {L(`지금 1RM ${fmt(p.oneRM)}${u}`, `Current 1RM ${fmt(p.oneRM)}${u}`)}
+            </span>
+          </div>
+          <SummaryRows
+            small
+            rows={[
+              [L('웜업', 'Warm-up'), testWarm.length ? `${setsLabel(testWarm.length)} · ${testWarm.map((w) => fmt(w.weight)).join(' → ')}` : L('없음', 'None')],
+              [attemptLabel(1), `${fmt(fa)}${u}`],
+            ]}
+          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <button
+              onClick={() => {
+                setPop(null)
+                go({ name: 'test', lift })
+              }}
+              style={{ height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}
+            >
+              {L('테스트 시작', 'Start test')}
+            </button>
+            <button onClick={() => setPop(null)} style={{ height: 48, fontSize: 15, fontWeight: 600, color: 'var(--sub)' }}>
+              {L('취소', 'Cancel')}
+            </button>
+          </div>
+        </Sheet>
       )}
       {pop === 'discard' && s.active && (
         <Confirm
