@@ -9,7 +9,8 @@ import { stepOf } from '../logic/program'
 import type { Level, ProgramId } from '../logic/programs'
 import { levelName, mainSet, programOf } from '../logic/programs'
 import { changeUnit, liftsAtPlate, setBody, setMinPlate, setOneRM, setProgram } from '../actions'
-import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PlatePicker } from '../dial'
+import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PlatePicker, PlateSet } from '../dial'
+import { platesOf } from '../plates'
 import { OhpRmSheet } from './Ohp'
 import { PreviewTag } from './Home'
 import type { Body } from '../store'
@@ -20,7 +21,7 @@ import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
 import { PREVIEW } from '../config'
 import type { Go } from '../App'
 
-type Pop = null | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest'
+type Pop = null | 'plates' | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest'
 
 /** 피드백을 받을 인스타그램 계정 */
 const FEEDBACK_IG = 'pharmaco_lifting_stlog'
@@ -63,6 +64,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   const [rm, setRm] = useState<Record<Big3, number>>({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })
   const [goal, setGoal] = useState(st.goal)
   const [plate, setPlate] = useState(st.minPlate)
+  const [plateList, setPlateList] = useState<number[]>(() => platesOf(st))
   const [bar, setBar] = useState(st.bar)
   const [gear, setGear] = useState(st.gear)
   const [deleting, setDeleting] = useState(false)
@@ -71,6 +73,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
     setRm({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })
     setGoal(st.goal)
     setPlate(st.minPlate)
+    setPlateList(platesOf(st))
     setBar(st.bar)
     setGear(st.gear)
     setDeleting(false)
@@ -122,6 +125,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         <Section title={L('운동 환경', 'Training')}>
           <Row label={L('프로그램', 'Program')} value={`${levelName(prog.level)} · ${prog.name()} ›`} onClick={() => open('program')} />
           <Row label={L('원판 최소 단위', 'Smallest plate')} value={`${st.minPlate} ${u} ›`} onClick={() => open('plate')} />
+          <Row label={L('있는 원판', 'Plates at gym')} value={`${platesOf(st).join(' · ')} ›`} onClick={() => open('plates')} />
           <Row label={L('바 무게', 'Bar weight')} value={`${fmt(st.bar)} ${u} ›`} onClick={() => open('bar')} />
           <Row label={L('장비 설정', 'Gear')} value={`${st.gear.length ? st.gear.map(gearName).join(' · ') : L('없음', 'None')} ›`} onClick={() => open('gear')} />
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -208,6 +212,20 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
               // 지금 처방 무게가 새 단위로 안 맞으면 맞출지 묻는다
               if (plateChanges(plate).length) return setPop('plateAdjust')
               setMinPlate(plate, false)
+              setPop(null)
+            }}
+          >
+            {L('저장', 'Save')}
+          </button>
+        </Sheet>
+      )}
+      {pop === 'plates' && (
+        <Sheet onClose={() => setPop(null)} title={L('헬스장에 있는 원판', 'Plates at your gym')} gap={20}>
+          <PlateSet value={plateList} unit={u} min={st.minPlate} onChange={setPlateList} />
+          <button
+            style={saveBtn}
+            onClick={() => {
+              setState((x) => ({ ...x, settings: { ...x.settings, plates: [...plateList].sort((a, b) => b - a) } }))
               setPop(null)
             }}
           >

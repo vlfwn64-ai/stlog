@@ -233,7 +233,10 @@ export function changeUnit(to: Unit) {
       bar: to === 'lb' ? 45 : 20,
       goal: { S: five(x.settings.goal.S), B: five(x.settings.goal.B), D: five(x.settings.goal.D) },
       body: x.settings.body ? { ...x.settings.body, weight: Math.round(x.settings.body.weight * f * 2) / 2 } : undefined,
+      // 원판 종류는 새 단위의 기본으로
+      plates: undefined,
     },
+    weightLog: x.weightLog?.map((w) => ({ ...w, w: Math.round(w.w * f * 10) / 10 })),
     lifts,
     sessions: x.sessions.map((ss) => recalcE1rm({
       ...ss,
@@ -507,4 +510,14 @@ export function deleteEtc(id: string) {
 /** 직접 만든 운동 저장 */
 export function addCustomExercise(e: Exercise) {
   setState((x) => ({ ...x, customExercises: [...(x.customExercises ?? []), e] }))
+}
+
+/** 오늘 체중 적기: 기록에 남기고 내 정보 몸무게도 바꾼다 (DOTS·티어가 바로 다시 계산됨) */
+export function logWeight(w: number) {
+  setState((x) => {
+    const d = today()
+    const log = [...(x.weightLog ?? []).filter((e) => e.date !== d), { date: d, w }].sort((p, q) => (p.date < q.date ? -1 : 1))
+    const body = x.settings.body ?? { sex: 'm' as const, height: 175, weight: w }
+    return { ...x, weightLog: log, settings: { ...x.settings, body: { ...body, weight: w } } }
+  })
 }

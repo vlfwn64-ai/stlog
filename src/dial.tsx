@@ -5,6 +5,7 @@ import type { Big3, LiftKey } from './logic/program'
 import { CARD_ORDER, TH, fmt, gearName } from './theme'
 import type { Body } from './store'
 import { tick, unlockAudio } from './sound'
+import { PLATE_SIZES, loadOf, plateColor } from './plates'
 
 /** 세로 다이얼: 위아래로 끌거나 위·아래 숫자를 눌러 바꾼다 */
 export function Dial({ lift, name, min = 0, value, step, unit, onChange }: { lift?: LiftKey; name?: string; min?: number; value: number; step: number; unit: string; onChange: (v: number) => void }) {
@@ -298,6 +299,55 @@ export function BodyPicker({ value, unit, onChange }: { value: Body; unit: 'kg' 
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+/** 헬스장에 있는 원판 고르기 (여러 개). 최소 원판은 늘 켜짐 */
+export function PlateSet({ value, unit, min, onChange }: { value: number[]; unit: 'kg' | 'lb'; min: number; onChange: (v: number[]) => void }) {
+  const opts = PLATE_SIZES[unit].filter((p) => p >= min)
+  return (
+    <div role="group" aria-label={L('있는 원판', 'Plates you have')} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+      {opts.map((p) => {
+        const on = p === min || value.includes(p)
+        const c = plateColor(p, unit)
+        return (
+          <button
+            key={p}
+            aria-pressed={on}
+            disabled={p === min}
+            onClick={() => onChange(on ? value.filter((x) => x !== p) : [...value, p])}
+            style={{ height: 52, borderRadius: 12, border: on ? '2px solid var(--ink)' : '1.5px solid var(--line)', background: on ? 'var(--surface)' : 'var(--fill2)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: on ? 1 : 0.55 }}
+          >
+            <span aria-hidden="true" style={{ width: 8, height: 22, borderRadius: 2, background: c.bg, border: '1px solid rgba(0,0,0,0.15)' }} />
+            <span className="num" style={{ fontSize: 16, fontWeight: on ? 800 : 600, color: 'var(--ink)' }}>
+              {p}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 바 한쪽 원판 그림 + "한쪽 25 + 10" */
+export function PlateLoad({ weight, bar, plates, unit }: { weight: number; bar: number; plates: number[]; unit: 'kg' | 'lb' }) {
+  const { side, rest } = loadOf(weight, bar, plates)
+  if (!side.length && !rest) return null
+  return (
+    <div aria-label={L(`한쪽 원판 ${side.join(', ')}`, `Plates per side ${side.join(', ')}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 12, background: 'var(--surface)' }}>
+      <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+        <span style={{ width: 18, height: 8, borderRadius: 2, background: '#8B95A1' }} />
+        {side.map((p, i) => {
+          const c = plateColor(p, unit)
+          return <span key={i} style={{ width: 12, height: c.h, borderRadius: 3, background: c.bg, border: '1px solid rgba(0,0,0,0.15)' }} />
+        })}
+        <span style={{ width: 5, height: 14, borderRadius: 2, background: '#8B95A1' }} />
+      </span>
+      <span className="num" style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>
+        {side.length ? L(`한쪽 ${side.join(' + ')}`, `Each side ${side.join(' + ')}`) : L('바만', 'Bar only')}
+        {rest > 0 && <span style={{ color: '#D92B3A' }}>{L(` · ${rest}${unit} 모자람`, ` · ${rest}${unit} short`)}</span>}
+      </span>
     </div>
   )
 }

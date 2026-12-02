@@ -5,7 +5,8 @@ import { LevelTabs, ProgramCards } from './ProgramPicker'
 import { useState } from 'react'
 import type { Big3, Unit } from '../logic/program'
 import { stepOf } from '../logic/program'
-import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PLATES, PlatePicker } from '../dial'
+import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PLATES, PlatePicker, PlateSet } from '../dial'
+import { defaultPlates } from '../plates'
 import type { Body } from '../store'
 import { GEAR, initialLifts, setState, today } from '../store'
 import { CARD_ORDER, TH } from '../theme'
@@ -25,6 +26,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [custom, setCustom] = useState<string[]>([])
   const [adding, setAdding] = useState(false)
   const [plate, setPlate] = useState(2.5)
+  const [plates, setPlates] = useState<number[] | null>(null)
   const [body, setBody] = useState<Body>({ sex: 'm', height: BODY_DEFAULT.m.height, weight: BODY_DEFAULT.m.kg })
   const [level, setLevel] = useState<Level | null>(null)
   const [pick, setPick] = useState<Record<Level, ProgramId>>(() => ({ 0: recOf(0), 1: recOf(1), 2: recOf(2) }))
@@ -43,6 +45,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     const p = plate * f
     setPlate(PLATES[u].reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a)))
     setBody({ ...body, weight: Math.round(body.weight * f * 2) / 2 })
+    setPlates(null)
     setUnit(u)
   }
 
@@ -50,7 +53,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     setState((s) => ({
       ...s,
       onboarded: true,
-      settings: { ...s.settings, unit, minPlate: plate, bar: unit === 'kg' ? 20 : 45, gear, customGear: custom, goal, body, program: pick[lv] },
+      settings: { ...s.settings, unit, minPlate: plate, plates: plates ?? undefined, bar: unit === 'kg' ? 20 : 45, gear, customGear: custom, goal, body, program: pick[lv] },
+      weightLog: [{ date: today(), w: body.weight }],
       lifts: initialLifts(now, plate, pick[lv]),
       rmHistory: CARD_ORDER.map((k) => ({ date: today(), lift: k, rm: now[k] })),
     }))
@@ -163,6 +167,10 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               <span style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--sub)' }}>
                 {L(`양쪽에 ${plate}${unit} 원판을 하나씩 끼우는 기준이에요. 설정에서 언제든 바꿀 수 있어요.`, `One ${plate}${unit} plate on each side. You can change this anytime in Settings.`)}
               </span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <span style={{ fontSize: 16, fontWeight: 800 }}>{L('헬스장에 있는 원판', 'Plates at your gym')}</span>
+              <PlateSet value={plates ?? defaultPlates(unit, plate)} unit={unit} min={plate} onChange={setPlates} />
             </div>
           </div>
         )}

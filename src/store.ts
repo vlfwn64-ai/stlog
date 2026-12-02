@@ -35,6 +35,8 @@ export interface Settings {
   ohpRmSet?: boolean
   /** 알림을 마지막으로 본 시각 (그 뒤 글은 안 읽은 글, ISO) */
   noticeSeen?: string
+  /** 헬스장에 있는 원판 (원판 계산기). 없으면 기본 */
+  plates?: number[]
 }
 
 export interface Body {
@@ -190,6 +192,8 @@ export interface AppState {
   etcActive?: EtcActive
   /** 직접 추가한 운동 */
   customExercises?: Exercise[]
+  /** 체중 기록 (설정 단위). 마지막 값이 내 정보 몸무게 */
+  weightLog?: { date: string; w: number }[]
   /** 마지막으로 바뀐 시각 (동기화 비교용, ms) */
   updatedAt?: number
 }

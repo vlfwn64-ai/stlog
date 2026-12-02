@@ -11,6 +11,8 @@ import type { AppState } from '../store'
 import { today, useApp } from '../store'
 import { CARD_ORDER, TH, fmt } from '../theme'
 import { Sheet } from '../ui'
+import { Dial } from '../dial'
+import { logWeight } from '../actions'
 import { CardFace, cardEst, mainText } from './Home'
 import type { Go } from '../App'
 
@@ -185,12 +187,12 @@ const Chevron = () => (
 )
 
 /** 홈 탭 티어 카드 (작게) */
-export function TierCard({ s, go, onOpen }: { s: AppState; go: Go; onOpen: () => void }) {
+export function TierCard({ s, go, onOpen, flat }: { s: AppState; go: Go; onOpen: () => void; flat?: boolean }) {
   const t = overallTier(s)
   if (!t) return <NeedBody go={go} />
   const u = s.settings.unit
   return (
-    <button onClick={onOpen} aria-label={`${L('내 티어', 'My tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '16px 14px 16px 16px', borderRadius: 18, background: 'var(--fill2)', textAlign: 'left' }}>
+    <button onClick={onOpen} aria-label={`${L('내 티어', 'My tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: flat ? '16px 0' : '16px 14px 16px 16px', borderRadius: 18, background: flat ? 'transparent' : 'var(--fill2)', textAlign: 'left' }}>
       <Badge tier={t.tier} size={56} />
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
@@ -309,41 +311,116 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
 export function GrowthTiers({ s, go, onOpen }: { s: AppState; go: Go; onOpen: (lift?: Big3) => void }) {
   const t = overallTier(s)
   const b = s.settings.body
+  const [weighing, setWeighing] = useState(false)
   if (!t || !b) return <NeedBody go={go} />
   const u = s.settings.unit
+  const line = <span aria-hidden="true" style={{ height: 1, background: 'var(--line)' }} />
   return (
-    <>
-      {/* 전체 티어: 홈 티어 카드와 같은 모양 */}
-      <TierCard s={s} go={go} onOpen={() => onOpen()} />
-      <section style={{ display: 'flex', flexDirection: 'column' }}>
-        <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 6 }}>{L('종목별 티어', 'Tier by lift')}</h2>
-        {(['B', 'D', 'S'] as Big3[]).map((k) => {
-          const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
-          return (
-            <button key={k} onClick={() => onOpen(k)} aria-label={`${TH[k].name} ${lt.tier.name()}, ${nextText(lt, u)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--fill)', textAlign: 'left' }}>
-              <span style={{ width: 36, height: 36, borderRadius: 10, background: TH[k].acc, color: TH[k].on, fontSize: 18, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{k}</span>
-              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 800 }}>
-                    <Badge tier={lt.tier} size={18} inner={false} lift={k} />
-                    {lt.tier.name()}
-                    <span className="num" style={{ fontSize: 12, fontWeight: 500, color: 'var(--mute)' }}>
-                      1RM {fmt(s.lifts[k].oneRM)}
-                      {u}
-                    </span>
-                  </span>
-                  <span className="num" style={{ fontSize: 12, fontWeight: 700, color: lt.tier.text, whiteSpace: 'nowrap' }}>
-                    {nextText(lt, u)}
+    // 3대 티어 · 종목별 티어 · 체중을 한 묶음으로 (체중이 바뀌면 티어가 바로 다시 계산된다)
+    <section style={{ borderRadius: 18, background: 'var(--fill2)', padding: '0 16px', display: 'flex', flexDirection: 'column' }}>
+      <TierCard s={s} go={go} onOpen={() => onOpen()} flat />
+      {line}
+      <h2 style={{ fontSize: 15, fontWeight: 800, padding: '14px 0 2px' }}>{L('종목별 티어', 'Tier by lift')}</h2>
+      {(['B', 'D', 'S'] as Big3[]).map((k, i) => {
+        const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
+        return (
+          <button key={k} onClick={() => onOpen(k)} aria-label={`${TH[k].name} ${lt.tier.name()}, ${nextText(lt, u)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: i < 2 ? '1px solid var(--line)' : undefined, textAlign: 'left' }}>
+            <span style={{ width: 36, height: 36, borderRadius: 10, background: TH[k].acc, color: TH[k].on, fontSize: 18, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{k}</span>
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
+              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 800 }}>
+                  <Badge tier={lt.tier} size={18} inner={false} lift={k} />
+                  {lt.tier.name()}
+                  <span className="num" style={{ fontSize: 12, fontWeight: 500, color: 'var(--mute)', whiteSpace: 'nowrap' }}>
+                    1RM {fmt(s.lifts[k].oneRM)}
+                    {u}
                   </span>
                 </span>
-                <Bar t={lt} h={5} />
+                <span className="num" style={{ fontSize: 12, fontWeight: 700, color: lt.tier.text, whiteSpace: 'nowrap' }}>
+                  {nextText(lt, u)}
+                </span>
               </span>
-              <Chevron />
-            </button>
-          )
-        })}
-      </section>
-    </>
+              <Bar t={lt} h={5} />
+            </span>
+            <Chevron />
+          </button>
+        )
+      })}
+      {line}
+      <WeightRow s={s} onAdd={() => setWeighing(true)} />
+      {weighing && <WeightSheet s={s} onClose={() => setWeighing(false)} />}
+    </section>
+  )
+}
+
+/** 체중: 지금 값 · 한 달 변화 · 작은 그래프 · + 오늘 체중 */
+function WeightRow({ s, onAdd }: { s: AppState; onAdd: () => void }) {
+  const u = s.settings.unit
+  const now = s.settings.body?.weight ?? 0
+  const log = s.weightLog ?? []
+  const pts = log.slice(-12)
+  // 한 달 변화: 30일 전쯤 기록과 비교 (기록이 2개 이상일 때)
+  let diff: number | null = null
+  if (log.length >= 2) {
+    const cut = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
+    const base = [...log].reverse().find((e) => e.date <= cut) ?? log[0]
+    diff = Math.round((now - base.w) * 10) / 10
+  }
+  const W = 300
+  const H = 44
+  const lo = Math.min(...pts.map((p) => p.w)) - 0.3
+  const hi = Math.max(...pts.map((p) => p.w)) + 0.3
+  const xs = pts.map((_, i) => 6 + (i * (W - 12)) / Math.max(1, pts.length - 1))
+  const ys = pts.map((p) => 6 + (H - 12) * (1 - (p.w - lo) / Math.max(0.1, hi - lo)))
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 0 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>{L('체중', 'Body weight')}</span>
+          <span className="num" style={{ fontSize: 22, fontWeight: 800 }}>
+            {fmt(now)}
+            {u}
+            {diff !== null && diff !== 0 && (
+              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink2)', marginLeft: 8 }}>
+                {L('한 달', '1 mo')} {diff > 0 ? '+' : '−'}
+                {fmt(Math.abs(diff))}
+                {u}
+              </span>
+            )}
+          </span>
+        </span>
+        <button onClick={onAdd} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 14, fontWeight: 800, flexShrink: 0 }}>
+          {L('+ 오늘 체중', '+ Today')}
+        </button>
+      </div>
+      {pts.length >= 2 && (
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={L('체중 그래프', 'Body weight chart')}>
+          <path d={xs.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(' ')} fill="none" stroke="var(--sub)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <circle cx={xs[xs.length - 1]} cy={ys[ys.length - 1]} r="4" fill="var(--ink)" />
+        </svg>
+      )}
+    </div>
+  )
+}
+
+function WeightSheet({ s, onClose }: { s: AppState; onClose: () => void }) {
+  const u = s.settings.unit
+  const [w, setW] = useState(s.settings.body?.weight ?? (u === 'kg' ? 75 : 165))
+  return (
+    <Sheet onClose={onClose} title={L('오늘 체중', 'Today’s weight')} gap={20}>
+      <div style={{ width: 160, alignSelf: 'center' }}>
+        <Dial name={L('체중', 'Weight')} value={w} step={0.1} min={20} unit={u} onChange={setW} />
+      </div>
+      <button
+        onClick={() => {
+          logWeight(Math.round(w * 10) / 10)
+          onClose()
+        }}
+        style={{ height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 }}
+      >
+        {L('저장', 'Save')}
+      </button>
+    </Sheet>
   )
 }
 
