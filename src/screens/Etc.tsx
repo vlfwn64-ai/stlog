@@ -271,10 +271,12 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
   const s = useApp();
   const order = [...tabLifts(s), "E" as const];
   return (
-    <header style={{ padding: "0 6px", borderBottom: "1px solid var(--fill)" }}>
+    <header style={{ position: "relative", zIndex: 1, padding: "0 6px", borderBottom: "1px solid var(--fill)" }}>
       <nav aria-label={L("종목", "Lifts")} style={{ display: "flex", gap: 4 }}>
-        {order.map((k) => {
+        {order.map((k, i) => {
           const on = k === cur;
+          // 맨 끝 탭(Bench · ETC)은 카드 옆선까지 색으로 채우고, 아래에서 옆선으로 곡선으로 잇는다
+          const edge = i === 0 ? "left" : i === order.length - 1 ? "right" : null;
           const th = k === "E" ? ETC_TH : TH[k];
           const from = order.indexOf(k) > order.indexOf(cur) ? "right" : "left";
           return (
@@ -297,14 +299,16 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                borderRadius: on ? "0 0 16px 16px" : undefined,
+                margin: on && edge ? (edge === "left" ? "0 0 0 -6px" : "0 -6px 0 0") : undefined,
+                borderRadius: on ? (edge === "left" ? "0 0 16px 0" : edge === "right" ? "0 0 0 16px" : "0 0 16px 16px") : undefined,
                 background: on ? th.acc : undefined,
               }}
             >
               {on && (
                 <>
-                  <span aria-hidden="true" style={fillet(th.acc, "left")} />
-                  <span aria-hidden="true" style={fillet(th.acc, "right")} />
+                  {edge !== "left" && <span aria-hidden="true" style={fillet(th.acc, "left")} />}
+                  {edge !== "right" && <span aria-hidden="true" style={fillet(th.acc, "right")} />}
+                  {edge && <span aria-hidden="true" style={underFillet(th.acc, edge)} />}
                 </>
               )}
               <span
@@ -323,6 +327,15 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
     </header>
   );
 }
+/** 맨 끝 탭 아래: 칸 밑변과 카드 옆선을 안쪽 곡선으로 잇는다 */
+const underFillet = (c: string, side: "left" | "right"): CSSProperties => ({
+  position: "absolute",
+  top: "100%",
+  [side]: 0,
+  width: 14,
+  height: 14,
+  background: `radial-gradient(circle at ${side === "left" ? "100%" : "0"} 100%, transparent 13.5px, ${c} 14px)`,
+});
 /** 탭 칸 양옆 위 모서리를 안쪽으로 둥글게 파서 윗선과 곡선으로 잇는다 */
 const fillet = (c: string, side: "left" | "right"): CSSProperties => ({
   position: "absolute",
