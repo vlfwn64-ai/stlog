@@ -7,7 +7,7 @@ import { Dial } from '../dial'
 import type { AppState, SessionLog } from '../store'
 import { useApp } from '../store'
 import { TH, fmt, md, rpeText } from '../theme'
-import { Confirm, LiftChart, PillToggle, RangeTabs, Sheet } from '../ui'
+import { Confirm, LiftChart, ModeButton, RangeHold, Sheet } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
 import { latestEst, liftPoints } from './Home'
@@ -123,20 +123,19 @@ export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
             L('자유 기록', 'Free log')
           )}
         </h1>
-        <span style={{ fontSize: 13, color: 'var(--mute)', marginTop: -4 }}>{L('지금 프로그램에는 OHP 처방이 없어서 자유롭게 기록해요.', 'Your program doesn’t prescribe OHP, so log it freely.')}</span>
 
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4, background: 'var(--fill2)', borderRadius: 14, padding: '10px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700 }}>{L('1RM 추이', '1RM trend')}</h2>
-            <PillToggle value={mode === 'est' ? 0 : 1} onToggle={toggle} a={L('추정', 'Est.')} b={L('실제', 'Actual')} label={L('그래프 기준 바꾸기', 'Switch chart')} />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <RangeHold value={range} options={['1m', '3m', '6m', '1y', 'all']} onChange={setRange} />
+              <ModeButton est={mode === 'est'} onToggle={toggle} />
+            </div>
           </div>
           <button type="button" onClick={toggle} aria-label={L('눌러서 추정과 실제 전환', 'Tap to switch estimated and actual')} style={{ display: 'block', width: '100%' }}>
             <LiftChart lift="O" pts={liftPoints(s, 'O', mode)} range={range} />
           </button>
-          <RangeTabs value={range} options={['1m', '3m', '6m', '1y', 'all']} onChange={setRange} compact />
-        </section>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, background: 'var(--fill2)', borderRadius: 14, padding: '6px 14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, borderTop: '1px solid var(--line)', marginTop: 6, padding: '8px 2px 0' }}>
           {(
             [
               [L('추정 1RM', 'Est. 1RM'), est],
@@ -152,7 +151,8 @@ export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
               </span>
             </button>
           ))}
-        </div>
+          </div>
+        </section>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
           <h2 style={{ fontSize: 16, fontWeight: 700 }}>{L('최근 기록', 'Recent')}</h2>
@@ -177,12 +177,13 @@ export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
         <div style={{ height: 16 }} />
       </main>
 
-      <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both' : undefined }}>
-        <button onClick={() => go({ name: 'test', lift: 'O' })} style={{ width: 96, flexShrink: 0, height: 56, borderRadius: 14, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 16, fontWeight: 800, color: th.deep }}>
-          TEST
+      {/* 위 TEST하기, 아래 훈련 시작 (목업 ExpandPlay OHP) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 20px var(--safe-bot)', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both' : undefined }}>
+        <button onClick={() => go({ name: 'test', lift: 'O' })} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
+          {L('TEST하기', 'Test now')}
         </button>
-        <button onClick={start} style={{ flex: 1, height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
-          {live ? L('이어서 기록', 'Resume') : L('기록 시작', 'Start logging')}
+        <button onClick={start} style={{ height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
+          {live ? L('이어서 기록', 'Resume') : L('훈련 시작', 'Start workout')}
         </button>
       </div>
 

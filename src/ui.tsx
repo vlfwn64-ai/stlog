@@ -327,6 +327,75 @@ export function RangeTabs({ value, options, onChange, compact }: { value: Range;
   )
 }
 
+const chipBtn: CSSProperties = { height: 32, padding: '0 12px', borderRadius: 999, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', whiteSpace: 'nowrap', touchAction: 'none' }
+
+/** 추정 ↔ 실제: 누를 때마다 바뀌는 버튼 하나 */
+export function ModeButton({ est, onToggle }: { est: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" onClick={onToggle} aria-label={L('그래프 기준 바꾸기 (추정/실제)', 'Switch chart (est./actual)')} style={chipBtn}>
+      {est ? L('추정', 'Est.') : L('실제', 'Actual')}
+    </button>
+  )
+}
+
+/** 기간 버튼 하나: 누르면 다음 기간, 꾹 누르면 버튼 자리를 포함한 세로 목록이 떠서 위아래로 밀어 고르고 떼면 정해진다 */
+export function RangeHold({ value, options, onChange }: { value: Range; options: Range[]; onChange: (r: Range) => void }) {
+  const [pick, setPick] = useState<number | null>(null)
+  const timer = useRef(0)
+  const y0 = useRef(0)
+  const held = useRef(false)
+  const cur = Math.max(0, options.indexOf(value))
+  const STEP = 32
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+  return (
+    <div style={{ position: 'relative' }} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop}>
+      {pick !== null && (
+        // 지금 기간 칸이 버튼 자리에 오도록 목록을 위로 올린다
+        <div role="listbox" aria-label={L('그래프 기간', 'Chart range')} style={{ position: 'absolute', right: -3, top: -3 - cur * STEP, zIndex: 5, minWidth: 'calc(100% + 6px)', display: 'flex', flexDirection: 'column', padding: 3, borderRadius: 18, background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,0.18)' }}>
+          {options.map((r, i) => (
+            <span key={r} role="option" aria-selected={i === pick} style={{ height: STEP, padding: '0 12px', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: i === pick ? 800 : 500, background: i === pick ? 'var(--ink)' : 'transparent', color: i === pick ? 'var(--onInk)' : 'var(--mute)' }}>
+              {rangeName(r)}
+            </span>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        aria-label={L(`그래프 기간 ${rangeName(value)} (누르면 다음, 꾹 눌러 위아래로 밀어서 고르기)`, `Chart range ${rangeName(value)} (tap for next, hold and slide up or down to pick)`)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          y0.current = e.clientY
+          timer.current = window.setTimeout(() => setPick(cur), 350)
+        }}
+        onPointerMove={(e) => {
+          if (pick === null) return
+          const i = Math.min(options.length - 1, Math.max(0, cur + Math.round((e.clientY - y0.current) / STEP)))
+          if (i !== pick) setPick(i)
+        }}
+        onPointerUp={() => {
+          clearTimeout(timer.current)
+          if (pick === null) return
+          held.current = true
+          onChange(options[pick])
+          setPick(null)
+        }}
+        onPointerCancel={() => {
+          clearTimeout(timer.current)
+          setPick(null)
+        }}
+        onClick={() => {
+          // 꾹 눌러 고른 뒤 따라오는 click은 무시
+          if (held.current) return void (held.current = false)
+          onChange(options[(cur + 1) % options.length])
+        }}
+        style={chipBtn}
+      >
+        {rangeName(options[pick ?? cur])}
+      </button>
+    </div>
+  )
+}
+
 /** 기간 [시작, 끝]: 끝은 오늘, 시작은 기간만큼 전 (전체는 첫 기록, 사이클은 사이클 시작일). 첫 기록보다 앞으로는 안 간다 */
 function rangeOf(range: Range, all: { t: number }[], cycleStart?: string): [number, number] {
   const end = ts(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))
@@ -413,7 +482,8 @@ function xLabels(t0: number, t1: number) {
 }
 
 /** 종목 화면 1RM 추이 */
-export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts: Pt[]; range: Range; cycleStart?: string }) {
+/** goal이 있으면 그 무게에 점선 (목표) */
+export function LiftChart({ lift, pts, range, cycleStart, goal }: { lift: LiftKey; pts: Pt[]; range: Range; cycleStart?: string; goal?: number | null }) {
   const gid = useId().replace(/:/g, '')
   const color = TH[lift].acc
   const x0 = 40
@@ -425,7 +495,7 @@ export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts
   const [t0, t1] = rangeOf(range, all, cycleStart)
   const X = (t: number) => +(x0 + ((x1 - x0) * (t - t0)) / (t1 - t0)).toFixed(1)
   const probe = smoothLine(all, t0, t1, X, () => 0)
-  const { lo, hi } = niceRange(probe ? probe.vals : all.map((p) => p.y))
+  const { lo, hi } = niceRange([...(probe ? probe.vals : all.map((p) => p.y)), ...(goal ? [goal] : [])])
   const Y = (v: number) => +(bot - ((v - lo) / (hi - lo)) * (bot - top)).toFixed(1)
   const sl = smoothLine(all, t0, t1, X, Y)
   const mid = Math.round((lo + hi) / 2)
@@ -433,33 +503,39 @@ export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts
   return (
     <svg width="100%" viewBox="0 0 350 108" aria-hidden="true" style={{ display: 'block' }}>
       <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
         <clipPath id={`${gid}c`}>
           <rect x={x0} y="0" width={x1 - x0 + 6} height={bot + 1} />
         </clipPath>
       </defs>
       {[hi, mid, lo].map((v) => (
         <g key={v}>
-          <line x1="34" x2="344" y1={Y(v)} y2={Y(v)} stroke="#F2F4F6" strokeWidth="1" />
-          <text x="28" y={Y(v) + 3} fontSize="10" fill="#6B7684" textAnchor="end">
-            {v}
-          </text>
+          <line x1="34" x2="344" y1={Y(v)} y2={Y(v)} style={{ stroke: 'var(--line)' }} strokeWidth="1" />
+          {/* 목표 숫자와 겹치는 눈금 숫자는 숨긴다 */}
+          {!(goal && Math.abs(Y(v) - Y(goal)) < 11) && (
+            <text x="28" y={Y(v) + 3} fontSize="10" fill="#6B7684" textAnchor="end">
+              {v}
+            </text>
+          )}
         </g>
       ))}
+      {goal ? (
+        <g>
+          <line x1="34" x2="344" y1={Y(goal)} y2={Y(goal)} stroke={color} strokeWidth="1.5" strokeDasharray="4 4" />
+          <text x="28" y={Y(goal) + 3} fontSize="10" fontWeight="800" fill={TH[lift].text} textAnchor="end">
+            {goal}
+          </text>
+        </g>
+      ) : null}
       {sl && (
         <>
           <g clipPath={`url(#${gid}c)`}>
-            <path d={`${sl.d} L${sl.x1},${bot} L${sl.x0},${bot} Z`} fill={`url(#${gid})`} />
             <path d={sl.d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           </g>
           {sl.inside.map((p, i) => (
-            <circle key={i} cx={X(p.t)} cy={Y(p.y)} r={2.5} style={{ fill: 'var(--bg)' }} stroke={color} strokeWidth="2" />
+            <circle key={i} cx={X(p.t)} cy={Y(p.y)} r={2.5} style={{ fill: 'var(--fill2)' }} stroke={color} strokeWidth="2" />
           ))}
           <circle cx={sl.last.x} cy={sl.last.y} r={4} fill={color} />
-          <text x={sl.last.x} y={Math.max(10, +(sl.last.y - 10).toFixed(1))} fontSize="12" fontWeight="700" fill="#191F28" textAnchor="end" style={{ stroke: 'var(--bg)', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
+          <text x={sl.last.x} y={Math.max(10, +(sl.last.y - 10).toFixed(1))} fontSize="12" fontWeight="700" fill="#191F28" textAnchor="end" style={{ stroke: 'var(--fill2)', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
             {sl.last.v}
           </text>
         </>

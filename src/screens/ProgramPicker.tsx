@@ -55,7 +55,7 @@ export function LevelTabs({ value, rec, onChange }: { value: Level; rec?: Level;
 }
 
 /** 수준별 프로그램 중 고르기. compact면 이름·흐름만 (설정) */
-export function ProgramCards({ level, value, current, compact, onChange }: { level: Level; value: ProgramId; current?: ProgramId; compact?: boolean; onChange: (id: ProgramId) => void }) {
+export function ProgramCards({ level, value, current, compact, only, onChange }: { level: Level; value: ProgramId; current?: ProgramId; compact?: boolean; /** 이 프로그램 하나만 크게 (온보딩 추천) */ only?: ProgramId; onChange: (id: ProgramId) => void }) {
   const [detail, setDetail] = useState<ProgramId | null>(null)
   return (
     <>
@@ -72,7 +72,7 @@ export function ProgramCards({ level, value, current, compact, onChange }: { lev
     )}
     <div role="radiogroup" aria-label={L('프로그램', 'Program')} style={{ display: 'flex', flexDirection: 'column', gap: compact ? 8 : 10 }}>
       {/* 카드 오른쪽 위 숫자 설명: 종목별 주당 횟수 */}
-      <span aria-hidden="true" className="num" style={{ alignSelf: 'flex-end', display: 'flex', alignItems: 'baseline', gap: 2, fontSize: 12, fontWeight: 700, marginBottom: -2 }}>
+      {!only && <span aria-hidden="true" className="num" style={{ alignSelf: 'flex-end', display: 'flex', alignItems: 'baseline', gap: 2, fontSize: 12, fontWeight: 700, marginBottom: -2 }}>
         <span style={{ color: 'var(--mute)', fontWeight: 600, marginRight: 4 }}>{L('주당 횟수', 'Per week')}</span>
         {FREQ_LIFTS.map((k, i) => (
           <span key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
@@ -80,8 +80,8 @@ export function ProgramCards({ level, value, current, compact, onChange }: { lev
             <span style={{ color: TH[k].text }}>{k === 'O' ? 'OHP' : k}</span>
           </span>
         ))}
-      </span>
-      {byLevel(level).map((p) => {
+      </span>}
+      {byLevel(level).filter((p) => !only || p.id === only).map((p) => {
         const on = p.id === value
         return (
           <div key={p.id} style={{ position: 'relative' }}>

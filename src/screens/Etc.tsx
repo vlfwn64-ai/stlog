@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Exercise } from "../exercises";
 import {
   ADD_EQUIP,
@@ -265,49 +265,15 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
 }
 let swipeStart: { x: number; y: number } | null = null;
 
-/** 종목 화면 위쪽 탭: Bench · Deadlift · Squat · (OHP) · ETC */
+/** 종목 카드 위쪽 탭: Bench · Deadlift · Squat · OHP · ETC.
+ * 탭 줄 전체를 지금 종목 색으로 채우고, 지금 종목만 흰 탭(아래 카드와 이어짐), 나머지는 흰 글씨. 뒤로가기 없음: 카드를 아래로 내려 닫는다 */
 export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
   const s = useApp();
   const order = [...tabLifts(s), "E" as const];
+  const band = cur === "E" ? ETC_TH : TH[cur];
   return (
-    <header
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 4,
-        padding: "12px 12px 0 8px",
-        borderBottom: "1px solid var(--fill)",
-      }}
-    >
-      <button
-        aria-label={L("홈으로", "Home")}
-        onClick={() => go({ name: "home" })}
-        style={{
-          width: 44,
-          height: 44,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#191F28"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-      </button>
-      <nav
-        aria-label={L("종목", "Lifts")}
-        style={{ display: "flex", gap: 4, flex: 1 }}
-      >
+    <header style={{ padding: "2px 14px 0", background: band.acc }}>
+      <nav aria-label={L("종목", "Lifts")} style={{ display: "flex", gap: 4 }}>
         {order.map((k) => {
           const on = k === cur;
           const th = k === "E" ? ETC_TH : TH[k];
@@ -325,31 +291,27 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
                 )
               }
               style={{
-                flex: 1,
+                position: "relative",
+                flex: on ? 1.3 : 1,
+                height: 44,
                 display: "flex",
-                flexDirection: "column",
                 alignItems: "center",
-                gap: 8,
-                paddingTop: 10,
+                justifyContent: "center",
+                borderRadius: on ? "14px 14px 0 0" : undefined,
+                background: on ? "var(--bg)" : undefined,
               }}
             >
+              {on && <span aria-hidden="true" style={foot("left")} />}
+              {on && <span aria-hidden="true" style={foot("right")} />}
               <span
                 style={{
-                  fontSize: order.length > 4 ? 15 : 16,
-                  fontWeight: on ? 700 : 500,
-                  color: on ? th.text : "var(--sub)",
+                  fontSize: 15,
+                  fontWeight: on ? 800 : 700,
+                  color: on ? th.text : band.on,
                 }}
               >
                 {th.tab}
               </span>
-              <span
-                style={{
-                  width: on ? "100%" : "60%",
-                  height: 3,
-                  borderRadius: 2,
-                  background: th.acc,
-                }}
-              />
             </button>
           );
         })}
@@ -357,6 +319,15 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
     </header>
   );
 }
+/** 흰 탭 아래 양옆: 탭 줄 밑변으로 곡선으로 퍼지며 카드 본문과 이어진다 */
+const foot = (side: "left" | "right"): CSSProperties => ({
+  position: "absolute",
+  bottom: 0,
+  [side]: -14,
+  width: 14,
+  height: 14,
+  background: `radial-gradient(circle at ${side === "left" ? "0" : "100%"} 0, transparent 13.5px, var(--bg) 14px)`,
+});
 
 /* ───────── 로비: 가운데 ETC, 운동 시간 이어서, 맨 밑 종목 선택 ───────── */
 

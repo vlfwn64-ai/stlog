@@ -1,11 +1,12 @@
 import { L } from '../i18n'
 import type { Level, ProgramId } from '../logic/programs'
-import { byLevel, levelHint, levelName, recommendLevel } from '../logic/programs'
+import { byLevel, levelName, programOf, recommendLevel } from '../logic/programs'
 import { LevelTabs, ProgramCards } from './ProgramPicker'
 import { useState } from 'react'
 import type { Big3, Unit } from '../logic/program'
 import { stepOf } from '../logic/program'
-import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PLATES, PlatePicker } from '../dial'
+import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PLATES, PlatePicker, PlateSet } from '../dial'
+import { defaultPlates } from '../plates'
 import type { Body } from '../store'
 import { GEAR, initialLifts, setState, today } from '../store'
 import { CARD_ORDER, TH } from '../theme'
@@ -25,8 +26,10 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [custom, setCustom] = useState<string[]>([])
   const [adding, setAdding] = useState(false)
   const [plate, setPlate] = useState(2.5)
+  const [plates, setPlates] = useState<number[] | null>(null)
   const [body, setBody] = useState<Body>({ sex: 'm', height: BODY_DEFAULT.m.height, weight: BODY_DEFAULT.m.kg })
   const [level, setLevel] = useState<Level | null>(null)
+  const [all, setAll] = useState(false)
   const [pick, setPick] = useState<Record<Level, ProgramId>>(() => ({ 0: recOf(0), 1: recOf(1), 2: recOf(2) }))
   const total = now.B + now.D + now.S
   const rec = recommendLevel(total, body.weight, body.sex)
@@ -43,6 +46,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     const p = plate * f
     setPlate(PLATES[u].reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a)))
     setBody({ ...body, weight: Math.round(body.weight * f * 2) / 2 })
+    setPlates(null)
     setUnit(u)
   }
 
@@ -50,7 +54,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     setState((s) => ({
       ...s,
       onboarded: true,
-      settings: { ...s.settings, unit, minPlate: plate, bar: unit === 'kg' ? 20 : 45, gear, customGear: custom, goal, body, program: pick[lv] },
+      settings: { ...s.settings, unit, minPlate: plate, plates: plates ?? undefined, bar: unit === 'kg' ? 20 : 45, gear, customGear: custom, goal, body, program: pick[lv] },
+      weightLog: [{ date: today(), w: body.weight }],
       lifts: initialLifts(now, plate, pick[lv]),
       rmHistory: CARD_ORDER.map((k) => ({ date: today(), lift: k, rm: now[k] })),
     }))
@@ -106,28 +111,21 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
         {step === 5 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h1 style={h1}>{L('어떤 프로그램으로 할까요?', 'Which program?')}</h1>
-              <p style={sub}>{L('무게는 고른 프로그램에 맞춰 앱이 정해요. 설정에서 언제든 바꿀 수 있어요.', 'The app sets your weights for the program you pick. You can change it anytime in Settings.')}</p>
-            </div>
-            <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="num" style={{ fontSize: 15, fontWeight: 800 }}>
-                {L(`3대 ${total}${unit} · 체중의 ${(total / body.weight).toFixed(1)}배`, `Total ${total}${unit} · ${(total / body.weight).toFixed(1)}× bodyweight`)}
-              </span>
-              <span style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--sub)' }}>
-                {lv === rec
-                  ? L(`${body.sex === 'f' ? '여성' : '남성'} 기준 ${levelName(rec)} 수준이라 ${levelName(rec)}을 추천해요.`, `That’s ${levelName(rec).toLowerCase()} level for ${body.sex === 'f' ? 'women' : 'men'}, so we suggest it.`)
-                  : L(`${body.sex === 'f' ? '여성' : '남성'} 기준으로는 ${levelName(rec)} 수준이에요. 경력에 맞춰 골라도 괜찮아요.`, `That’s ${levelName(rec).toLowerCase()} level for ${body.sex === 'f' ? 'women' : 'men'}. Picking by experience is fine too.`)}
-              </span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <LevelTabs value={lv} rec={rec} onChange={setLevel} />
-              <p style={{ padding: '0 4px', fontSize: 13, color: 'var(--mute)' }}>
-                {L('경력으로 보면: ', 'By experience: ')}
-                {levelHint(lv)}
-              </p>
-            </div>
-            <ProgramCards level={lv} value={pick[lv]} onChange={(id) => setPick({ ...pick, [lv]: id })} />
+            <h1 style={h1}>{L('이 프로그램으로 시작할게요', 'Start with this program')}</h1>
+            <LevelTabs value={lv} rec={rec} onChange={(v) => (setLevel(v), setAll(false))} />
+            <span className="num" style={{ alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 8, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 13, fontWeight: 800 }}>
+              {L(`3대 ${total}${unit} · 체중의 ${(total / body.weight).toFixed(1)}배 → ${levelName(rec)}`, `Total ${total}${unit} · ${(total / body.weight).toFixed(1)}× BW → ${levelName(rec)}`)}
+            </span>
+            {/* 수준별 추천 하나만 크게, 나머지는 접어 둔다 */}
+            <ProgramCards level={lv} value={pick[lv]} only={all ? undefined : pick[lv]} onChange={(id) => setPick({ ...pick, [lv]: id })} />
+            {!all && (
+              <button onClick={() => setAll(true)} style={{ minHeight: 56, borderRadius: 16, background: 'var(--fill2)', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left' }}>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>{L('다른 프로그램 보기', 'Other programs')}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
+            )}
           </div>
         )}
 
@@ -164,13 +162,17 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 {L(`양쪽에 ${plate}${unit} 원판을 하나씩 끼우는 기준이에요. 설정에서 언제든 바꿀 수 있어요.`, `One ${plate}${unit} plate on each side. You can change this anytime in Settings.`)}
               </span>
             </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <span style={{ fontSize: 16, fontWeight: 800 }}>{L('헬스장에 있는 원판', 'Plates at your gym')}</span>
+              <PlateSet value={plates ?? defaultPlates(unit, plate)} unit={unit} min={plate} onChange={setPlates} />
+            </div>
           </div>
         )}
       </main>
 
       <div style={{ padding: '12px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <button onClick={() => (step === LAST ? finish() : setStep(step + 1))} style={{ width: '100%', height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 }}>
-          {step === LAST ? L('시작하기', 'Get started') : L('다음', 'Next')}
+          {step === LAST ? L(`${programOf(pick[lv]).name()} 시작`, `Start ${programOf(pick[lv]).name()}`) : L('다음', 'Next')}
         </button>
       </div>
 

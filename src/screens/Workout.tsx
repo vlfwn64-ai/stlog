@@ -6,6 +6,8 @@ import { roundDown } from '../logic/program'
 import { phaseTitle, programOf } from '../logic/programs'
 import { addSession, applyTopRpe, cancelWorkout, convW, finishEtcItem, finishWorkout, lastEtcItem, patchEtcItem, saveEtcItem, saveSession, setEtcRest, setRest, updateEtcSets, updateSets } from '../actions'
 import { EtcInfo } from './EtcInfo'
+import { PlateLoad } from '../dial'
+import { platesOf } from '../plates'
 import { SegToggle } from '../ui'
 import { Elapsed } from './Etc'
 import { REST_STEP, useRestTimer } from '../rest'
@@ -307,6 +309,12 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
               </div>
             )
           })}
+        {/* 원판 계산기: 3대·OHP 무게면 한쪽에 끼울 원판 */}
+        {open && edit && !etc && r.weight > s.settings.bar && (
+          <div style={{ padding: '0 4px 0 6px' }}>
+            <PlateLoad weight={edit.d !== undefined ? (r.drops?.[edit.d]?.weight ?? r.weight) : r.weight} bar={s.settings.bar} plates={platesOf(s.settings)} unit={s.settings.unit} />
+          </div>
+        )}
         {open && edit && (
           <div style={{ padding: '0 4px 0 6px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
             <button onClick={() => delSet(r.id)} style={{ height: 40, borderRadius: 10, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 14, fontWeight: 700 }}>
@@ -406,6 +414,12 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
           <button onClick={() => setEdit(null)} aria-label={L('입력 완료', 'Done typing')} style={{ height: 36, padding: '0 16px', borderRadius: 10, background: th.acc, color: th.on, fontSize: 14, fontWeight: 800 }}>
             {L('완료', 'Done')}
           </button>
+          {/* 입력을 닫고 이 세트를 바로 완료 (RPE·횟수를 물어야 하면 그 창으로) */}
+          {!editRow.done && (
+            <button onClick={() => tapDone(editRow)} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: th.deep, color: '#FFFFFF', fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap' }}>
+              {L('세트 완료', 'Set done')}
+            </button>
+          )}
         </div>
         {numKeys(press, edit.f === 'r' || (buf ?? '').includes('.'))}
       </section>

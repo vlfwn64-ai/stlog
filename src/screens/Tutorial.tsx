@@ -2,24 +2,29 @@ import { L } from '../i18n'
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { TH } from '../theme'
+import { KIND_COLOR, kindName } from './Notices'
 
 const steps = (): [string, string][] => [
-  [L('훈련 시작', 'Start a workout'), L('오늘 할 웜업, 탑세트, 백오프 무게를 알려줘요. 세트가 끝나면 RPE만 고르세요. 다음 무게는 앱이 정해요.', 'See today’s warm-up, top set and back-off weights. After each set, just pick an RPE. The app sets your next weights.')],
-  [L('기록 중', 'Logging'), L('W는 웜업, T는 탑세트, B는 백오프예요. 무게와 횟수는 눌러서 고칠 수 있고, 탑세트·백오프는 완료를 누르면 RPE를 골라요. 웜업을 다 하면 한 줄로 접히고, 아래 타이머가 쉬는 시간을 재줘요. 무게나 횟수를 누르면 세트를 추가하거나 지울 수도 있어요.', 'W is warm-up, T is top set, B is back-off. Tap weight or reps to change them, and tap done on a top or back-off set to pick its RPE. Finished warm-ups fold into one line, and the timer below tracks your rest. Tapping weight or reps also lets you add or delete sets.')],
-  [L('디로드', 'Deload'), L('오늘 컨디션이 안 좋다면 디로딩을 해보아요. 오늘만 65% 무게로 가볍게 하고, 다음 훈련은 원래 무게로 돌아가요.', 'Not feeling it today? Deload. Go light at 65% just for today, and your next workout returns to the usual weights.')],
-  [L('다음 단계로', 'Next stage'), L('5회 → 3회 → 2회 → 테스트 순서로 진행돼요. 2회 연속 무게가 안 오르면 자동으로 다음 단계로 넘어가요. 버튼으로 직접 넘길 수도 있어요.', 'You go from 5s → 3s → 2s → test. If the weight stalls two sessions in a row, you move to the next stage automatically. You can also move on with the button.')],
-  [L('TEST하기', 'Test now'), L('당신의 한계를 시험해보세요. 언제든 1RM 테스트를 할 수 있고, 끝나면 새 사이클을 시작할지 지금 사이클을 이어갈지 고를 수 있어요.', 'Test your limit. You can run a 1RM test anytime, then choose to start a new cycle or keep the current one.')],
-  [L('1RM 추이', '1RM trend'), L('그래프를 누르면 추정 1RM과 테스트로 잰 실제 1RM이 번갈아 보여요.', 'Tap the chart to switch between your estimated 1RM and the actual 1RM from tests.')],
+  [L('프로그램', 'Your program'), L('오늘 할 웜업·탑세트·백오프 무게를 알려줘요. 세트가 끝나면 RPE만 고르면 다음 무게는 앱이 정해요. 프로그램은 메뉴에서 언제든 바꿀 수 있어요.', 'See today’s warm-up, top set and back-off weights. Pick an RPE after each set and the app sets your next weights. Change programs anytime in Menu.')],
+  [L('아래 탭', 'Tabs'), L('친구 · 성장 · 홈 · 기록 · 메뉴. 훈련은 가운데 홈에서 시작해요.', 'Friends · Growth · Home · Log · Menu. Start workouts from Home in the middle.')],
+  [L('기록 중', 'Logging'), L('W 웜업, T 탑세트, B 백오프. 무게·횟수는 눌러서 고치고, 완료를 누르면 RPE를 골라요. 바벨에 꽂을 원판도 보여줘요. 컨디션이 안 좋으면 디로드, 한계를 보고 싶으면 TEST.', 'W warm-up, T top set, B back-off. Tap weight or reps to edit, tap done to pick RPE. Plates to load are shown too. Feeling off? Deload. Want your max? TEST.')],
+  [L('자유 훈련', 'Free training'), L('3대 말고 하고 싶은 종목을 여러 개 골라 순서대로 해요. 로비와 기록 화면은 자유롭게 오가고, 머신 회사를 적으면 그 머신 무게를 불러와요.', 'Pick several extra exercises and do them in order. Move freely between the lobby and logging. Enter the machine brand to recall weights on that machine.')],
+  [L('알림', 'Notices'), L('오른쪽 위 종을 누르면 업데이트와 공지를 볼 수 있어요.', 'Tap the bell at top right to see updates and notices.')],
 ]
 
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 12, padding: '8px 12px' }
 const chip = (bg: string, fg: string): CSSProperties => ({ width: 28, height: 28, borderRadius: 7, background: bg, color: fg, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' })
+const box = (bg: string, fg: string, line?: string): CSSProperties => ({ width: 40, height: 40, borderRadius: 9, background: bg, color: fg, boxShadow: line ? `inset 0 0 0 1.5px ${line}` : undefined, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.05 })
 
 function Picture({ i }: { i: number }) {
   const b = TH.B
   if (i === 0)
     return (
-      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ ...row, padding: '12px 14px', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>ST LOG {L('기본', 'Base')}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'var(--ink)', color: 'var(--onInk)' }}>{L('중급', 'Inter.')}</span>
+        </div>
         {[
           [L('탑세트', 'Top set'), '115kg × 3'],
           [L('백오프', 'Back-off'), '95kg × 6 × 3'],
@@ -29,86 +34,102 @@ function Picture({ i }: { i: number }) {
             <span style={{ fontWeight: 700, color: 'var(--ink)' }}>{v}</span>
           </div>
         ))}
-        <div style={{ height: 56, borderRadius: 14, background: b.acc, color: b.on, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700 }}>{L('훈련 시작', 'Start workout')}</div>
+        <div style={{ height: 52, borderRadius: 14, background: b.acc, color: b.on, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700 }}>{L('훈련 시작', 'Start workout')}</div>
       </div>
     )
-  if (i === 1)
+  if (i === 1) {
+    const tabs: [string, string][] = [
+      [L('친구', 'Friends'), L('티어·이번 주 비교', 'Tier · this week')],
+      [L('성장', 'Growth'), L('1RM·티어·체중', '1RM · tier · weight')],
+      [L('홈', 'Home'), L('오늘 훈련 시작', 'Start today')],
+      [L('기록', 'Log'), L('달력·고치기', 'Calendar · edit')],
+      [L('메뉴', 'Menu'), L('프로그램·원판·단위', 'Program · plates · unit')],
+    ]
+    return (
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {tabs.map(([k, v], n) => (
+          <div key={k} style={{ ...row, padding: '10px 14px', background: n === 2 ? 'var(--ink)' : 'var(--surface)', color: n === 2 ? 'var(--onInk)' : 'var(--ink)' }}>
+            <span style={{ width: 44, fontSize: 15, fontWeight: 800 }}>{k}</span>
+            <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.8 }}>{v}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  if (i === 2)
     return (
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={row}>
           <span style={chip('var(--fill)', 'var(--sub)')}>W</span>
           <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{L('웜업 5세트 완료', 'Warm-up · 5 sets done')}</span>
-          <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('접힘', 'Folded')}</span>
         </div>
         <div style={row}>
           <span style={chip(b.acc, b.on)}>T</span>
           <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>115kg × 3</span>
           <span style={{ width: 28, height: 28, borderRadius: 14, background: b.acc, color: b.on, fontSize: 12, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>9</span>
         </div>
-        <div style={row}>
-          <span style={chip(b.tint, b.deep)}>B</span>
-          <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>95kg × 6</span>
-          <span style={{ width: 28, height: 28, borderRadius: 14, border: '2px solid var(--line2)' }} />
-        </div>
-        <div style={{ ...row, justifyContent: 'space-between', padding: '10px 12px' }}>
-          <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('쉬는 시간', 'Rest')}</span>
-          <span className="num" style={{ fontSize: 20, fontWeight: 800 }}>
-            1:12
-          </span>
-        </div>
-      </div>
-    )
-  if (i === 2)
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-          <span style={{ fontSize: 15, color: 'var(--sub)' }}>{L('오늘만', 'Today only')}</span>
-          <span style={{ fontSize: 48, fontWeight: 800 }}>65%</span>
-        </div>
-        <div style={{ width: 120, height: 56, borderRadius: 14, border: '1px solid var(--line2)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>{L('디로드', 'Deload')}</div>
-      </div>
-    )
-  if (i === 3)
-    return (
-      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700 }}>
-          {[L('5회', '5s'), L('3회', '3s'), L('2회', '2s'), 'TEST'].map((t, k) => (
-            <span key={t} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {k > 0 && <span style={{ color: 'var(--faint)' }}>→</span>}
-              <span style={{ padding: '8px 12px', borderRadius: 10, background: k === 1 ? b.acc : 'var(--surface)', color: k === 1 ? b.on : 'var(--sub)' }}>{t}</span>
+        <div style={{ ...row, justifyContent: 'center', gap: 3, padding: '12px' }}>
+          <span style={{ width: 70, height: 6, borderRadius: 3, background: '#B0B8C1' }} />
+          {[
+            ['#D63B3B', 25, 64],
+            ['#2F6FDB', 20, 56],
+            ['#3FA34D', 10, 40],
+          ].map(([c, n, h]) => (
+            <span key={n} className="num" style={{ width: 24, height: h as number, borderRadius: 4, background: c as string, color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {n}
             </span>
           ))}
         </div>
-        <div style={{ width: 160, height: 44, borderRadius: 12, border: '1px solid var(--line2)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>{L('다음 단계로', 'Next stage')}</div>
-      </div>
-    )
-  if (i === 4)
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-        <div style={{ width: 180, height: 120, borderRadius: 18, background: b.acc, color: b.on, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-          <span style={{ fontSize: 13, fontWeight: 700 }}>{L('1차 시도', 'Attempt 1')}</span>
-          <span style={{ fontSize: 44, fontWeight: 900, lineHeight: 1 }}>120</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ flex: 1, height: 44, borderRadius: 12, border: '1px solid var(--line2)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: 'var(--ink2)' }}>{L('디로드', 'Deload')}</div>
+          <div style={{ flex: 1, height: 44, borderRadius: 12, border: `1.5px solid ${b.line}`, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, color: b.deep }}>TEST</div>
         </div>
-        <div style={{ width: 160, height: 44, borderRadius: 12, border: `1.5px solid ${b.line}`, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, color: b.deep }}>{L('TEST하기', 'Test now')}</div>
       </div>
     )
-  return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
-      <div style={{ display: 'flex', gap: 2, padding: 4, borderRadius: 999, background: 'var(--line)' }}>
-        <span style={{ height: 32, padding: '0 14px', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: 13, fontWeight: 700, background: 'var(--surface)' }}>{L('추정', 'Est.')}</span>
-        <span style={{ height: 32, padding: '0 14px', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: 13, fontWeight: 600, color: 'var(--sub)' }}>{L('실제', 'Actual')}</span>
+  if (i === 3) {
+    const ex: [string, string, number][] = [
+      [L('랫풀다운', 'Lat pulldown'), '2/4', 2],
+      [L('레그 컬', 'Leg curl'), '0/3', 0],
+    ]
+    return (
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {ex.map(([k, v, done], n) => (
+          <div key={k} style={{ ...row, flexDirection: 'column', alignItems: 'stretch', gap: 8, padding: '12px 14px' }}>
+            <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 800 }}>
+              <span>
+                {k} {n === 0 && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--sub)' }}>Panatta</span>}
+              </span>
+              <span className="num" style={{ color: 'var(--sub)' }}>{v} ›</span>
+            </span>
+            <span style={{ display: 'flex', gap: 5 }}>
+              {Array.from({ length: n === 0 ? 4 : 3 }, (_, k2) => (
+                <span key={k2} className="num" style={k2 < done ? box(b.acc, b.on) : box('var(--surface)', 'var(--mute)', 'var(--line2)')}>
+                  <b style={{ fontSize: 13 }}>55</b>
+                  <span style={{ fontSize: 10 }}>×10</span>
+                </span>
+              ))}
+            </span>
+          </div>
+        ))}
+        <div style={{ height: 44, borderRadius: 12, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: 'var(--blue, #3182F6)' }}>+ {L('종목 추가', 'Add exercise')}</div>
       </div>
-      <svg width="280" height="110" viewBox="0 0 280 110" aria-hidden="true">
-        <defs>
-          <linearGradient id="tutFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={b.acc} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={b.acc} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <polygon points="10,90 55,80 100,74 145,60 190,52 235,40 270,28 270,100 10,100" fill="url(#tutFill)" />
-        <polyline points="10,90 55,80 100,74 145,60 190,52 235,40 270,28" fill="none" stroke={b.acc} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx="270" cy="28" r="5" fill={b.acc} />
-      </svg>
+    )
+  }
+  return (
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ alignSelf: 'flex-end', position: 'relative', width: 52, height: 52, borderRadius: 16, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z" />
+          <path d="M10 19a2 2 0 0 0 4 0" />
+        </svg>
+        <span style={{ position: 'absolute', top: 12, right: 13, width: 8, height: 8, borderRadius: 4, background: '#F04452' }} />
+      </div>
+      {(['update', 'notice'] as const).map((k) => (
+        <div key={k} style={{ ...row, flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: '12px 14px' }}>
+          <span style={{ fontSize: 12, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: KIND_COLOR[k].bg, color: KIND_COLOR[k].fg }}>{kindName(k)}</span>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{k === 'update' ? L('원판 계산이 생겼어요', 'Plate calculator added') : L('점검 안내', 'Maintenance')}</span>
+        </div>
+      ))}
     </div>
   )
 }

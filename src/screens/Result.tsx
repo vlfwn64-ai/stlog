@@ -5,6 +5,28 @@ import { ETC_TH, TH, chipText, dropsText, chipColors, fmt, md, rpeText } from '.
 import { startEtc } from '../actions'
 import type { Go } from '../App'
 
+/** 이 세션의 신기록: 그 무게 이상으로 전에 든 가장 많은 횟수보다 많이 들었으면.
+ * 전에 그 무게 이상을 든 적이 없으면 무게 신기록. 처음 하는 종목이면 없음 */
+function findPR(s: ReturnType<typeof useApp>, id: string) {
+  const log = s.sessions.find((x) => x.id === id)
+  if (!log) return null
+  const i = s.sessions.indexOf(log)
+  const prevSets = s.sessions
+    .filter((x, j) => x.lift === log.lift && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
+    .flatMap((x) => x.sets.filter((r) => r.done && r.type !== 'W' && r.rpe !== 'fail').map((r) => ({ w: r.weight, n: r.reps })))
+  const prevTests = s.tests.filter((t) => t.lift === log.lift && t.date <= log.date).flatMap((t) => t.attempts.filter((a) => a.ok).map((a) => ({ w: a.weight, n: 1 })))
+  const prev = [...prevSets, ...prevTests]
+  if (!prev.length) return null
+  let pr: { w: number; n: number; kind: 'weight' | 'reps' } | null = null
+  for (const r of log.sets) {
+    if (!r.done || r.type === 'W' || r.rpe === 'fail') continue
+    const before = prev.filter((p) => p.w >= r.weight)
+    const most = Math.max(0, ...before.map((p) => p.n))
+    if (r.reps > most && (!pr || r.weight > pr.w || (r.weight === pr.w && r.reps > pr.n))) pr = { w: r.weight, n: r.reps, kind: before.length ? 'reps' : 'weight' }
+  }
+  return pr
+}
+
 const chip = (n: number, u: string) => (n > 0 ? `+${fmt(n)}${u}` : n < 0 ? `−${fmt(-n)}${u}` : L('유지', 'Same'))
 
 export default function Result({ id, go }: { id: string; go: Go }) {
@@ -19,6 +41,7 @@ export default function Result({ id, go }: { id: string; go: Go }) {
   const work = done.filter((r) => r.type !== 'W')
   const best = Math.max(0, ...s.sessions.filter((x) => x.lift === lift && x.e1rm).map((x) => x.e1rm as number))
   const meta = `${th.name} · ${md(log.date)} · ${sessionTag(log)}`
+  const pr = findPR(s, id)
 
   // 다음 훈련 줄: 탑세트 · 백오프
   const p = s.lifts[lift]
@@ -62,6 +85,18 @@ export default function Result({ id, go }: { id: string; go: Go }) {
             {meta}
           </span>
         </div>
+        {pr && (
+          <section aria-label={L('신기록', 'Personal record')} style={{ borderRadius: 18, background: 'linear-gradient(135deg, #FFF6DB, #FDECEE)', border: '2px solid #F0CF7A', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <span style={{ width: 48, height: 48, borderRadius: 24, background: '#D99A00', color: '#fff', fontSize: 15, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>PR</span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontSize: 13, fontWeight: 800, color: '#9A6B00' }}>{pr.kind === 'weight' ? L('무게 신기록', 'Weight PR') : L('횟수 신기록', 'Rep PR')}</span>
+              <span className="num" style={{ fontSize: 20, fontWeight: 900, color: '#191F28' }}>
+                {fmt(pr.w)}
+                {u} × {pr.n}
+              </span>
+            </span>
+          </section>
+        )}
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700 }}>{L('오늘 기록', 'Today')}</h2>

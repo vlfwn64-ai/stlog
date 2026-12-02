@@ -8,14 +8,15 @@ import { cancelWorkout, goNextStage, previewNextStage, startWorkout } from '../a
 import type { AppState, SessionLog } from '../store'
 import { progOf, step as stepOf, tabLifts, useApp } from '../store'
 import { OhpRmSheet } from './Ohp'
-import { ETC_TH, TH, fmt, md, rpeText } from '../theme'
-import { Confirm, LiftChart, PillToggle, RangeTabs, Sheet, SummaryRows, ts } from '../ui'
+import { LiftTabs } from './Etc'
+import { TH, fmt, md, rpeText } from '../theme'
+import { Confirm, LiftChart, ModeButton, RangeHold, Sheet, SummaryRows, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
 import { latestEst, liftPoints } from './Home'
 import DaySheet from './DaySheet'
 
-type Pop = null | 'deload' | 'next' | 'test' | 'prev' | 'start' | 'startDeload' | 'discard'
+type Pop = null | 'next' | 'test' | 'prev' | 'start' | 'startDeload' | 'discard'
 
 /** 세션 대표 세트 (완료한 본 세트 중 가장 무거운 것) */
 const mainOf = (x: SessionLog) =>
@@ -170,28 +171,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         go({ name: 'lift', lift: tabs[j], from: dx < 0 ? 'right' : 'left' })
       }}
     >
-      <header style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 0 8px', borderBottom: '1px solid var(--fill)' }}>
-        <button aria-label={L('홈으로', 'Home')} onClick={() => go({ name: 'home' })} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: enter ? 'fadeIn 250ms ease both' : undefined }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </button>
-        <nav aria-label={L('종목', 'Lifts')} style={{ display: 'flex', gap: 4, flex: 1 }}>
-          {tabs.map((k) => {
-            const on = k === lift
-            return (
-              <button key={k} aria-current={on ? 'page' : undefined} onClick={() => !on && go({ name: 'lift', lift: k, from: tabs.indexOf(k) > tabs.indexOf(lift) ? 'right' : 'left' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-                <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: on ? 700 : 500, color: on ? TH[k].text : 'var(--sub)' }}>{TH[k].tab}</span>
-                <span style={{ width: on ? '100%' : '60%', height: 3, borderRadius: 2, background: TH[k].acc }} />
-              </button>
-            )
-          })}
-          <button onClick={() => go({ name: 'etc', from: 'right' })} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-            <span style={{ fontSize: tabs.length > 3 ? 15 : 16, fontWeight: 500, color: 'var(--sub)' }}>{ETC_TH.tab}</span>
-            <span style={{ width: '60%', height: 3, borderRadius: 2, background: ETC_TH.acc }} />
-          </button>
-        </nav>
-      </header>
+      <LiftTabs cur={lift} go={go} />
 
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) both' : slide ? `${slide === 'right' ? 'fromRight' : 'fromLeft'} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}>
         <h1 className="num" style={{ fontSize: 21, fontWeight: 800 }}>
@@ -210,23 +190,21 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           )}
         </h1>
 
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {/* 1RM 추이: 제목 · 버튼 · 그래프 · 추정 1RM/1RM/목표를 한 칸으로 */}
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 4, background: 'var(--fill2)', borderRadius: 14, padding: '10px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('1RM 추이', '1RM trend')}
-              <span className="num" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mute)' }}>
-                {goal === null ? '' : goal > p.oneRM ? L(`목표까지 ${fmt(goal - p.oneRM)}${u}`, `${fmt(goal - p.oneRM)}${u} to goal`) : L('목표 달성', 'Goal reached')}
-              </span>
             </h2>
-            <PillToggle value={mode === 'est' ? 0 : 1} onToggle={toggle} a={L('추정', 'Est.')} b={L('실제', 'Actual')} label={L('그래프 기준 바꾸기', 'Switch chart')} />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <RangeHold value={range} options={['cycle', '1m', '3m', '6m', '1y', 'all']} onChange={setRange} />
+              <ModeButton est={mode === 'est'} onToggle={toggle} />
+            </div>
           </div>
           <button type="button" onClick={toggle} aria-label={L('눌러서 추정과 실제 전환', 'Tap to switch estimated and actual')} style={{ display: 'block', width: '100%' }}>
-            <LiftChart lift={lift} pts={liftPoints(s, lift, mode)} range={range} cycleStart={s.lifts[lift].cycleStart} />
+            <LiftChart lift={lift} pts={liftPoints(s, lift, mode)} range={range} cycleStart={s.lifts[lift].cycleStart} goal={goal} />
           </button>
-          <RangeTabs value={range} options={['cycle', '1m', '3m', '6m', '1y', 'all']} onChange={setRange} compact />
-        </section>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, background: 'var(--fill2)', borderRadius: 14, padding: '6px 14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, borderTop: '1px solid var(--line)', marginTop: 6, padding: '8px 2px 0' }}>
           {(
             [
               [L('추정 1RM', 'Est. 1RM'), est],
@@ -249,15 +227,13 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               <span style={{ fontSize: 15, fontWeight: 700, color: th.text, lineHeight: '25px' }}>{L('바꾸기 ›', 'Change ›')}</span>
             </button>
           )}
-        </div>
+          </div>
+        </section>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('이번 사이클', 'This cycle')}
-              <span className="num" style={{ fontSize: 12, fontWeight: 500, color: 'var(--mute)' }}>
-                {md(p.cycleStart)}~
-              </span>
             </h2>
             <button onClick={() => setPop('prev')} style={{ height: 30, padding: '0 12px', borderRadius: 999, background: 'var(--fill2)', display: 'flex', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: 600, color: 'var(--sub)' }}>
               {L('이전 사이클', 'Past cycles')}
@@ -318,11 +294,11 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
                     </button>
                   ))}
                   {todayW && (
-                    <div style={{ width: 46, height: 44, flexShrink: 0, borderRadius: 10, background: th.acc, boxShadow: th.shadow, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: 46, height: 44, flexShrink: 0, borderRadius: 10, background: th.acc, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                       <span className="num" style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2, color: th.on }}>
                         {todayW}
                       </span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: th.on }}>{L('오늘', 'Today')}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: th.on }}>{L('이번', 'Next')}</span>
                     </div>
                   )}
                   {!r.boxes.length && !todayW && (
@@ -332,32 +308,30 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               </div>
             )
           })}
-          {/* 사이클 마지막 테스트 날에는 아래 '테스트 시작' 하나만 */}
-          {!test && (
-            <div style={{ display: 'grid', gridTemplateColumns: prog.canAdvance ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 8, marginTop: 4 }}>
-              <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
-                {L('TEST하기', 'Test now')}
-              </button>
-              {prog.canAdvance && (
-                <button onClick={() => setPop('next')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
-                  {prog.advanceLabel()}
-                </button>
-              )}
-            </div>
-          )}
         </section>
       </main>
 
-      <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) 60ms both' : undefined }}>
-        {(live || !test) && (
-        <button
-          onClick={() => setPop(live ? 'discard' : 'deload')}
-          style={{ width: 96, flexShrink: 0, height: 56, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}
-        >
-          {live ? L('기록 취소', 'Discard') : L('디로드', 'Deload')}
-        </button>
-        )}
-        <button onClick={onStart} style={{ flex: 1, height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
+      {/* 아래: TEST하기 · 디로드 · 다음 단계로 한 줄, 그 밑 훈련 시작 */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 20px var(--safe-bot)' }}>
+      {/* 한 줄: TEST하기 · 디로드(기록 중이면 기록 취소) · 다음 단계로. 사이클 마지막 테스트 날에는 아래 '테스트 시작' 하나만 */}
+      {(!test || live) && (
+        <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 8 }}>
+          {!test && (
+            <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
+              {L('TEST하기', 'Test now')}
+            </button>
+          )}
+          <button onClick={() => setPop(live || otherLive ? 'discard' : 'startDeload')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
+            {live ? L('기록 취소', 'Discard') : L('디로드', 'Deload')}
+          </button>
+          {!test && prog.canAdvance && (
+            <button onClick={() => setPop('next')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
+              {prog.advanceLabel()}
+            </button>
+          )}
+        </div>
+      )}
+        <button onClick={onStart} style={{ width: '100%', height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
           {live ? L('이어서 기록', 'Resume') : test ? L('테스트 시작', 'Start test') : L('훈련 시작', 'Start workout')}
         </button>
       </div>
@@ -418,21 +392,6 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         </Sheet>
       )}
 
-      {pop === 'deload' && (
-        <Confirm
-          lift={lift}
-          eyebrow={`${th.name} · ${L('디로드', 'Deload')}`}
-          title={L('오늘은 가볍게 할까요?', 'Go light today?')}
-          rows={[
-            [L('오늘 무게', 'Today'), `${fmt(dl[0].weight)}${u} × ${dl[0].reps} × ${dl.length}`],
-            [L('기준', 'Based on'), L(`1RM ${fmt(p.oneRM)}${u}의 65%`, `65% of 1RM ${fmt(p.oneRM)}${u}`)],
-            [L('다음 훈련', 'Next workout'), test ? L('1RM 테스트', '1RM test') : L(`원래 무게 ${mainW}`, `Back to ${mainW}`)],
-          ]}
-          cta={L('디로드로 시작', 'Start deload')}
-          onCancel={() => setPop(null)}
-          onOk={() => setPop(otherLive ? 'discard' : 'startDeload')}
-        />
-      )}
       {pop === 'next' && nextP && (
         <Confirm
           lift={lift}
@@ -462,22 +421,39 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         />
       )}
       {pop === 'test' && (
-        <Confirm
-          lift={lift}
-          eyebrow={`${th.name} · ${L('1RM 테스트', '1RM test')}`}
-          title={L('한계를 시험해 볼까요?', 'Test your limit?')}
-          rows={[
-            [L('웜업', 'Warm-up'), testWarm.length ? `${setsLabel(testWarm.length)} · ${fmt(testWarm[0].weight)} → ${fmt(testWarm[testWarm.length - 1].weight)}${u}` : L('없음', 'None')],
-            [attemptLabel(1), `${fmt(fa)}${u}`],
-            [L('지금 1RM', 'Current 1RM'), `${fmt(p.oneRM)}${u}`],
-          ]}
-          cta={L('테스트 시작', 'Start test')}
-          onCancel={() => setPop(null)}
-          onOk={() => {
-            setPop(null)
-            go({ name: 'test', lift })
-          }}
-        />
+        <Sheet onClose={() => setPop(null)} gap={18}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>1RM TEST</span>
+            <span className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1 }}>
+              {fmt(fa)}
+              {u}
+            </span>
+            <span style={{ fontSize: 14, color: 'var(--sub)' }}>
+              {th.name} · {attemptLabel(1)} · {L(`지금 1RM ${fmt(p.oneRM)}${u}`, `Current 1RM ${fmt(p.oneRM)}${u}`)}
+            </span>
+          </div>
+          <SummaryRows
+            small
+            rows={[
+              [L('웜업', 'Warm-up'), testWarm.length ? `${setsLabel(testWarm.length)} · ${testWarm.map((w) => fmt(w.weight)).join(' → ')}` : L('없음', 'None')],
+              [attemptLabel(1), `${fmt(fa)}${u}`],
+            ]}
+          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <button
+              onClick={() => {
+                setPop(null)
+                go({ name: 'test', lift })
+              }}
+              style={{ height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}
+            >
+              {L('테스트 시작', 'Start test')}
+            </button>
+            <button onClick={() => setPop(null)} style={{ height: 48, fontSize: 15, fontWeight: 600, color: 'var(--sub)' }}>
+              {L('취소', 'Cancel')}
+            </button>
+          </div>
+        </Sheet>
       )}
       {pop === 'discard' && s.active && (
         <Confirm
