@@ -234,9 +234,6 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('이번 사이클', 'This cycle')}
-              <span className="num" style={{ fontSize: 12, fontWeight: 500, color: 'var(--mute)' }}>
-                {md(p.cycleStart)}~
-              </span>
             </h2>
             <button onClick={() => setPop('prev')} style={{ height: 30, padding: '0 12px', borderRadius: 999, background: 'var(--fill2)', display: 'flex', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: 600, color: 'var(--sub)' }}>
               {L('이전 사이클', 'Past cycles')}
