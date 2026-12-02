@@ -119,7 +119,7 @@ export default function App() {
   useEffect(() => {
     const base = dark ? '#17171C' : '#FFFFFF'
     if (s.onboarded && route.name === 'test') setStatusColor(TH[route.lift].testBg)
-    else if (s.onboarded && (route.name === 'tierup' || route.name === 'tierview')) setStatusColor(tierUpColor ?? base)
+    else if (s.onboarded && route.name === 'tierup') setStatusColor(tierUpColor ?? base)
     else setStatusColor(base)
   }, [route, dark, s.onboarded, tierUpColor])
 
@@ -162,7 +162,8 @@ export default function App() {
   else if (route.name === 'etcEdit') view = <Workout key={`etc-${route.id}-${route.i}`} go={go} etc={{ id: route.id, i: route.i, ex: route.ex }} back={route.back} />
   else if (route.name === 'result') view = <Result id={route.id} go={go} />
   else if (route.name === 'test') view = <Test lift={route.lift} go={go} />
-  else if (route.name === 'tierview') view = <TierView key={route.lift ?? 'all'} lift={route.lift} intro={route.intro} go={go} />
+  // 티어 화면도 홈 위 카드로 (하단 탭 그대로, 아래로 내려 닫기)
+  else if (route.name === 'tierview') view = <Home go={go} card={{ k: 'T', color: tierUpColor, render: (g) => <TierView key={route.lift ?? 'all'} lift={route.lift} intro={route.intro} go={g} /> }} />
   else if (route.name === 'tierup') view = <TierUp lift={route.lift} prevRM={route.prevRM} newRM={route.newRM} fromLift={route.fromLift} fromAll={route.fromAll} then={route.then} go={go} />
   else view = <Home go={go} tab={route.name === 'home' ? route.tab : undefined} />
 

@@ -276,7 +276,7 @@ function sessionLine(x: AppState['sessions'][number], u: string): string {
 
 type Rect = { x: number; y: number; w: number; h: number }
 /** 홈 위에 펼치는 종목 카드: 어떤 종목인지와, 카드 안에 그릴 종목 화면 (App이 고른다) */
-export type CardSpec = { k: LiftKey | 'E'; render: (go: Go) => ReactNode }
+export type CardSpec = { k: LiftKey | 'E' | 'T'; color?: string; render: (go: Go) => ReactNode }
 /** 카드에서 이 화면으로 가면 종목 색이 버튼에서 화면 전체로 번진 뒤 넘어간다 */
 const WIPE_TO: Route['name'][] = ['workout', 'test', 'etcLobby', 'etcWorkout']
 const noMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -365,7 +365,10 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     const top = (parseFloat(getComputedStyle(el).paddingTop) || 0) + 6
     return { x: 12, y: top, w: el.clientWidth - 24, h: el.clientHeight - top - nav.offsetHeight }
   }
-  const tileOf = (k: LiftKey | 'E') => cards.current[ANIM_KEYS.indexOf(k as (typeof ANIM_KEYS)[number])]
+  const tileOf = (k: LiftKey | 'E' | 'T') => cards.current[ANIM_KEYS.indexOf(k as (typeof ANIM_KEYS)[number])]
+  /** 티어 카드가 처음 채워지는 모양 (clip-path)과 처음 색 */
+  const tierStart = useRef<{ clip: string; from: string } | null>(null)
+  const [tierClip, setTierClip] = useState<{ clip: string; from: string } | null>(null)
 
   const open = (k: LiftKey | 'E') => {
     if (k !== 'E' && s.active?.lift === k) return go({ name: 'workout' })
@@ -379,12 +382,18 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
   const cardOn = !!cardK
   useLayoutEffect(() => {
     if (!cardOn) return
-    setTabRaw('home')
+    if (cardK !== 'T') setTabRaw('home')
     setFull(measureFull())
     setDrag(0)
     const st = startRect.current
     startRect.current = null
-    if (st) {
+    const tc = tierStart.current
+    tierStart.current = null
+    setTierClip(tc)
+    if (tc) {
+      setCardPh('edge')
+      requestAnimationFrame(() => requestAnimationFrame(() => setCardPh('open')))
+    } else if (st) {
       setEdge(st.r)
       setCardPh('edge')
       requestAnimationFrame(() => requestAnimationFrame(() => setCardPh('open')))
@@ -395,34 +404,44 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardOn])
 
-  /** 카드 닫기: 지금 종목 칸으로 줄어든 뒤 홈으로 */
+  /** 카드 닫기: 지금 종목 칸으로 줄어든 뒤 홈으로 (돌아갈 칸이 없으면 아래로 내려가며) */
   const closeCard = () => {
     const el = cardK && tileOf(cardK)
-    if (!el || noMotion() || cardPh !== 'open') return go({ name: 'home' })
+    if (noMotion() || cardPh !== 'open') return go({ name: 'home' })
+    if (!el) {
+      setDragging(false)
+      setDrag((full?.h ?? 800) + 40)
+      setTimeout(() => go({ name: 'home' }), 320)
+      return
+    }
     setEdge(rel(el))
     setDrag(0)
     setCardPh('edge')
     setTimeout(() => go({ name: 'home' }), 380)
   }
 
-  /** 티어 화면으로 갈 때: 종목 칸은 그 칸 색이 화면 전체로 확 번지고, 3대 티어는 위에서 아래로 티어 색이 채워진다 */
-  const [tierFx, setTierFx] = useState<null | { r?: Rect; from: string; to: string; ph: 0 | 1 }>(null)
+  /** 티어 화면도 홈 위 카드로: 종목 티어 칸은 그 칸에서 카드 전체로 번지고, 3대 티어는 위에서 아래로 티어 색이 채워진다 */
   const tierGo: Go = (r) => {
-    if (r.name !== 'tierview' || noMotion() || !root.current) return go(r)
+    if (r.name !== 'tierview') return go(r)
     const t = r.lift ? liftTier(s, r.lift) : overallTier(s)
-    if (!t) return go(r)
+    const f = measureFull()
     const b = tapBtn.current
-    const lift = r.lift && b?.isConnected ? { r: rel(b), from: getComputedStyle(b).backgroundColor } : null
-    setTierFx({ r: lift?.r, from: lift?.from ?? t.tier.deep, to: t.tier.deep, ph: 0 })
-    requestAnimationFrame(() => requestAnimationFrame(() => setTierFx((f) => f && { ...f, ph: 1 })))
-    setTimeout(() => go(r.lift ? r : { ...r, intro: true }), r.lift ? 400 : 480)
+    if (t && f && !noMotion()) {
+      if (r.lift && b?.isConnected) {
+        const x = rel(b)
+        const top = x.y - f.y
+        const left = x.x - f.x
+        tierStart.current = { clip: `inset(${top}px ${f.w - left - x.w}px ${f.h - top - x.h}px ${left}px round 14px)`, from: getComputedStyle(b).backgroundColor }
+      } else tierStart.current = { clip: 'inset(0px 0px 100% 0px round 24px 24px 0px 0px)', from: t.tier.deep }
+    }
+    go({ ...r, intro: true })
   }
 
   /** 카드 안 화면이 부르는 go: 홈은 카드 닫기, 훈련 시작 같은 화면은 색이 번진 뒤 넘어간다 */
   const cardGo: Go = (r) => {
     if (r.name === 'home') return closeCard()
     const b = tapBtn.current
-    if (WIPE_TO.includes(r.name) && b && b.isConnected && cardK && !noMotion()) {
+    if (WIPE_TO.includes(r.name) && b && b.isConnected && cardK && cardK !== 'T' && !noMotion()) {
       const th = cardK === 'E' ? ETC_TH : TH[cardK]
       setWipe({ r: rel(b), color: th.acc, label: b.textContent ?? '', ph: 0 })
       requestAnimationFrame(() => requestAnimationFrame(() => setWipe((w) => w && { ...w, ph: 1 })))
@@ -656,7 +675,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
       </nav>
 
       {card && full && (() => {
-        const th = card.k === 'E' ? ETC_TH : TH[card.k]
+        const th = card.k === 'T' ? null : card.k === 'E' ? ETC_TH : TH[card.k]
         const shut = cardPh !== 'open'
         const box = shut && edge ? edge : full
         const ease = `380ms ${EASE}`
@@ -664,7 +683,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           <>
             <button aria-label={L('카드 닫기', 'Close card')} onClick={closeCard} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: full.y + full.h, zIndex: 5, background: 'rgba(0,0,0,0.28)', opacity: shut ? 0 : Math.max(0.2, 1 - drag / 400), transition: dragging ? 'none' : 'opacity 300ms ease' }} />
             <section
-              aria-label={L(`${th.name} · 아래로 내려 닫기`, `${th.name} · pull down to close`)}
+              aria-label={th ? L(`${th.name} · 아래로 내려 닫기`, `${th.name} · pull down to close`) : L('티어 · 아래로 내려 닫기', 'Tier · pull down to close')}
               onPointerDownCapture={(e) => (tapBtn.current = e.target instanceof Element ? e.target.closest('button') : null)}
               onTouchStart={(e) => {
                 const sc = e.target instanceof Element ? e.target.closest('.scroll') : null
@@ -696,7 +715,21 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 if (drag > 110) closeCard()
                 else setDrag(0)
               }}
-              style={{
+              style={!th ? {
+                // 티어 카드: 자리는 그대로, 처음 모양(누른 칸 / 맨 위 한 줄)에서 카드 전체로 채워진다
+                position: 'absolute',
+                zIndex: 6,
+                left: full.x,
+                top: full.y,
+                width: full.w,
+                height: full.h,
+                transform: drag ? `translateY(${drag}px)` : undefined,
+                borderRadius: '24px 24px 0 0',
+                background: shut && tierClip ? tierClip.from : card.color,
+                overflow: 'hidden',
+                clipPath: shut && tierClip ? tierClip.clip : 'inset(0px 0px 0px 0px round 24px 24px 0px 0px)',
+                transition: dragging ? 'none' : `clip-path 460ms cubic-bezier(0.65,0,0.35,1), background-color 380ms ease, transform 300ms ${EASE}`,
+              } : {
                 position: 'absolute',
                 zIndex: 6,
                 left: box.x,
@@ -714,26 +747,13 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               }}
             >
               {/* 카드 안은 상태줄·홈 표시줄 여백이 필요 없다 */}
-              <div style={{ width: full.w - 6, height: full.h - 3, display: 'flex', flexDirection: 'column', opacity: shut ? 0 : 1, transition: `opacity 220ms ease ${shut ? 0 : 160}ms`, ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>
+              <div style={{ width: th ? full.w - 6 : full.w, height: th ? full.h - 3 : full.h, display: 'flex', flexDirection: 'column', opacity: shut && th ? 0 : 1, transition: `opacity 220ms ease ${shut ? 0 : 160}ms`, ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>
                 {card.render(cardGo)}
               </div>
             </section>
           </>
         )
       })()}
-      {tierFx && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            zIndex: 30,
-            background: tierFx.ph ? tierFx.to : tierFx.from,
-            clipPath: tierFx.ph ? 'inset(0px 0px 0px 0px round 0px)' : tierFx.r ? `inset(${tierFx.r.y}px calc(100% - ${tierFx.r.x + tierFx.r.w}px) calc(100% - ${tierFx.r.y + tierFx.r.h}px) ${tierFx.r.x}px round 14px)` : 'inset(0px 0px 100% 0px)',
-            transition: tierFx.r ? 'clip-path 380ms cubic-bezier(0.4,0,0.2,1), background-color 380ms ease' : 'clip-path 460ms cubic-bezier(0.65,0,0.35,1)',
-          }}
-        />
-      )}
       {/* 훈련 시작: 누른 버튼에서 종목 색이 화면 전체로 번지고, 글씨가 아래로 빠진 뒤 기록 중 화면으로 */}
       {wipe && (
         <>
