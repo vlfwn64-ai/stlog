@@ -297,11 +297,11 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
                     </button>
                   ))}
                   {todayW && (
-                    <div style={{ width: 46, height: 44, flexShrink: 0, borderRadius: 10, background: th.acc, boxShadow: th.shadow, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: 46, height: 44, flexShrink: 0, borderRadius: 10, background: th.acc, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                       <span className="num" style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2, color: th.on }}>
                         {todayW}
                       </span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: th.on }}>{L('오늘', 'Today')}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: th.on }}>{L('이번', 'Next')}</span>
                     </div>
                   )}
                   {!r.boxes.length && !todayW && (
