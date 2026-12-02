@@ -305,7 +305,6 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
   /** 기록 탭 달력이 보고 있는 달 (이번 달에서 몇 달 떨어졌나) */
   const [calOff, setCalOff] = useState(0)
   const root = useRef<HTMLDivElement>(null)
-  const cards = useRef<(HTMLButtonElement | null)[]>([])
   const u = s.settings.unit
   const lastEtc = (s.etcLogs ?? []).filter((x) => x.items.length).slice(-1)[0]
   const ohp = ohpCard(s)
@@ -340,10 +339,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
 
   /* ───── 종목 카드 (목업 ExpandPlay): 칸을 누르면 그 칸이 네모 그대로 커져 화면을 덮는다. 하단 탭은 그대로 ───── */
   const navRef = useRef<HTMLElement>(null)
-  /** 누른 칸 자리 (카드가 여기서 커진다) */
-  const startRect = useRef<{ k: LiftKey | 'E'; r: Rect } | null>(null)
+  /** 'edge' = 아직 안 펼침 (종목 카드는 화면 아래에, 티어 카드는 누른 자리 크기) */
   const [cardPh, setCardPh] = useState<'edge' | 'open'>('open')
-  const [edge, setEdge] = useState<Rect | null>(null)
   const [full, setFull] = useState<Rect | null>(null)
   /** 아래로 내리는 중인 거리 */
   const [drag, setDrag] = useState(0)
@@ -370,42 +367,35 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
   }
   /** 티어 카드는 하단 탭과 떨어져 아래도 둥글다 */
   const TIER_GAP = 12
-  const tierRect = (f: Rect): Rect => ({ ...f, h: f.h - TIER_GAP })
-  /** 티어 카드에서 훈련하기 → 종목 카드가 아래에서 올라온다 (그동안 티어 카드는 밑에 그대로) */
-  const lastTier = useRef<CardSpec | null>(null)
-  const prevK = useRef<CardSpec['k'] | undefined>(undefined)
-  const [rise, setRise] = useState(false)
-  const tileOf = (k: LiftKey | 'E' | 'T') => cards.current[ANIM_KEYS.indexOf(k as (typeof ANIM_KEYS)[number])]
-  /** 티어 카드가 처음 채워지는 모양 (clip-path)과 처음 색 */
-  const tierStart = useRef<{ clip: string; from: string } | null>(null)
+  /** 티어 카드가 처음 보이는 모양 (누른 자리 clip-path)과 처음 색 */
   const [tierClip, setTierClip] = useState<{ clip: string; from: string } | null>(null)
+  /** 다음에 뜨는 카드를 펼치는 효과와 함께 연다. 시작 모양은 카드가 그려지기 전에(누를 때) 정해 둬야 지난 자리에서 날아오지 않는다 */
+  const animNext = useRef(false)
+  const startAnim = () => {
+    animNext.current = true
+    setCardPh('edge')
+  }
 
+  /** 종목 칸: 누른 칸과 상관없이 카드가 아래에서 올라온다 */
   const open = (k: LiftKey | 'E') => {
     if (k !== 'E' && s.active?.lift === k) return go({ name: 'workout' })
     if (k === 'E' && s.etcActive) return go({ name: 'etcLobby' })
-    const el = tileOf(k)
-    if (el && root.current && !noMotion()) startRect.current = { k, r: rel(el) }
+    if (!noMotion()) {
+      setTierClip(null)
+      startAnim()
+    }
     go(k === 'E' ? { name: 'etc', from: 'home' } : { name: 'lift', lift: k, from: 'home' })
   }
 
-  // 카드가 처음 뜰 때: 누른 칸에서 시작해 커진다 (다른 화면에서 돌아오면 바로 펼친 채)
+  // 카드가 처음 뜰 때 (다른 화면에서 돌아오면 바로 펼친 채)
   const cardOn = !!cardK
   useLayoutEffect(() => {
     if (!cardOn) return
     if (cardK !== 'T') setTabRaw('home')
     setFull(measureFull())
     setDrag(0)
-    const st = startRect.current
-    startRect.current = null
-    const tc = tierStart.current
-    tierStart.current = null
-    setTierClip(tc)
-    if (tc) {
-      setCardPh('edge')
-      requestAnimationFrame(() => requestAnimationFrame(() => setCardPh('open')))
-    } else if (st) {
-      setEdge(st.r)
-      setCardPh('edge')
+    if (animNext.current) {
+      animNext.current = false
       requestAnimationFrame(() => requestAnimationFrame(() => setCardPh('open')))
     } else setCardPh('open')
     const onResize = () => setFull(measureFull())
@@ -414,46 +404,28 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardOn])
 
-  useLayoutEffect(() => {
-    if (card?.k === 'T') lastTier.current = card
-    if (prevK.current === 'T' && cardK && cardK !== 'T' && !noMotion()) {
-      setRise(true)
-      requestAnimationFrame(() => requestAnimationFrame(() => setRise(false)))
-    }
-    prevK.current = cardK
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardK])
-
-  /** 카드 닫기: 지금 종목 칸으로 줄어든 뒤 홈으로 (돌아갈 칸이 없으면 아래로 내려가며) */
+  /** 카드 닫기: 아래로 내려가며 홈으로 */
   const closeCard = () => {
-    const el = cardK && tileOf(cardK)
     if (noMotion() || cardPh !== 'open') return go({ name: 'home' })
-    if (!el) {
-      setDragging(false)
-      setDrag((full?.h ?? 800) + 40)
-      setTimeout(() => go({ name: 'home' }), 320)
-      return
-    }
-    setEdge(rel(el))
-    setDrag(0)
-    setCardPh('edge')
-    setTimeout(() => go({ name: 'home' }), 380)
+    setDragging(false)
+    setDrag((full?.h ?? 800) + 40)
+    setTimeout(() => go({ name: 'home' }), 320)
   }
 
-  /** 티어 화면도 홈 위 카드로: 종목 티어 칸은 그 칸에서 카드 전체로 번지고, 3대 티어는 위에서 아래로 티어 색이 채워진다 */
+  /** 티어 화면도 홈 위 카드로: 누른 자리(3대 티어 카드 · 종목 티어 칸)에서 확대되어 나온다 */
   const tierGo: Go = (r) => {
     if (r.name !== 'tierview') return go(r)
     const t = r.lift ? liftTier(s, r.lift) : overallTier(s)
     const f0 = measureFull()
-    const f = f0 && tierRect(f0)
     const b = tapBtn.current
-    if (t && f && !noMotion()) {
-      if (r.lift && b?.isConnected) {
-        const x = rel(b)
-        const top = x.y - f.y
-        const left = x.x - f.x
-        tierStart.current = { clip: `inset(${top}px ${f.w - left - x.w}px ${f.h - top - x.h}px ${left}px round 14px)`, from: getComputedStyle(b).backgroundColor }
-      } else tierStart.current = { clip: 'inset(0px 0px 100% 0px round 24px)', from: t.tier.deep }
+    if (t && f0 && b?.isConnected && !noMotion()) {
+      const f = { ...f0, h: f0.h - TIER_GAP }
+      const x = rel(b)
+      const top = x.y - f.y
+      const left = x.x - f.x
+      const bg = getComputedStyle(b).backgroundColor
+      setTierClip({ clip: `inset(${top}px ${f.w - left - x.w}px ${f.h - top - x.h}px ${left}px round 14px)`, from: bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent' ? t.tier.deep : bg })
+      startAnim()
     }
     go({ ...r, intro: true })
   }
@@ -595,12 +567,9 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             {PREVIEW && <PreviewTag />}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-            {CARD_ORDER.map((k, i) => (
+            {CARD_ORDER.map((k) => (
               <button
                 key={k}
-                ref={(el) => {
-                  cards.current[i] = el
-                }}
                 onClick={() => open(k)}
                 style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140 }}
               >
@@ -618,9 +587,6 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               big={ohp.big}
               height={fit >= 2 ? 56 : 64}
               label={L('OHP 훈련', 'OHP workout')}
-              btnRef={(el) => {
-                cards.current[3] = el
-              }}
               onClick={() => open('O')}
             />
             <HalfCard
@@ -632,9 +598,6 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               height={fit >= 2 ? 56 : 64}
               label={L('자유 훈련', 'Free training')}
               arrow
-              btnRef={(el) => {
-                cards.current[4] = el
-              }}
               onClick={() => open('E')}
             />
           </div>
@@ -698,16 +661,10 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
       {card && full && (() => {
         const th = card.k === 'T' ? null : card.k === 'E' ? ETC_TH : TH[card.k]
         const shut = cardPh !== 'open'
-        const box = shut && edge ? edge : full
         const ease = `380ms ${EASE}`
         return (
           <>
             <button aria-label={L('카드 닫기', 'Close card')} onClick={closeCard} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: full.y + full.h, zIndex: 5, background: 'rgba(0,0,0,0.28)', opacity: shut ? 0 : Math.max(0.2, 1 - drag / 400), transition: dragging ? 'none' : 'opacity 300ms ease' }} />
-            {rise && th && lastTier.current && (
-              <div aria-hidden="true" style={{ position: 'absolute', zIndex: 6, left: full.x, top: full.y, width: full.w, height: full.h - TIER_GAP, borderRadius: 24, background: lastTier.current.color, overflow: 'hidden' }}>
-                <div style={{ width: full.w, height: full.h - TIER_GAP, display: 'flex', flexDirection: 'column', ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>{lastTier.current.render(() => {})}</div>
-              </div>
-            )}
             <section
               aria-label={th ? L(`${th.name} · 아래로 내려 닫기`, `${th.name} · pull down to close`) : L('티어 · 아래로 내려 닫기', 'Tier · pull down to close')}
               onPointerDownCapture={(e) => (tapBtn.current = e.target instanceof Element ? e.target.closest('button') : null)}
@@ -758,22 +715,22 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               } : {
                 position: 'absolute',
                 zIndex: 6,
-                left: box.x,
-                top: box.y,
-                width: box.w,
-                height: box.h,
-                transform: rise ? `translateY(${full.h}px)` : drag ? `translateY(${drag}px)` : undefined,
+                left: full.x,
+                top: full.y,
+                width: full.w,
+                height: full.h,
+                transform: shut ? `translateY(${full.h}px)` : drag ? `translateY(${drag}px)` : undefined,
                 borderStyle: 'solid',
                 borderColor: th.acc,
-                borderWidth: shut ? 3 : '3px 3px 0',
-                borderRadius: shut ? 16 : '24px 24px 0 0',
-                background: shut ? th.acc : 'var(--bg)',
+                borderWidth: '3px 3px 0',
+                borderRadius: '24px 24px 0 0',
+                background: 'var(--bg)',
                 overflow: 'hidden',
-                transition: dragging ? 'none' : `left ${ease}, top ${ease}, width ${ease}, height ${ease}, border-radius 380ms ease, transform 300ms ${EASE}, background-color 260ms ease 80ms`,
+                transition: dragging ? 'none' : `transform ${ease}, border-color 260ms ease`,
               }}
             >
               {/* 카드 안은 상태줄·홈 표시줄 여백이 필요 없다 */}
-              <div style={{ width: th ? full.w - 6 : full.w, height: th ? full.h - 3 : full.h - TIER_GAP, display: 'flex', flexDirection: 'column', opacity: shut && th ? 0 : 1, transition: `opacity 220ms ease ${shut ? 0 : 160}ms`, ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>
+              <div style={{ width: th ? full.w - 6 : full.w, height: th ? full.h - 3 : full.h - TIER_GAP, display: 'flex', flexDirection: 'column', ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>
                 {card.render(cardGo)}
               </div>
             </section>
@@ -810,8 +767,6 @@ export const cardEst = (s: AppState, k: LiftKey) => {
   return e === null ? s.lifts[k].oneRM : Math.round(e * 10) / 10
 }
 
-/** 홈 카드 → 종목 화면 탭 순서 (종목 화면 위쪽 탭과 같다) */
-const ANIM_KEYS = [...CARD_ORDER, 'O', 'E'] as const
 
 /** 홈 OHP 칸 글자: 처방하는 프로그램이면 이번 훈련, 아니면 자유 기록의 지난번 */
 function ohpCard(s: AppState): { small: string; big: string } {
@@ -823,9 +778,9 @@ function ohpCard(s: AppState): { small: string; big: string } {
 }
 
 /** 홈 반쪽 칸 (OHP · ETC): 이름 | 작은 글씨 / 큰 글씨 */
-function HalfCard({ bg, fg, name, small, big, height, label, arrow, btnRef, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; btnRef?: (el: HTMLButtonElement | null) => void; onClick: () => void }) {
+function HalfCard({ bg, fg, name, small, big, height, label, arrow, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; onClick: () => void }) {
   return (
-    <button ref={btnRef} className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
+    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
       <HalfFace name={name} small={small} big={big} fg={fg} arrow={arrow} />
     </button>
   )

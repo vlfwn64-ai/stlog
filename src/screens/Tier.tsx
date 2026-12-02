@@ -9,11 +9,10 @@ import { PEARL, PEARL_LINE, TIERS, asMiracle, dots, tierInfo, tierTable } from '
 import { cloudMiracle } from '../cloud'
 import type { AppState } from '../store'
 import { today, useApp } from '../store'
-import { CARD_ORDER, ETC_TH, TH, fmt } from '../theme'
+import { CARD_ORDER, TH, fmt } from '../theme'
 import { Sheet } from '../ui'
 import { Dial } from '../dial'
 import { logWeight } from '../actions'
-import { CardFace, cardEst, mainText } from './Home'
 import type { Go } from '../App'
 
 const HEX = 'M24 3 L43 14 L43 34 L24 45 L5 34 L5 14 Z'
@@ -638,7 +637,6 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
   const step = (n: number): React.CSSProperties | undefined => (intro ? { animation: `liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) ${700 + n * 140}ms both` } : undefined)
   const s = useApp()
   const [busy, setBusy] = useState(false)
-  const [pick, setPick] = useState(false)
   const b = s.settings.body
   const t = lift ? liftTier(s, lift) : overallTier(s)
   if (!t || !b) return null
@@ -653,8 +651,7 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
         [L('다음 티어', 'Next tier'), nextText(t, u)],
       ]
     : [
-        [L('3대 합계', 'Big 3 total'), `${fmt(sum)}${u} · ${ratioText(sum, b.weight, 1)}`],
-        ['DOTS', String(Math.round(t.score))],
+        [L('체중 대비', 'vs bodyweight'), ratioText(sum, b.weight, 1)],
         [L('다음 티어', 'Next tier'), nextText(t, u)],
       ]
   const share = async () => {
@@ -662,8 +659,6 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
     await shareCard(s, lift)
     setBusy(false)
   }
-  // 홈 위 카드가 이 종목 카드로 바뀐다
-  const train = (k: Big3 | 'O' | 'E') => go(k === 'E' ? { name: 'etc' } : { name: 'lift', lift: k })
   return (
     <div className="screen" style={{ background: t.tier.deep, color: '#FFFFFF' }}>
       {/* 홈 위 카드 안에서 열린다 (뒤로가기 없음, 아래로 내려 닫기) */}
@@ -674,7 +669,7 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
           <h1 style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>{t.tier.name()}</h1>
           {/* DOTS(종목은 1RM)와 상위 %를 두 줄로 */}
           <span className="num" style={{ fontSize: 16, fontWeight: 600, opacity: 0.92 }}>
-            {lift ? `1RM ${fmt(s.lifts[lift].oneRM)}${u}` : `DOTS ${Math.round(t.score)}`}
+            {lift ? `1RM ${fmt(s.lifts[lift].oneRM)}${u}` : L(`3대 ${fmt(sum)}${u}`, `Big 3 ${fmt(sum)}${u}`)}
           </span>
           <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>
             {myTopText(t)}
@@ -705,39 +700,16 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
           ))}
         </div>
       </main>
-      {/* 공유는 작은 글씨, 그 아래 훈련하기 */}
+      {/* 공유는 작은 글씨, 그 아래 닫기 */}
       <div style={{ padding: '8px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, ...step(4) }}>
         <button disabled={busy} onClick={share} style={{ height: 40, padding: '0 12px', color: '#FFFFFF', fontSize: 14, fontWeight: 700, opacity: 0.9, display: 'flex', alignItems: 'center', gap: 6 }}>
           <ShareIcon color="#FFFFFF" />
           {busy ? L('만드는 중…', 'Making…') : L('공유', 'Share')}
         </button>
-        <button onClick={() => (lift ? train(lift) : setPick(true))} style={{ width: '100%', height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 800 }}>
-          {lift ? L(`${TH[lift].name} 훈련하기`, `Train ${TH[lift].tab}`) : L('훈련하기', 'Train')}
+        <button onClick={() => go({ name: 'home' })} style={{ width: '100%', height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 800 }}>
+          {L('닫기', 'Close')}
         </button>
       </div>
-      {pick && (
-        <Sheet onClose={() => setPick(false)} title={L('무슨 훈련을 할까요?', 'What will you train?')}>
-          {/* 홈 훈련 기록하기 카드와 같은 모양 */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-            {CARD_ORDER.map((k) => (
-              <button key={k} onClick={() => train(k)} aria-label={L(`${TH[k].name} 훈련하기`, `Train ${TH[k].tab}`)} style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 140 }}>
-                <CardFace k={k} est={cardEst(s, k)} live={s.active?.lift === k} main={mainText(s, k)} />
-              </button>
-            ))}
-          </div>
-          {/* 홈처럼 아래 OHP · ETC */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-            {(['O', 'E'] as const).map((k) => {
-              const th = k === 'E' ? ETC_TH : TH[k]
-              return (
-                <button key={k} onClick={() => train(k)} aria-label={k === 'E' ? L('자유 훈련', 'Free training') : L('OHP 훈련하기', 'Train OHP')} style={{ height: 56, borderRadius: 16, background: th.acc, color: th.on, padding: '0 16px', textAlign: 'left', fontSize: 20, fontWeight: 900 }}>
-                  {k === 'E' ? 'ETC' : 'OHP'}
-                </button>
-              )
-            })}
-          </div>
-        </Sheet>
-      )}
     </div>
   )
 }
