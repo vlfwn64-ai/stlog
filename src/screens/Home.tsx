@@ -626,7 +626,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
       </main>
 
       )}
-      <nav ref={navRef} aria-label={L('탭', 'Tabs')} style={{ display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)' }}>
+      <nav ref={navRef} aria-label={L('탭', 'Tabs')} style={{ position: 'relative', zIndex: 7, display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)' }}>
         {TABS.map((t) => {
           const on = t.k === tab
           return (
@@ -666,6 +666,12 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                   if (d.down) setDragging(true)
                 }
                 if (d.down) setDrag(Math.max(0, dy))
+              }}
+              // 아이폰은 스크롤이 손가락을 가져가면 touchend 대신 touchcancel을 보낸다 → 그때도 제자리로
+              onTouchCancel={() => {
+                dragSt.current = null
+                setDragging(false)
+                setDrag(0)
               }}
               onTouchEnd={() => {
                 const d = dragSt.current
