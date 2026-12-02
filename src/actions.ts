@@ -243,6 +243,9 @@ export function changeUnit(to: Unit) {
     tests: x.tests.map((t) => ({ ...t, attempts: t.attempts.map(conv), prevRM: five(t.prevRM), newRM: five(t.newRM) })),
     rmHistory: x.rmHistory.map((r) => ({ ...r, rm: five(r.rm) })),
     active: x.active ? { ...x.active, sets: x.active.sets.map(conv) } : undefined,
+    // 자유 훈련은 무게를 바꾸지 않고 원래 단위를 적어 둔다 (머신마다 kg/lb가 달라서)
+    etcLogs: (x.etcLogs ?? []).map((l) => ({ ...l, items: l.items.map((it) => ({ ...it, unit: it.unit ?? x.settings.unit })) })),
+    etcActive: x.etcActive ? { ...x.etcActive, list: x.etcActive.list.map((it) => ({ ...it, unit: it.unit ?? x.settings.unit })) } : undefined,
   }))
 }
 
@@ -329,50 +332,84 @@ export function deleteTest(id: string) {
 
 /* ───────── 자유 훈련 (ETC) ───────── */
 
-/** 같은 운동의 가장 최근 기록 (지금 하는 훈련 포함) */
-export function lastEtcItem(s: AppState, id: string): { item: EtcItem; date: string } | null {
-  const cur = [...(s.etcActive?.items ?? [])].reverse().find((it) => it.ex.id === id)
-  if (cur && s.etcActive) return { item: cur, date: s.etcActive.date }
+/** kg ↔ lb (자유 훈련 표시용, 0.1 단위) */
+export const convW = (w: number, from: Unit, to: Unit) => (from === to ? w : Math.round(w * (to === 'lb' ? 2.2046 : 1 / 2.2046) * 10) / 10)
+
+/** 지금 하는 자유 훈련에서 기록이 남을 운동 (끝냈거나 한 세트라도 한 것) */
+const usedItem = (it: EtcItem) => it.fin || it.sets.some((r) => r.done)
+
+/** 같은 운동의 가장 최근 기록 (지금 하는 훈련 포함). brand를 주면 그 회사로 한 것만, skip은 지금 연 운동 */
+export function lastEtcItem(s: AppState, id: string, brand?: string, skip?: EtcItem): { item: EtcItem; date: string } | null {
+  const ok = (it: EtcItem) => it.ex.id === id && it !== skip && (brand === undefined || (it.brand ?? '') === brand)
+  const a = s.etcActive
+  const cur = a ? [...a.list].reverse().find((it) => ok(it) && usedItem(it)) : undefined
+  if (cur && a) return { item: cur, date: a.date }
   const logs = s.etcLogs ?? []
   for (let i = logs.length - 1; i >= 0; i--) {
-    const it = [...logs[i].items].reverse().find((x) => x.ex.id === id)
+    const it = [...logs[i].items].reverse().find(ok)
     if (it) return { item: it, date: logs[i].date }
   }
   return null
 }
 
-/** 자유 훈련 시작 (3대 훈련에서 이어서 하면 그 시작 시각을 이어받는다) */
-export function startEtc(start?: number) {
-  setState((x) => (x.etcActive ? x : { ...x, etcActive: { date: today(), start: start ?? Date.now(), items: [] } }))
+/** 지난 세트를 새로 할 세트로 (완료는 비우고) */
+const freshSets = (sets: SetRow[]): SetRow[] => sets.map((r) => ({ ...r, id: uid(), done: false, rpe: undefined, got: undefined, drops: r.drops?.map((d) => ({ ...d })) }))
+
+/** 운동 하나를 새로 고를 때: 세트·머신 회사·조절·메모·단위는 지난번 그대로 */
+function prefill(s: AppState, e: Exercise): EtcItem {
+  const last = lastEtcItem(s, e.id)
+  const ex = { id: e.id, ko: e.ko, en: e.en, mus: e.mus, sec: e.sec }
+  if (!last) return { ex, sets: [0, 1, 2].map(() => ({ id: uid(), type: 'N', weight: 0, reps: 10, done: false, gear: [] })) }
+  const p = last.item
+  return { ex, sets: freshSets(p.sets), brand: p.brand, adj: p.adj?.map((x) => ({ ...x })), memo: p.memo, unit: p.unit }
 }
 
-/** 운동 하나 고르기: 세트는 지난번 그대로 (완료는 비우고) */
-export function pickEtc(e: Exercise) {
-  const s = getState()
-  const last = lastEtcItem(s, e.id)
-  const sets: SetRow[] = last
-    ? last.item.sets.map((r) => ({ ...r, id: uid(), done: false, rpe: undefined, got: undefined, drops: r.drops?.map((d) => ({ ...d })) }))
-    : [0, 1, 2].map(() => ({ id: uid(), type: 'N', weight: 0, reps: 10, done: false, gear: [] }))
-  const item: EtcItem = { ex: { id: e.id, ko: e.ko, en: e.en, mus: e.mus, sec: e.sec }, sets }
-  setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, cur: item } } : x))
+/** 자유 훈련 시작 (3대 훈련에서 이어서 하면 그 시작 시각·세션을 이어받는다) */
+export function startEtc(start?: number, after?: string) {
+  setState((x) => (x.etcActive ? x : { ...x, etcActive: { date: today(), start: start ?? Date.now(), list: [], after } }))
 }
+
+/** 운동 여러 개 고르기 (고른 순서대로 뒤에 붙인다). 첫 운동을 연다 */
+export function pickEtcMany(es: Exercise[]) {
+  const s = getState()
+  if (!s.etcActive || !es.length) return
+  const add = es.map((e) => prefill(s, e))
+  setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, list: [...x.etcActive.list, ...add], open: x.etcActive.list.length } } : x))
+}
+
+/** 로비에서 운동 하나 열기 */
+export function openEtc(i: number) {
+  setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, open: i } } : x))
+}
+
+const patchOpen = (fn: (it: EtcItem) => EtcItem) =>
+  setState((x) => {
+    const a = x.etcActive
+    if (!a || a.open === undefined || !a.list[a.open]) return x
+    return { ...x, etcActive: { ...a, list: a.list.map((it, i) => (i === a.open ? fn(it) : it)) } }
+  })
 
 export function updateEtcSets(fn: (sets: SetRow[]) => SetRow[]) {
-  setState((x) => (x.etcActive?.cur ? { ...x, etcActive: { ...x.etcActive, cur: { ...x.etcActive.cur, sets: fn(x.etcActive.cur.sets) } } } : x))
+  patchOpen((it) => ({ ...it, sets: fn(it.sets) }))
+}
+
+/** 지금 연 운동의 머신 회사·조절·메모·단위 */
+export function patchEtcItem(p: Partial<EtcItem>) {
+  patchOpen((it) => ({ ...it, ...p }))
 }
 
 export function setEtcRest(rest: RestState) {
   setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, rest } } : x))
 }
 
-/** 운동 하나 기록 완료 → 로비로 (한 세트도 안 했으면 버린다) */
-export function finishEtcItem() {
-  setState((x) => {
-    const a = x.etcActive
-    if (!a?.cur) return x
-    const sets = a.cur.sets.filter((r) => r.done)
-    return { ...x, etcActive: { ...a, cur: undefined, items: sets.length ? [...a.items, { ...a.cur, sets }] : a.items } }
-  })
+/** 지금 연 운동 기록 완료 → 다음 차례(아직 안 끝낸 첫 운동)를 연다. 없으면 -1 */
+export function finishEtcItem(): number {
+  const a = getState().etcActive
+  if (!a || a.open === undefined) return -1
+  const list = a.list.map((it, i) => (i === a.open ? { ...it, fin: true } : it))
+  const next = list.findIndex((it) => !it.fin)
+  setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, list, open: next >= 0 ? next : undefined } } : x))
+  return next
 }
 
 /** 자유 훈련 통째로 취소 (기록 안 남김) */
@@ -380,24 +417,65 @@ export function cancelEtc() {
   setState((x) => ({ ...x, etcActive: undefined }))
 }
 
-/** 기록 중인 운동 그만두기 */
-export function dropEtcItem() {
-  setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, cur: undefined } } : x))
-}
-
-/** 오늘 자유 훈련에서 끝낸 운동 하나 지우기 */
+/** 오늘 자유 훈련에서 운동 하나 빼기 */
 export function removeEtcItem(i: number) {
-  setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, items: x.etcActive.items.filter((_, j) => j !== i) } } : x))
+  setState((x) => {
+    const a = x.etcActive
+    if (!a) return x
+    const open = a.open === undefined || a.open === i ? undefined : a.open > i ? a.open - 1 : a.open
+    return { ...x, etcActive: { ...a, list: a.list.filter((_, j) => j !== i), open } }
+  })
 }
 
-/** 자유 훈련 끝: 한 운동이라도 했으면 기록으로 남긴다 */
+/** 로비에서 꾹 눌러 끌기: from 번째를 to 자리로 */
+export function moveEtcItem(from: number, to: number) {
+  setState((x) => {
+    const a = x.etcActive
+    if (!a || from === to) return x
+    const list = [...a.list]
+    const [it] = list.splice(from, 1)
+    list.splice(to, 0, it)
+    const openIt = a.open !== undefined ? a.list[a.open] : undefined
+    return { ...x, etcActive: { ...a, list, open: openIt ? list.indexOf(openIt) : undefined } }
+  })
+}
+
+/** 자유 훈련 끝: 한 세트라도 한 운동만 기록으로 남긴다 */
 export function finishEtc(): string | null {
   const a = getState().etcActive
   if (!a) return null
-  const items = [...a.items, ...(a.cur && a.cur.sets.some((r) => r.done) ? [{ ...a.cur, sets: a.cur.sets.filter((r) => r.done) }] : [])]
+  const items = a.list
+    .map(({ fin: _f, ...it }) => ({ ...it, sets: it.sets.filter((r) => r.done) }))
+    .filter((it) => it.sets.length)
   const id = uid()
-  setState((x) => ({ ...x, etcActive: undefined, etcLogs: items.length ? [...(x.etcLogs ?? []), { id, date: a.date, start: a.start, end: Date.now(), items }].sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0)) : x.etcLogs }))
+  setState((x) => ({ ...x, etcActive: undefined, etcLogs: items.length ? [...(x.etcLogs ?? []), { id, date: a.date, start: a.start, end: Date.now(), items, ...(a.after ? { after: a.after } : {}) }].sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0)) : x.etcLogs }))
   return items.length ? id : null
+}
+
+/** 3대 세션과 이어서 한 자유 훈련 */
+export const linkedEtc = (s: AppState, sessionId: string) => (s.etcLogs ?? []).filter((l) => l.after === sessionId && l.items.length)
+
+/** 묶음 지우기: 3대 세션 + 이어서 한 자유 훈련 */
+export function deleteGroup(sessionId: string) {
+  setState((x) => ({ ...x, sessions: x.sessions.filter((ss) => ss.id !== sessionId), etcLogs: (x.etcLogs ?? []).filter((l) => l.after !== sessionId) }))
+}
+
+/** 묶음 운동 시간 고치기: 시작은 3대 세션, 끝은 마지막 자유 훈련(없으면 세션) */
+export function setGroupTime(sessionId: string, start: number, end: number) {
+  setState((x) => {
+    const etcs = (x.etcLogs ?? []).filter((l) => l.after === sessionId)
+    const lastId = etcs.length ? etcs.reduce((p, q) => (q.end > p.end ? q : p)).id : undefined
+    return {
+      ...x,
+      sessions: x.sessions.map((ss) => (ss.id === sessionId ? { ...ss, start, end: lastId ? Math.min(Math.max(ss.end ?? start, start), end) : end } : ss)),
+      etcLogs: (x.etcLogs ?? []).map((l) => (l.after !== sessionId ? l : { ...l, start: Math.max(start, Math.min(l.start || start, end)), end: l.id === lastId ? end : Math.min(Math.max(l.end || end, start), end) })),
+    }
+  })
+}
+
+/** 자유 훈련 한 번의 운동 시간 고치기 */
+export function setEtcTime(id: string, start: number, end: number) {
+  setState((x) => ({ ...x, etcLogs: (x.etcLogs ?? []).map((l) => (l.id === id ? { ...l, start, end } : l)) }))
 }
 
 /** 지난 자유 훈련: 운동 하나 고치기 (세트가 없으면 그 운동을 뺀다), i가 길이와 같으면 새로 추가 */
@@ -416,9 +494,9 @@ export function saveEtcItem(logId: string, i: number, item: EtcItem) {
 }
 
 /** 지난 날짜에 빈 자유 훈련 기록을 만든다 (시각 0 = 시간 모름) */
-export function addEtcLog(date: string): string {
+export function addEtcLog(date: string, link?: { after: string; start: number; end: number }): string {
   const id = uid()
-  setState((x) => ({ ...x, etcLogs: [...(x.etcLogs ?? []), { id, date, start: 0, end: 0, items: [] }].sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0)) }))
+  setState((x) => ({ ...x, etcLogs: [...(x.etcLogs ?? []), { id, date, start: link?.start ?? 0, end: link?.end ?? 0, items: [], ...(link ? { after: link.after } : {}) }].sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0)) }))
   return id
 }
 
