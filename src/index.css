@@ -132,6 +132,7 @@ h1, h2, h3, p { margin: 0; }
 .grab { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line2); flex-shrink: 0; }
 @keyframes fadeIn { from { opacity: 0 } }
 @keyframes up { from { transform: translateY(48px); opacity: .5 } }
+@keyframes tierSoft { from { opacity: 0; transform: scale(0.9) } }
 @keyframes liftIn { from { opacity: 0; transform: translateY(24px) } }
 
 /* 기록 중 세트 표 */

@@ -27,7 +27,7 @@ export type Tab = 'friends' | 'grow' | 'home' | 'rec' | 'menu'
 export type Route =
   | { name: 'home'; tab?: Tab }
   | { name: 'tierup'; lift: Big3; prevRM: number; newRM: number; fromLift?: number; fromAll?: number; then?: 'etc' }
-  | { name: 'tierview'; lift?: Big3 }
+  | { name: 'tierview'; lift?: Big3; intro?: boolean }
   | { name: 'add'; date: string; lift: LiftKey; back: Route }
   | { name: 'menu' }
   | { name: 'admin' }
@@ -162,7 +162,7 @@ export default function App() {
   else if (route.name === 'etcEdit') view = <Workout key={`etc-${route.id}-${route.i}`} go={go} etc={{ id: route.id, i: route.i, ex: route.ex }} back={route.back} />
   else if (route.name === 'result') view = <Result id={route.id} go={go} />
   else if (route.name === 'test') view = <Test lift={route.lift} go={go} />
-  else if (route.name === 'tierview') view = <TierView key={route.lift ?? 'all'} lift={route.lift} go={go} />
+  else if (route.name === 'tierview') view = <TierView key={route.lift ?? 'all'} lift={route.lift} intro={route.intro} go={go} />
   else if (route.name === 'tierup') view = <TierUp lift={route.lift} prevRM={route.prevRM} newRM={route.newRM} fromLift={route.fromLift} fromAll={route.fromAll} then={route.then} go={go} />
   else view = <Home go={go} tab={route.name === 'home' ? route.tab : undefined} />
 

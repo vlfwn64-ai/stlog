@@ -633,7 +633,9 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, then, go }:
  * 내 티어 보기 (홈 티어 카드를 누르면). 승급 화면과 같은 모양, 애니메이션 없이.
  * 버튼: 공유 / ○○ 훈련하기 (3대는 무슨 훈련을 할지 고른다)
  */
-export function TierView({ lift, go }: { lift?: Big3; go: Go }) {
+export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boolean }) {
+  /** intro: 홈 3대 티어에서 색이 다 채워진 뒤 — 배지가 은은하게 뜨고 아래 내용이 차례로 */
+  const step = (n: number): React.CSSProperties | undefined => (intro ? { animation: `liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) ${500 + n * 140}ms both` } : undefined)
   const s = useApp()
   const [busy, setBusy] = useState(false)
   const [pick, setPick] = useState(false)
@@ -672,9 +674,9 @@ export function TierView({ lift, go }: { lift?: Big3; go: Go }) {
         </button>
       </header>
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: '0 24px', textAlign: 'center' }}>
-        <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: 2, opacity: 0.9 }}>{lift ? `${TH[lift].tab.toUpperCase()} TIER` : 'BIG 3 TIER'}</span>
-        <BigBadge i={t.tier.i} out={out} inn={inn} fill={fill} style={{ animation: 'up 520ms cubic-bezier(0.2,0.8,0.2,1) both' }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: 2, opacity: 0.9, ...step(0) }}>{lift ? `${TH[lift].tab.toUpperCase()} TIER` : 'BIG 3 TIER'}</span>
+        <BigBadge i={t.tier.i} out={out} inn={inn} fill={fill} style={{ animation: intro ? 'tierSoft 700ms ease 80ms both' : 'up 520ms cubic-bezier(0.2,0.8,0.2,1) both' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, ...step(1) }}>
           <h1 style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>{t.tier.name()}</h1>
           {/* DOTS(종목은 1RM)와 상위 %를 두 줄로 */}
           <span className="num" style={{ fontSize: 16, fontWeight: 600, opacity: 0.92 }}>
@@ -686,7 +688,7 @@ export function TierView({ lift, go }: { lift?: Big3; go: Go }) {
         </div>
         {!lift && (
           // 종목 1RM: 세 칸 나란히
-          <div style={{ width: '100%', marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+          <div style={{ width: '100%', marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, ...step(2) }}>
             {(['B', 'D', 'S'] as Big3[]).map((k) => {
               const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
               return (
@@ -703,7 +705,7 @@ export function TierView({ lift, go }: { lift?: Big3; go: Go }) {
             })}
           </div>
         )}
-        <div style={{ width: '100%', marginTop: lift ? 8 : -12, padding: '16px 18px', borderRadius: 16, background: 'rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ width: '100%', marginTop: lift ? 8 : -12, padding: '16px 18px', borderRadius: 16, background: 'rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', gap: 10, ...step(3) }}>
           {rows.map(([a, v]) => (
             <div key={a} className="num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}>
               <span style={{ opacity: 0.88 }}>{a}</span>
@@ -712,7 +714,7 @@ export function TierView({ lift, go }: { lift?: Big3; go: Go }) {
           ))}
         </div>
       </main>
-      <div style={{ padding: '12px 20px var(--safe-bot)', display: 'flex', gap: 8 }}>
+      <div style={{ padding: '12px 20px var(--safe-bot)', display: 'flex', gap: 8, ...step(4) }}>
         <button disabled={busy} onClick={share} style={{ flex: 1, height: 56, borderRadius: 14, background: 'rgba(255,255,255,0.16)', color: '#FFFFFF', fontSize: 17, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <ShareIcon color="#FFFFFF" />
           {busy ? L('만드는 중…', 'Making…') : L('공유', 'Share')}

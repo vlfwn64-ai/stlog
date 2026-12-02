@@ -15,7 +15,7 @@ import { PREVIEW } from '../config'
 import type { Go, Tab, Route } from '../App'
 import { FriendsTab } from './Friends'
 import { pendingInvite } from '../friends'
-import { GrowthTiers, HomeTierBig, TierSheet } from './Tier'
+import { GrowthTiers, HomeTierBig, TierSheet, liftTier, overallTier } from './Tier'
 import DaySheet from './DaySheet'
 import Menu from './Menu'
 
@@ -405,6 +405,19 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     setTimeout(() => go({ name: 'home' }), 380)
   }
 
+  /** 티어 화면으로 갈 때: 종목 칸은 그 칸 색이 화면 전체로 확 번지고, 3대 티어는 위에서 아래로 티어 색이 채워진다 */
+  const [tierFx, setTierFx] = useState<null | { r?: Rect; from: string; to: string; ph: 0 | 1 }>(null)
+  const tierGo: Go = (r) => {
+    if (r.name !== 'tierview' || noMotion() || !root.current) return go(r)
+    const t = r.lift ? liftTier(s, r.lift) : overallTier(s)
+    if (!t) return go(r)
+    const b = tapBtn.current
+    const lift = r.lift && b?.isConnected ? { r: rel(b), from: getComputedStyle(b).backgroundColor } : null
+    setTierFx({ r: lift?.r, from: lift?.from ?? t.tier.deep, to: t.tier.deep, ph: 0 })
+    requestAnimationFrame(() => requestAnimationFrame(() => setTierFx((f) => f && { ...f, ph: 1 })))
+    setTimeout(() => go(r.lift ? r : { ...r, intro: true }), r.lift ? 400 : 480)
+  }
+
   /** 카드 안 화면이 부르는 go: 홈은 카드 닫기, 훈련 시작 같은 화면은 색이 번진 뒤 넘어간다 */
   const cardGo: Go = (r) => {
     if (r.name === 'home') return closeCard()
@@ -531,7 +544,9 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           <>
             {/* 티어 카드가 남는 높이를 채워서, 훈련 기록하기는 하단 탭 바로 위에 붙는다 */}
             <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
-              <HomeTierBig s={s} go={go} fit={fit} grow />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }} onPointerDownCapture={(e) => (tapBtn.current = e.target instanceof Element ? e.target.closest('button') : null)}>
+                <HomeTierBig s={s} go={tierGo} fit={fit} grow />
+              </div>
             </div>
         <section>
           <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12, display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -706,6 +721,19 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           </>
         )
       })()}
+      {tierFx && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 30,
+            background: tierFx.ph ? tierFx.to : tierFx.from,
+            clipPath: tierFx.ph ? 'inset(0px 0px 0px 0px round 0px)' : tierFx.r ? `inset(${tierFx.r.y}px calc(100% - ${tierFx.r.x + tierFx.r.w}px) calc(100% - ${tierFx.r.y + tierFx.r.h}px) ${tierFx.r.x}px round 14px)` : 'inset(0px 0px 100% 0px)',
+            transition: tierFx.r ? 'clip-path 380ms cubic-bezier(0.4,0,0.2,1), background-color 380ms ease' : 'clip-path 460ms cubic-bezier(0.65,0,0.35,1)',
+          }}
+        />
+      )}
       {/* 훈련 시작: 누른 버튼에서 종목 색이 화면 전체로 번지고, 글씨가 아래로 빠진 뒤 기록 중 화면으로 */}
       {wipe && (
         <>
