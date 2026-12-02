@@ -517,7 +517,7 @@ export function LiftChart({ lift, pts, range, cycleStart, goal }: { lift: LiftKe
       {goal ? (
         <g>
           <line x1="34" x2="344" y1={Y(goal)} y2={Y(goal)} stroke={color} strokeWidth="1.5" strokeDasharray="4 4" />
-          <text x="344" y={Y(goal) - 4} fontSize="10" fontWeight="700" fill={TH[lift].text} textAnchor="end">
+          <text x="40" y={Y(goal) - 4} fontSize="10" fontWeight="700" fill={TH[lift].text} textAnchor="start">
             {L(`목표 ${goal}`, `Goal ${goal}`)}
           </text>
         </g>
