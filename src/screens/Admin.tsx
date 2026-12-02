@@ -6,14 +6,13 @@ import { adminDeleteNotice, adminPostNotice, loadNotices, adminSetMiracle, admin
 import type { Notice } from '../cloud'
 import { KIND_COLOR, kindName } from './Notices'
 import { L } from '../i18n'
-import type { LiftKey } from '../logic/program'
 import { programOf } from '../logic/programs'
 import { MIRACLE, PEARL, PEARL_LINE, TIERS, asMiracle, tierInfo } from '../logic/tiers'
 
 const PEARL_BG = `linear-gradient(90deg, ${PEARL.join(', ')})`
 import type { AppState } from '../store'
 import { setState, today, useApp } from '../store'
-import { CARD_ORDER, TH, fmt, md } from '../theme'
+import { CARD_ORDER, fmt, md } from '../theme'
 import { SegToggle } from '../ui'
 import { Badge } from './Tier'
 
@@ -27,19 +26,13 @@ const tierOfUser = (d: AppState, miracle = false) => {
 }
 const lastSession = (d: AppState) => d.sessions?.reduce<string | null>((a, x) => (!a || x.date > a ? x.date : a), null) ?? null
 const daysAgo = (date: string) => Math.round((new Date(today()).getTime() - new Date(date).getTime()) / DAY)
-const ago = (iso: string | null) => {
-  if (!iso) return '–'
-  const n = daysAgo(iso.slice(0, 10))
-  return n <= 0 ? L('오늘', 'Today') : n === 1 ? L('어제', 'Yesterday') : L(`${n}일 전`, `${n}d ago`)
-}
-
 export default function Admin({ go }: { go: Go }) {
   const cloud = useCloud()
   const miracleSet = useApp().settings.miracle
   const [rows, setRows] = useState<AdminRow[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [grant, setGrant] = useState(false)
 
   const load = () =>
     adminUsers()
@@ -72,6 +65,16 @@ export default function Admin({ go }: { go: Go }) {
   const ALL = [...TIERS, MIRACLE]
   const tierCount = ALL.map((t) => withData.filter((r) => tierOfUser(r.data as AppState, r.miracle)?.tier.i === t.i).length)
   const maxCount = Math.max(1, ...tierCount)
+  /** 주간 평균 훈련: 기록 있는 사용자의 최근 4주 3대 세션 수 ÷ 4 */
+  const since = new Date(Date.now() - 28 * DAY).toISOString().slice(0, 10)
+  const weekly = withData.length ? withData.reduce((n, r) => n + ((r.data as AppState).sessions ?? []).filter((x) => x.date >= since).length, 0) / withData.length / 4 : 0
+  const progCount = Object.entries(
+    withData.reduce<Record<string, number>>((m, r) => {
+      const id = programOf((r.data as AppState).settings?.program).id
+      m[id] = (m[id] ?? 0) + 1
+      return m
+    }, {}),
+  ).sort((x, y) => y[1] - x[1]) as [ReturnType<typeof programOf>['id'], number][]
 
   const card = (label: string, value: string) => (
     <div style={{ padding: '14px 16px', borderRadius: 16, background: 'var(--fill2)', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -126,7 +129,7 @@ export default function Admin({ go }: { go: Go }) {
           <>
             <section style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
               {card(L('가입한 사용자', 'Signed up'), `${users.length}`)}
-              {card(L('기록 있는 사용자', 'With data'), `${withData.length}`)}
+              {card(L('주간 평균 훈련', 'Avg / week'), L(`${weekly.toFixed(1)}회`, weekly.toFixed(1)))}
               {card(L('최근 7일 훈련', 'Trained in 7 days'), `${active7.length}`)}
               {card(L('평균 3대', 'Average total'), avg ? `${fmt(Math.round(avg))}kg` : '–')}
             </section>
@@ -153,72 +156,41 @@ export default function Admin({ go }: { go: Go }) {
             </section>
 
             <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L('사용자', 'Users')}</h2>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L('많이 고른 프로그램', 'Top programs')}</h2>
+              <div className="num" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 16px', borderRadius: 16, background: 'var(--fill2)', fontSize: 14 }}>
+                {progCount.slice(0, 5).map(([id, n]) => (
+                  <span key={id} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <b>{programOf(id).name()}</b>
+                    <span>{L(`${n}명`, `${n}`)}</span>
+                  </span>
+                ))}
+              </div>
+            </section>
+
+            {/* 사용자별 기록은 보지 않는다 (통계만). 미라클 티어 주기만 이름으로 */}
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button onClick={() => setGrant(!grant)} style={{ minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 18, fontWeight: 800, textAlign: 'left' }}>
+                {L('미라클 티어 주기', 'Grant Miracle tier')}
+                <span style={{ fontSize: 15, color: 'var(--sub)' }}>{grant ? '▲' : '▼'}</span>
+              </button>
+              {grant && <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
                 {users.map((r) => {
-                  const d = r.data
-                  const b = d?.settings?.body
-                  const t = d ? tierOfUser(d, r.miracle) : null
-                  const u = d?.settings?.unit ?? 'kg'
-                  const isOpen = open === r.user_id
                   const name = r.email || `${r.provider ?? ''} · ${r.user_id.slice(0, 8)}`
-                  const last = d ? lastSession(d) : null
                   return (
-                    <li key={r.user_id}>
-                      <button onClick={() => setOpen(isOpen ? null : r.user_id)} aria-expanded={isOpen} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', borderRadius: 14, background: 'var(--fill2)', textAlign: 'left' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}>
-                          {t ? <Badge tier={t.tier} size={28} /> : <span style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--line)' }} />}
-                          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                            <span style={{ fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
-                            <span className="num" style={{ fontSize: 12, color: 'var(--sub)' }}>
-                              {b ? `${b.sex === 'f' ? L('여', 'F') : L('남', 'M')} · ${b.height}cm · ${fmt(b.weight)}${u}` : L('정보 없음', 'No profile')}
-                              {d?.onboarded ? ` · 3대 ${fmt(total(d))}${u}` : ''}
-                            </span>
-                          </span>
-                          <span style={{ fontSize: 12, color: 'var(--mute)', whiteSpace: 'nowrap' }}>{ago(r.updated_at)}</span>
-                        </span>
-                        {isOpen && d && (
-                          <span className="num" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, paddingTop: 8, borderTop: '1px solid var(--line)', width: '100%' }}>
-                            <span style={{ display: 'flex', gap: 12 }}>
-                              {(['B', 'D', 'S'] as LiftKey[]).map((k) => (
-                                <span key={k}>
-                                  <b style={{ color: TH[k].text }}>{k}</b> {fmt(d.lifts[k]?.oneRM ?? 0)}
-                                </span>
-                              ))}
-                            </span>
-                            <span style={{ color: 'var(--sub)' }}>
-                              {t ? `${t.tier.name()} · DOTS ${Math.round(t.score)} · ` : ''}
-                              {programOf(d.settings?.program).name()}
-                            </span>
-                            <span style={{ color: 'var(--sub)' }}>
-                              {L('훈련', 'Sessions')} {d.sessions?.length ?? 0}
-                              {L('회', '')} · {L('테스트', 'Tests')} {d.tests?.length ?? 0}
-                              {L('회', '')}
-                              {last ? ` · ${L('마지막 훈련', 'Last')} ${md(last)}` : ''}
-                            </span>
-                            <span style={{ color: 'var(--mute)' }}>
-                              {L('가입', 'Joined')} {md(r.created_at.slice(0, 10))} · {r.provider ?? ''}
-                            </span>
-                          </span>
-                        )}
+                    <li key={r.user_id} style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                      <button
+                        disabled={busy === r.user_id}
+                        onClick={() => void toggleMiracle(r)}
+                        style={{ height: 34, padding: '0 12px', borderRadius: 10, background: r.miracle ? 'var(--fill)' : PEARL_BG, boxShadow: r.miracle ? undefined : `inset 0 0 0 1.5px ${PEARL_LINE}`, color: r.miracle ? 'var(--ink2)' : '#5E5672', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap', opacity: busy === r.user_id ? 0.5 : 1 }}
+                      >
+                        {r.miracle ? L('미라클 빼기', 'Remove') : L('미라클 주기', 'Grant')}
                       </button>
-                      {isOpen && (
-                        <button
-                          disabled={busy === r.user_id}
-                          onClick={() => void toggleMiracle(r)}
-                          style={{ marginTop: 6, width: '100%', height: 44, borderRadius: 12, background: r.miracle ? 'var(--fill2)' : PEARL_BG, boxShadow: r.miracle ? undefined : `inset 0 0 0 1.5px ${PEARL_LINE}`, color: r.miracle ? 'var(--ink)' : '#5E5672', fontSize: 15, fontWeight: 800, opacity: busy === r.user_id ? 0.5 : 1 }}
-                        >
-                          {r.miracle ? L('미라클 빼기', 'Remove Miracle') : L('미라클 티어 주기', 'Grant Miracle tier')}
-                        </button>
-                      )}
                     </li>
                   )
                 })}
-              </ul>
+              </ul>}
             </section>
-            <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--mute)' }}>
-              {L('개인정보처리방침 2번에 적은 목적(문의 대응, 앱 개선, 익명 통계)으로만 열람해 주세요. 개별 기록을 캡처하거나 공유하지 않아요.', 'View only for the purposes in the privacy policy.')}
-            </p>
           </>
         )}
       </main>
