@@ -33,6 +33,8 @@ export interface Settings {
   body?: Body
   /** OHP 1RM을 직접 정했는지 (안 정했으면 OHP 화면에 처음 들어갈 때 묻는다) */
   ohpRmSet?: boolean
+  /** 알림을 마지막으로 본 시각 (그 뒤 글은 안 읽은 글, ISO) */
+  noticeSeen?: string
 }
 
 export interface Body {

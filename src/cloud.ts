@@ -162,6 +162,64 @@ export async function adminSetMiracle(userId: string, on: boolean) {
   if (cs.session?.user.id === userId) void loadMiracle(userId)
 }
 
+/* ───────── 알림 (개발자 공지, supabase/notices.sql) ───────── */
+
+export interface Notice {
+  id: string
+  kind: 'update' | 'notice'
+  title: string
+  body: string
+  created_at: string
+}
+const NOTICE_KEY = 'stlog:notices'
+let notices: Notice[] = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(NOTICE_KEY) ?? '[]') as Notice[]
+  } catch {
+    return []
+  }
+})()
+const noticeListeners = new Set<() => void>()
+const setNotices = (n: Notice[]) => {
+  notices = n
+  try {
+    localStorage.setItem(NOTICE_KEY, JSON.stringify(n))
+  } catch {
+    /* 무시 */
+  }
+  noticeListeners.forEach((l) => l())
+}
+/** 알림 목록 (새 글이 위). 이 기기에 기억해 두고 서버에서 새로 받는다 */
+export const useNotices = () =>
+  useSyncExternalStore(
+    (cb) => {
+      noticeListeners.add(cb)
+      return () => noticeListeners.delete(cb)
+    },
+    () => notices,
+  )
+let lastFetch = 0
+export async function loadNotices(force = false) {
+  if (!sb || (!force && Date.now() - lastFetch < 60000)) return
+  lastFetch = Date.now()
+  const { data, error } = await sb.from('notices').select('id, kind, title, body, created_at').order('created_at', { ascending: false }).limit(50)
+  if (!error && data) setNotices(data as Notice[])
+}
+
+/** 관리자만: 공지 보내기 · 지우기 (서버가 관리자인지 확인) */
+export async function adminPostNotice(kind: Notice['kind'], title: string, body: string) {
+  if (!sb) throw new Error('cloud off')
+  const { error } = await sb.from('notices').insert({ kind, title, body })
+  if (error) throw error
+  await loadNotices(true)
+}
+export async function adminDeleteNotice(id: string) {
+  if (!sb) throw new Error('cloud off')
+  const { error } = await sb.from('notices').delete().eq('id', id)
+  if (error) throw error
+  await loadNotices(true)
+}
+
 /** 관리자 계정인지 (서버 함수 is_admin, supabase/admin.sql) */
 export async function isAdmin(): Promise<boolean> {
   if (!sb || !cs.session) return false
