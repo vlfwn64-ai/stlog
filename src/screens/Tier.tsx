@@ -684,16 +684,13 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
           // 종목 1RM: 세 칸 나란히
           <div style={{ width: '100%', marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, ...step(2) }}>
             {(['B', 'D', 'S'] as Big3[]).map((k) => {
-              const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
               return (
-                <div key={k} className="num" aria-label={`${TH[k].name} 1RM ${fmt(s.lifts[k].oneRM)}${u}, ${lt.tier.name()}`} style={{ padding: '12px 6px', borderRadius: 14, background: 'rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                  <LiftMark lift={k} size={26} line={t.tier.deep} />
+                <div key={k} className="num" aria-label={`${TH[k].name} 1RM ${fmt(s.lifts[k].oneRM)}${u}`} style={{ padding: '12px 6px', borderRadius: 14, background: 'rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.85 }}>{TH[k].name}</span>
                   <span style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.15 }}>
                     {fmt(s.lifts[k].oneRM)}
                     <span style={{ fontSize: 13, fontWeight: 700 }}>{u}</span>
                   </span>
-                  <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.85 }}>{lt.tier.name()}</span>
                 </div>
               )
             })}

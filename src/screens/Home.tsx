@@ -358,13 +358,23 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     const r = el.getBoundingClientRect()
     return { x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height }
   }
+  /** 홈 3대 티어 카드 (펼친 카드 윗선이 이 높이를 넘지 않는다) */
+  const tierBox = useRef<HTMLDivElement>(null)
   const measureFull = (): Rect | null => {
     const el = root.current
     const nav = navRef.current
     if (!el || !nav) return null
-    const top = (parseFloat(getComputedStyle(el).paddingTop) || 0) + 6
+    const tb = tierBox.current
+    const top = tb ? rel(tb).y : (parseFloat(getComputedStyle(el).paddingTop) || 0) + 12
     return { x: 12, y: top, w: el.clientWidth - 24, h: el.clientHeight - top - nav.offsetHeight }
   }
+  /** 티어 카드는 하단 탭과 떨어져 아래도 둥글다 */
+  const TIER_GAP = 12
+  const tierRect = (f: Rect): Rect => ({ ...f, h: f.h - TIER_GAP })
+  /** 티어 카드에서 훈련하기 → 종목 카드가 아래에서 올라온다 (그동안 티어 카드는 밑에 그대로) */
+  const lastTier = useRef<CardSpec | null>(null)
+  const prevK = useRef<CardSpec['k'] | undefined>(undefined)
+  const [rise, setRise] = useState(false)
   const tileOf = (k: LiftKey | 'E' | 'T') => cards.current[ANIM_KEYS.indexOf(k as (typeof ANIM_KEYS)[number])]
   /** 티어 카드가 처음 채워지는 모양 (clip-path)과 처음 색 */
   const tierStart = useRef<{ clip: string; from: string } | null>(null)
@@ -404,6 +414,16 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardOn])
 
+  useLayoutEffect(() => {
+    if (card?.k === 'T') lastTier.current = card
+    if (prevK.current === 'T' && cardK && cardK !== 'T' && !noMotion()) {
+      setRise(true)
+      requestAnimationFrame(() => requestAnimationFrame(() => setRise(false)))
+    }
+    prevK.current = cardK
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardK])
+
   /** 카드 닫기: 지금 종목 칸으로 줄어든 뒤 홈으로 (돌아갈 칸이 없으면 아래로 내려가며) */
   const closeCard = () => {
     const el = cardK && tileOf(cardK)
@@ -424,7 +444,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
   const tierGo: Go = (r) => {
     if (r.name !== 'tierview') return go(r)
     const t = r.lift ? liftTier(s, r.lift) : overallTier(s)
-    const f = measureFull()
+    const f0 = measureFull()
+    const f = f0 && tierRect(f0)
     const b = tapBtn.current
     if (t && f && !noMotion()) {
       if (r.lift && b?.isConnected) {
@@ -432,7 +453,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
         const top = x.y - f.y
         const left = x.x - f.x
         tierStart.current = { clip: `inset(${top}px ${f.w - left - x.w}px ${f.h - top - x.h}px ${left}px round 14px)`, from: getComputedStyle(b).backgroundColor }
-      } else tierStart.current = { clip: 'inset(0px 0px 100% 0px round 24px 24px 0px 0px)', from: t.tier.deep }
+      } else tierStart.current = { clip: 'inset(0px 0px 100% 0px round 24px)', from: t.tier.deep }
     }
     go({ ...r, intro: true })
   }
@@ -563,7 +584,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           <>
             {/* 티어 카드가 남는 높이를 채워서, 훈련 기록하기는 하단 탭 바로 위에 붙는다 */}
             <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }} onPointerDownCapture={(e) => (tapBtn.current = e.target instanceof Element ? e.target.closest('button') : null)}>
+              <div ref={tierBox} style={{ flex: 1, display: 'flex', flexDirection: 'column' }} onPointerDownCapture={(e) => (tapBtn.current = e.target instanceof Element ? e.target.closest('button') : null)}>
                 <HomeTierBig s={s} go={tierGo} fit={fit} grow />
               </div>
             </div>
@@ -682,6 +703,11 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
         return (
           <>
             <button aria-label={L('카드 닫기', 'Close card')} onClick={closeCard} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: full.y + full.h, zIndex: 5, background: 'rgba(0,0,0,0.28)', opacity: shut ? 0 : Math.max(0.2, 1 - drag / 400), transition: dragging ? 'none' : 'opacity 300ms ease' }} />
+            {rise && th && lastTier.current && (
+              <div aria-hidden="true" style={{ position: 'absolute', zIndex: 6, left: full.x, top: full.y, width: full.w, height: full.h - TIER_GAP, borderRadius: 24, background: lastTier.current.color, overflow: 'hidden' }}>
+                <div style={{ width: full.w, height: full.h - TIER_GAP, display: 'flex', flexDirection: 'column', ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>{lastTier.current.render(() => {})}</div>
+              </div>
+            )}
             <section
               aria-label={th ? L(`${th.name} · 아래로 내려 닫기`, `${th.name} · pull down to close`) : L('티어 · 아래로 내려 닫기', 'Tier · pull down to close')}
               onPointerDownCapture={(e) => (tapBtn.current = e.target instanceof Element ? e.target.closest('button') : null)}
@@ -722,12 +748,12 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 left: full.x,
                 top: full.y,
                 width: full.w,
-                height: full.h,
+                height: full.h - TIER_GAP,
                 transform: drag ? `translateY(${drag}px)` : undefined,
-                borderRadius: '24px 24px 0 0',
+                borderRadius: 24,
                 background: shut && tierClip ? tierClip.from : card.color,
                 overflow: 'hidden',
-                clipPath: shut && tierClip ? tierClip.clip : 'inset(0px 0px 0px 0px round 24px 24px 0px 0px)',
+                clipPath: shut && tierClip ? tierClip.clip : 'inset(0px 0px 0px 0px round 24px)',
                 transition: dragging ? 'none' : `clip-path 460ms cubic-bezier(0.65,0,0.35,1), background-color 380ms ease, transform 300ms ${EASE}`,
               } : {
                 position: 'absolute',
@@ -736,7 +762,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 top: box.y,
                 width: box.w,
                 height: box.h,
-                transform: drag ? `translateY(${drag}px)` : undefined,
+                transform: rise ? `translateY(${full.h}px)` : drag ? `translateY(${drag}px)` : undefined,
                 borderStyle: 'solid',
                 borderColor: th.acc,
                 borderWidth: shut ? 3 : '3px 3px 0',
@@ -747,7 +773,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               }}
             >
               {/* 카드 안은 상태줄·홈 표시줄 여백이 필요 없다 */}
-              <div style={{ width: th ? full.w - 6 : full.w, height: th ? full.h - 3 : full.h, display: 'flex', flexDirection: 'column', opacity: shut && th ? 0 : 1, transition: `opacity 220ms ease ${shut ? 0 : 160}ms`, ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>
+              <div style={{ width: th ? full.w - 6 : full.w, height: th ? full.h - 3 : full.h - TIER_GAP, display: 'flex', flexDirection: 'column', opacity: shut && th ? 0 : 1, transition: `opacity 220ms ease ${shut ? 0 : 160}ms`, ...({ '--safe-top': '0px', '--safe-bot': '12px' } as CSSProperties) }}>
                 {card.render(cardGo)}
               </div>
             </section>
