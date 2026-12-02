@@ -414,6 +414,12 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
           <button onClick={() => setEdit(null)} aria-label={L('입력 완료', 'Done typing')} style={{ height: 36, padding: '0 16px', borderRadius: 10, background: th.acc, color: th.on, fontSize: 14, fontWeight: 800 }}>
             {L('완료', 'Done')}
           </button>
+          {/* 입력을 닫고 이 세트를 바로 완료 (RPE·횟수를 물어야 하면 그 창으로) */}
+          {!editRow.done && (
+            <button onClick={() => tapDone(editRow)} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: th.deep, color: '#FFFFFF', fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap' }}>
+              {L('세트 완료', 'Set done')}
+            </button>
+          )}
         </div>
         {numKeys(press, edit.f === 'r' || (buf ?? '').includes('.'))}
       </section>
