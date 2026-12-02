@@ -266,19 +266,20 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
 let swipeStart: { x: number; y: number } | null = null;
 
 /** 종목 카드 위쪽 탭: Bench · Deadlift · Squat · OHP · ETC.
- * 지금 종목은 카드 윗선에서 곡선으로 이어져 내려온 색 칸, 나머지는 종목 색 글씨 (목업 ExpandPlay). 뒤로가기 없음: 카드를 아래로 내려 닫는다 */
+ * 탭 줄 전체를 지금 종목 색으로 채우고, 지금 종목만 흰 탭(아래 카드와 이어짐), 나머지는 흰 글씨. 뒤로가기 없음: 카드를 아래로 내려 닫는다 */
 export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
   const s = useApp();
   const order = [...tabLifts(s), "E" as const];
+  const band = cur === "E" ? ETC_TH : TH[cur];
   return (
-    <header style={{ position: "relative", zIndex: 1, padding: "0 6px", borderBottom: "1px solid var(--fill)" }}>
+    <header style={{ padding: "6px 6px 0", background: band.acc }}>
       <nav aria-label={L("종목", "Lifts")} style={{ display: "flex", gap: 4 }}>
         {order.map((k, i) => {
           const on = k === cur;
-          // 맨 끝 탭(Bench · ETC)은 카드 옆선까지 색으로 채우고, 아래에서 옆선으로 곡선으로 잇는다
-          const edge = i === 0 ? "left" : i === order.length - 1 ? "right" : null;
           const th = k === "E" ? ETC_TH : TH[k];
           const from = order.indexOf(k) > order.indexOf(cur) ? "right" : "left";
+          // 맨 끝 탭은 카드 옆선까지 붙인다
+          const edge = i === 0 ? "left" : i === order.length - 1 ? "right" : null;
           return (
             <button
               key={k}
@@ -294,28 +295,22 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
               style={{
                 position: "relative",
                 flex: on ? 1.3 : 1,
-                height: 46,
-                paddingBottom: 4,
+                height: 42,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 margin: on && edge ? (edge === "left" ? "0 0 0 -6px" : "0 -6px 0 0") : undefined,
-                borderRadius: on ? (edge === "left" ? "0 0 16px 0" : edge === "right" ? "0 0 0 16px" : "0 0 16px 16px") : undefined,
-                background: on ? th.acc : undefined,
+                borderRadius: on ? "14px 14px 0 0" : undefined,
+                background: on ? "var(--bg)" : undefined,
               }}
             >
-              {on && (
-                <>
-                  {edge !== "left" && <span aria-hidden="true" style={fillet(th.acc, "left")} />}
-                  {edge !== "right" && <span aria-hidden="true" style={fillet(th.acc, "right")} />}
-                  {edge && <span aria-hidden="true" style={underFillet(th.acc, edge)} />}
-                </>
-              )}
+              {on && edge !== "left" && <span aria-hidden="true" style={foot("left")} />}
+              {on && edge !== "right" && <span aria-hidden="true" style={foot("right")} />}
               <span
                 style={{
                   fontSize: 15,
                   fontWeight: on ? 800 : 700,
-                  color: on ? th.on : th.text,
+                  color: on ? th.text : band.on,
                 }}
               >
                 {th.tab}
@@ -327,23 +322,14 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
     </header>
   );
 }
-/** 맨 끝 탭 아래: 칸 밑변과 카드 옆선을 안쪽 곡선으로 잇는다 */
-const underFillet = (c: string, side: "left" | "right"): CSSProperties => ({
+/** 흰 탭 아래 양옆: 탭 줄 밑변으로 곡선으로 퍼지며 카드 본문과 이어진다 */
+const foot = (side: "left" | "right"): CSSProperties => ({
   position: "absolute",
-  top: "100%",
-  [side]: 0,
-  width: 14,
-  height: 14,
-  background: `radial-gradient(circle at ${side === "left" ? "100%" : "0"} 100%, transparent 13.5px, ${c} 14px)`,
-});
-/** 탭 칸 양옆 위 모서리를 안쪽으로 둥글게 파서 윗선과 곡선으로 잇는다 */
-const fillet = (c: string, side: "left" | "right"): CSSProperties => ({
-  position: "absolute",
-  top: 0,
+  bottom: 0,
   [side]: -14,
   width: 14,
   height: 14,
-  background: `radial-gradient(circle at ${side === "left" ? "0" : "100%"} 100%, transparent 13.5px, ${c} 14px)`,
+  background: `radial-gradient(circle at ${side === "left" ? "0" : "100%"} 0, transparent 13.5px, var(--bg) 14px)`,
 });
 
 /* ───────── 로비: 가운데 ETC, 운동 시간 이어서, 맨 밑 종목 선택 ───────── */
