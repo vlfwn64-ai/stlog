@@ -330,24 +330,29 @@ export function PlateSet({ value, unit, min, onChange }: { value: number[]; unit
   )
 }
 
-/** 바 한쪽 원판 그림 + "한쪽 25 + 10" */
+/** 바 한쪽 원판 그림 (원판 안에 무게) */
 export function PlateLoad({ weight, bar, plates, unit }: { weight: number; bar: number; plates: number[]; unit: 'kg' | 'lb' }) {
   const { side, rest } = loadOf(weight, bar, plates)
   if (!side.length && !rest) return null
   return (
-    <div aria-label={L(`한쪽 원판 ${side.join(', ')}`, `Plates per side ${side.join(', ')}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 12, background: 'var(--surface)' }}>
-      <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-        <span style={{ width: 18, height: 8, borderRadius: 2, background: '#8B95A1' }} />
+    <div aria-label={L(`한쪽 원판 ${side.join(', ')}`, `Plates per side ${side.join(', ')}`)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 12, background: 'var(--surface)', minHeight: 64 }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+        <span aria-hidden="true" style={{ width: 18, height: 8, borderRadius: 2, background: '#8B95A1' }} />
         {side.map((p, i) => {
           const c = plateColor(p, unit)
-          return <span key={i} style={{ width: 12, height: c.h, borderRadius: 3, background: c.bg, border: '1px solid rgba(0,0,0,0.15)' }} />
+          return (
+            <span key={i} className="num" style={{ width: 26, height: c.h, borderRadius: 4, background: c.bg, border: '1px solid rgba(0,0,0,0.15)', color: c.fg, fontSize: p >= 10 ? 12 : 10, fontWeight: 900, letterSpacing: -0.5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {p}
+            </span>
+          )
         })}
-        <span style={{ width: 5, height: 14, borderRadius: 2, background: '#8B95A1' }} />
+        <span aria-hidden="true" style={{ width: 6, height: 16, borderRadius: 2, background: '#8B95A1' }} />
       </span>
-      <span className="num" style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>
-        {side.length ? L(`한쪽 ${side.join(' + ')}`, `Each side ${side.join(' + ')}`) : L('바만', 'Bar only')}
-        {rest > 0 && <span style={{ color: '#D92B3A' }}>{L(` · ${rest}${unit} 모자람`, ` · ${rest}${unit} short`)}</span>}
-      </span>
+      {rest > 0 && (
+        <span className="num" style={{ fontSize: 14, fontWeight: 800, color: '#D92B3A' }}>
+          {L(`${rest}${unit} 모자람`, `${rest}${unit} short`)}
+        </span>
+      )}
     </div>
   )
 }

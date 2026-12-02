@@ -358,7 +358,6 @@ function WeightRow({ s, onAdd }: { s: AppState; onAdd: () => void }) {
   const u = s.settings.unit
   const now = s.settings.body?.weight ?? 0
   const log = s.weightLog ?? []
-  const pts = log.slice(-12)
   // 한 달 변화: 30일 전쯤 기록과 비교 (기록이 2개 이상일 때)
   let diff: number | null = null
   if (log.length >= 2) {
@@ -366,12 +365,15 @@ function WeightRow({ s, onAdd }: { s: AppState; onAdd: () => void }) {
     const base = [...log].reverse().find((e) => e.date <= cut) ?? log[0]
     diff = Math.round((now - base.w) * 10) / 10
   }
+  // 추세 그래프: 기록이 하나뿐이어도 점으로 보여 준다 (아직 기록이 없으면 지금 체중 한 점)
+  const pts = log.length ? log.slice(-12) : [{ date: today(), w: now }]
   const W = 300
-  const H = 44
-  const lo = Math.min(...pts.map((p) => p.w)) - 0.3
-  const hi = Math.max(...pts.map((p) => p.w)) + 0.3
-  const xs = pts.map((_, i) => 6 + (i * (W - 12)) / Math.max(1, pts.length - 1))
-  const ys = pts.map((p) => 6 + (H - 12) * (1 - (p.w - lo) / Math.max(0.1, hi - lo)))
+  const H = 64
+  const lo = Math.min(...pts.map((p) => p.w)) - 0.5
+  const hi = Math.max(...pts.map((p) => p.w)) + 0.5
+  const xs = pts.map((_, i) => (pts.length === 1 ? W / 2 : 8 + (i * (W - 16)) / (pts.length - 1)))
+  const ys = pts.map((p) => 8 + (H - 16) * (1 - (p.w - lo) / Math.max(0.1, hi - lo)))
+  const md2 = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 0 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -393,12 +395,19 @@ function WeightRow({ s, onAdd }: { s: AppState; onAdd: () => void }) {
           {L('+ 오늘 체중', '+ Today')}
         </button>
       </div>
-      {pts.length >= 2 && (
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={L('체중 그래프', 'Body weight chart')}>
-          <path d={xs.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(' ')} fill="none" stroke="var(--sub)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          <circle cx={xs[xs.length - 1]} cy={ys[ys.length - 1]} r="4" fill="var(--ink)" />
-        </svg>
-      )}
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={L('체중 추세 그래프', 'Body weight trend')}>
+        {[8, H / 2, H - 8].map((y) => (
+          <line key={y} x1="0" x2={W} y1={y} y2={y} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        ))}
+        {pts.length > 1 && <path d={xs.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(' ')} fill="none" stroke="var(--ink2)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+        {xs.map((x, i) => (
+          <circle key={i} cx={x} cy={ys[i]} r={i === xs.length - 1 ? 4.5 : 3} fill={i === xs.length - 1 ? 'var(--ink)' : 'var(--surface)'} stroke="var(--ink)" strokeWidth="1.5" />
+        ))}
+      </svg>
+      <div className="num" style={{ display: 'flex', justifyContent: pts.length > 1 ? 'space-between' : 'center', fontSize: 11, color: 'var(--mute)', marginTop: -4 }}>
+        <span>{md2(pts[0].date)}</span>
+        {pts.length > 1 && <span>{md2(pts[pts.length - 1].date)}</span>}
+      </div>
     </div>
   )
 }
