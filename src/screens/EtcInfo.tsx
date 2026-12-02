@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { loadExercises } from '../exercises'
 import type { EtcAdj, EtcItem, SetRow } from '../store'
 import { uid, useApp } from '../store'
 import type { Unit } from '../logic/program'
@@ -27,6 +28,25 @@ function brandsOf(s: ReturnType<typeof useApp>, exId: string) {
   return out
 }
 
+/** 프리웨이트·맨몸 (머신 회사를 묻지 않는 장비) */
+const FREE_EQ = ['바벨', 'EZ바', '덤벨', '케틀벨', '맨몸', '맨몸운동', '기구 없음', '밴드', '짐볼', '메디신볼']
+const isFree = (e?: { eq?: string; ko: string }) => !!e && FREE_EQ.includes(e.eq ?? '') && !e.ko.includes('스미스')
+
+/** 운동 DB(+ 직접 만든 운동)에서 이 운동이 프리웨이트·맨몸인지. 모르는 동안은 null */
+function useFree(id: string, custom: { id: string; eq?: string; ko: string }[] | undefined): boolean | null {
+  const mine = custom?.find((e) => e.id === id)
+  const [free, setFree] = useState<boolean | null>(mine ? isFree(mine) : null)
+  useEffect(() => {
+    if (mine) return
+    let live = true
+    loadExercises().then((d) => live && setFree(isFree(d.find((e) => e.id === id))))
+    return () => {
+      live = false
+    }
+  }, [id, mine])
+  return mine ? isFree(mine) : free
+}
+
 /** 자유 훈련 기록 화면 위쪽: 지난 볼륨 그래프 + 메모(머신 회사·조절·메모) */
 export function EtcInfo({ item, onPatch, skipLog }: { item: EtcItem; onPatch: (p: Partial<EtcItem>) => void; skipLog?: string }) {
   const s = useApp()
@@ -36,8 +56,10 @@ export function EtcInfo({ item, onPatch, skipLog }: { item: EtcItem; onPatch: (p
   /** 회사를 바꿔서 불러온 기록: 되돌리기용 원래 값 */
   const [undo, setUndo] = useState<{ prev: Partial<EtcItem>; date: string; brand: string; sets: SetRow[]; unit: Unit } | null>(null)
 
+  // 프리웨이트·맨몸은 머신 회사를 묻지 않는다 (그래프도 전체)
+  const free = useFree(item.ex.id, s.customExercises)
   // 그래프: 메모의 머신 회사를 따라간다 (회사가 없으면 전체)
-  const brand = item.brand || undefined
+  const brand = free === false ? item.brand || undefined : undefined
   const pts: { date: string; v: number }[] = []
   for (const l of s.etcLogs ?? []) {
     if (l.id === skipLog) continue
@@ -82,7 +104,7 @@ export function EtcInfo({ item, onPatch, skipLog }: { item: EtcItem; onPatch: (p
   const adj = item.adj ?? []
   const setAdj = (a: EtcAdj[]) => onPatch({ adj: a })
   const iu = item.unit ?? su
-  const summary = [item.brand, iu !== su ? iu : '', ...adj.filter((x) => x.name || x.value).map((x) => `${x.name} ${x.value}`.trim()), item.memo ?? ''].filter(Boolean).join(' · ')
+  const summary = [brand, iu !== su ? iu : '', ...adj.filter((x) => x.name || x.value).map((x) => `${x.name} ${x.value}`.trim()), item.memo ?? ''].filter(Boolean).join(' · ')
   const brands = brandsOf(s, item.ex.id)
   const field = { height: 44, borderRadius: 12, background: 'var(--fill)', border: 'none', padding: '0 12px', fontSize: 16, fontWeight: 700, color: 'var(--ink)', outline: 'none', minWidth: 0 } as const
   const label = (t: string) => <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--sub)' }}>{t}</span>
@@ -128,14 +150,14 @@ export function EtcInfo({ item, onPatch, skipLog }: { item: EtcItem; onPatch: (p
       {!open ? (
         <button onClick={() => setOpen(true)} aria-expanded="false" style={{ borderRadius: 14, border: '1.5px solid var(--line)', background: 'var(--surface)', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', minHeight: 44 }}>
           <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', background: ETC_TH.acc, borderRadius: 6, padding: '2px 7px', flexShrink: 0 }}>{L('메모', 'Notes')}</span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: summary ? 'var(--ink2)' : 'var(--mute)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{summary || L('머신 회사 · 높낮이 조절', 'Machine brand · settings')}</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: summary ? 'var(--ink2)' : 'var(--mute)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{summary || (free === false ? L('머신 회사 · 높낮이 조절', 'Machine brand · settings') : L('높낮이 조절 · 메모', 'Settings · notes'))}</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7684" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 9l6 6 6-6" />
           </svg>
         </button>
       ) : (
         <section aria-label={L('메모', 'Notes')} style={{ borderRadius: 16, border: '1.5px solid var(--line)', padding: '12px 14px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <button onClick={() => (brandBuf !== null && applyBrand(brandBuf), setOpen(false))} aria-expanded="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <button onClick={() => (brandBuf !== null && free === false && applyBrand(brandBuf), setOpen(false))} aria-expanded="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', background: ETC_TH.acc, borderRadius: 6, padding: '2px 7px' }}>{L('메모', 'Notes')}</span>
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--sub)', display: 'flex', alignItems: 'center', gap: 2 }}>
               {L('접기', 'Close')}
@@ -144,6 +166,7 @@ export function EtcInfo({ item, onPatch, skipLog }: { item: EtcItem; onPatch: (p
               </svg>
             </span>
           </button>
+          {free === false && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {label(L('머신 회사', 'Machine brand'))}
             <input
@@ -168,7 +191,8 @@ export function EtcInfo({ item, onPatch, skipLog }: { item: EtcItem; onPatch: (p
               </div>
             )}
           </div>
-          {undo && undo.brand === item.brand && (
+          )}
+          {free === false && undo && undo.brand === item.brand && (
             <div style={{ borderRadius: 12, background: ETC_TH.tint, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: ETC_TH.text }}>{L(`${undo.brand}로 한 지난 기록을 불러왔어요`, `Loaded your last ${undo.brand} log`)}</span>
