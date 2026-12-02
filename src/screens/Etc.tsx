@@ -272,14 +272,12 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
   const order = [...tabLifts(s), "E" as const];
   const band = cur === "E" ? ETC_TH : TH[cur];
   return (
-    <header style={{ padding: "6px 6px 0", background: band.acc }}>
+    <header style={{ padding: "2px 14px 0", background: band.acc }}>
       <nav aria-label={L("종목", "Lifts")} style={{ display: "flex", gap: 4 }}>
-        {order.map((k, i) => {
+        {order.map((k) => {
           const on = k === cur;
           const th = k === "E" ? ETC_TH : TH[k];
           const from = order.indexOf(k) > order.indexOf(cur) ? "right" : "left";
-          // 맨 끝 탭은 카드 옆선까지 붙인다
-          const edge = i === 0 ? "left" : i === order.length - 1 ? "right" : null;
           return (
             <button
               key={k}
@@ -295,17 +293,16 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
               style={{
                 position: "relative",
                 flex: on ? 1.3 : 1,
-                height: 42,
+                height: 44,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                margin: on && edge ? (edge === "left" ? "0 0 0 -6px" : "0 -6px 0 0") : undefined,
                 borderRadius: on ? "14px 14px 0 0" : undefined,
                 background: on ? "var(--bg)" : undefined,
               }}
             >
-              {on && edge !== "left" && <span aria-hidden="true" style={foot("left")} />}
-              {on && edge !== "right" && <span aria-hidden="true" style={foot("right")} />}
+              {on && <span aria-hidden="true" style={foot("left")} />}
+              {on && <span aria-hidden="true" style={foot("right")} />}
               <span
                 style={{
                   fontSize: 15,
