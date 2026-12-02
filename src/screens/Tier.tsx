@@ -9,7 +9,7 @@ import { PEARL, PEARL_LINE, TIERS, asMiracle, dots, tierInfo, tierTable } from '
 import { cloudMiracle } from '../cloud'
 import type { AppState } from '../store'
 import { today, useApp } from '../store'
-import { CARD_ORDER, TH, fmt } from '../theme'
+import { CARD_ORDER, ETC_TH, TH, fmt } from '../theme'
 import { Sheet } from '../ui'
 import { Dial } from '../dial'
 import { logWeight } from '../actions'
@@ -635,7 +635,7 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, then, go }:
  */
 export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boolean }) {
   /** intro: 홈 3대 티어에서 색이 다 채워진 뒤 — 배지가 은은하게 뜨고 아래 내용이 차례로 */
-  const step = (n: number): React.CSSProperties | undefined => (intro ? { animation: `liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) ${500 + n * 140}ms both` } : undefined)
+  const step = (n: number): React.CSSProperties | undefined => (intro ? { animation: `liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) ${700 + n * 140}ms both` } : undefined)
   const s = useApp()
   const [busy, setBusy] = useState(false)
   const [pick, setPick] = useState(false)
@@ -662,20 +662,14 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
     await shareCard(s, lift)
     setBusy(false)
   }
-  const train = (k: Big3) => go({ name: 'lift', lift: k, from: 'home' })
+  // 홈 위 카드가 이 종목 카드로 바뀐다
+  const train = (k: Big3 | 'O' | 'E') => go(k === 'E' ? { name: 'etc' } : { name: 'lift', lift: k })
   return (
     <div className="screen" style={{ background: t.tier.deep, color: '#FFFFFF' }}>
-      {/* 뒤로: 종목 화면 헤더와 같은 자리·모양 ('white'로 써야 다크 모드 색 바꾸기에 안 걸림) */}
-      <header style={{ display: 'flex', alignItems: 'center', padding: '12px 12px 0 8px', flexShrink: 0 }}>
-        <button onClick={() => go({ name: 'home' })} aria-label={L('홈으로', 'Home')} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </button>
-      </header>
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: '0 24px', textAlign: 'center' }}>
+      {/* 홈 위 카드 안에서 열린다 (뒤로가기 없음, 아래로 내려 닫기) */}
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: '16px 24px 0', textAlign: 'center' }}>
         <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: 2, opacity: 0.9, ...step(0) }}>{lift ? `${TH[lift].tab.toUpperCase()} TIER` : 'BIG 3 TIER'}</span>
-        <BigBadge i={t.tier.i} out={out} inn={inn} fill={fill} style={{ animation: intro ? 'tierSoft 700ms ease 80ms both' : 'up 520ms cubic-bezier(0.2,0.8,0.2,1) both' }} />
+        <BigBadge i={t.tier.i} out={out} inn={inn} fill={fill} style={{ animation: intro ? 'tierSoft 700ms ease 420ms both' : 'up 520ms cubic-bezier(0.2,0.8,0.2,1) both' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, ...step(1) }}>
           <h1 style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>{t.tier.name()}</h1>
           {/* DOTS(종목은 1RM)와 상위 %를 두 줄로 */}
@@ -714,12 +708,13 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
           ))}
         </div>
       </main>
-      <div style={{ padding: '12px 20px var(--safe-bot)', display: 'flex', gap: 8, ...step(4) }}>
-        <button disabled={busy} onClick={share} style={{ flex: 1, height: 56, borderRadius: 14, background: 'rgba(255,255,255,0.16)', color: '#FFFFFF', fontSize: 17, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      {/* 공유는 작은 글씨, 그 아래 훈련하기 */}
+      <div style={{ padding: '8px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, ...step(4) }}>
+        <button disabled={busy} onClick={share} style={{ height: 40, padding: '0 12px', color: '#FFFFFF', fontSize: 14, fontWeight: 700, opacity: 0.9, display: 'flex', alignItems: 'center', gap: 6 }}>
           <ShareIcon color="#FFFFFF" />
           {busy ? L('만드는 중…', 'Making…') : L('공유', 'Share')}
         </button>
-        <button onClick={() => (lift ? train(lift) : setPick(true))} style={{ flex: 1.6, height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 800 }}>
+        <button onClick={() => (lift ? train(lift) : setPick(true))} style={{ width: '100%', height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 800 }}>
           {lift ? L(`${TH[lift].name} 훈련하기`, `Train ${TH[lift].tab}`) : L('훈련하기', 'Train')}
         </button>
       </div>
@@ -732,6 +727,17 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
                 <CardFace k={k} est={cardEst(s, k)} live={s.active?.lift === k} main={mainText(s, k)} />
               </button>
             ))}
+          </div>
+          {/* 홈처럼 아래 OHP · ETC */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            {(['O', 'E'] as const).map((k) => {
+              const th = k === 'E' ? ETC_TH : TH[k]
+              return (
+                <button key={k} onClick={() => train(k)} aria-label={k === 'E' ? L('자유 훈련', 'Free training') : L('OHP 훈련하기', 'Train OHP')} style={{ height: 56, borderRadius: 16, background: th.acc, color: th.on, padding: '0 16px', textAlign: 'left', fontSize: 20, fontWeight: 900 }}>
+                  {k === 'E' ? 'ETC' : 'OHP'}
+                </button>
+              )
+            })}
           </div>
         </Sheet>
       )}
