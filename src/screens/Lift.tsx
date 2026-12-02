@@ -10,7 +10,7 @@ import { progOf, step as stepOf, tabLifts, useApp } from '../store'
 import { OhpRmSheet } from './Ohp'
 import { LiftTabs } from './Etc'
 import { TH, fmt, md, rpeText } from '../theme'
-import { Confirm, LiftChart, PillToggle, RangeTabs, Sheet, SummaryRows, ts } from '../ui'
+import { Confirm, LiftChart, ModeButton, RangeHold, Sheet, SummaryRows, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
 import { latestEst, liftPoints } from './Home'
@@ -190,7 +190,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           )}
         </h1>
 
-        {/* 1RM 추이: 제목 · 그래프 · 기간을 한 칸으로 */}
+        {/* 1RM 추이: 제목 · 버튼 · 그래프 · 추정 1RM/1RM/목표를 한 칸으로 */}
         <section style={{ display: 'flex', flexDirection: 'column', gap: 4, background: 'var(--fill2)', borderRadius: 14, padding: '10px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -199,15 +199,15 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
                 {goal === null ? '' : goal > p.oneRM ? L(`목표까지 ${fmt(goal - p.oneRM)}${u}`, `${fmt(goal - p.oneRM)}${u} to goal`) : L('목표 달성', 'Goal reached')}
               </span>
             </h2>
-            <PillToggle value={mode === 'est' ? 0 : 1} onToggle={toggle} a={L('추정', 'Est.')} b={L('실제', 'Actual')} label={L('그래프 기준 바꾸기', 'Switch chart')} />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <ModeButton est={mode === 'est'} onToggle={toggle} />
+              <RangeHold value={range} options={['cycle', '1m', '3m', '6m', '1y', 'all']} onChange={setRange} />
+            </div>
           </div>
           <button type="button" onClick={toggle} aria-label={L('눌러서 추정과 실제 전환', 'Tap to switch estimated and actual')} style={{ display: 'block', width: '100%' }}>
             <LiftChart lift={lift} pts={liftPoints(s, lift, mode)} range={range} cycleStart={s.lifts[lift].cycleStart} />
           </button>
-          <RangeTabs value={range} options={['cycle', '1m', '3m', '6m', '1y', 'all']} onChange={setRange} compact />
-        </section>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, background: 'var(--fill2)', borderRadius: 14, padding: '6px 14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, borderTop: '1px solid var(--line)', marginTop: 6, padding: '8px 2px 0' }}>
           {(
             [
               [L('추정 1RM', 'Est. 1RM'), est],
@@ -230,7 +230,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               <span style={{ fontSize: 15, fontWeight: 700, color: th.text, lineHeight: '25px' }}>{L('바꾸기 ›', 'Change ›')}</span>
             </button>
           )}
-        </div>
+          </div>
+        </section>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

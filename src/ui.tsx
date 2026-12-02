@@ -327,6 +327,74 @@ export function RangeTabs({ value, options, onChange, compact }: { value: Range;
   )
 }
 
+const chipBtn: CSSProperties = { height: 32, padding: '0 12px', borderRadius: 999, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', whiteSpace: 'nowrap', touchAction: 'none' }
+
+/** 추정 ↔ 실제: 누를 때마다 바뀌는 버튼 하나 */
+export function ModeButton({ est, onToggle }: { est: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" onClick={onToggle} aria-label={L('그래프 기준 바꾸기 (추정/실제)', 'Switch chart (est./actual)')} style={chipBtn}>
+      {est ? L('추정', 'Est.') : L('실제', 'Actual')}
+    </button>
+  )
+}
+
+/** 기간 버튼 하나: 누르면 다음 기간, 꾹 누르면 기간 줄이 떠서 손가락을 옆으로 밀어 고르고 떼면 정해진다 */
+export function RangeHold({ value, options, onChange }: { value: Range; options: Range[]; onChange: (r: Range) => void }) {
+  const [pick, setPick] = useState<number | null>(null)
+  const timer = useRef(0)
+  const x0 = useRef(0)
+  const held = useRef(false)
+  const cur = Math.max(0, options.indexOf(value))
+  const STEP = 44
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+  return (
+    <div style={{ position: 'relative' }} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop}>
+      {pick !== null && (
+        <div role="listbox" aria-label={L('그래프 기간', 'Chart range')} style={{ position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', zIndex: 5, display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,0.18)' }}>
+          {options.map((r, i) => (
+            <span key={r} role="option" aria-selected={i === pick} style={{ width: STEP, height: 30, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: i === pick ? 800 : 500, background: i === pick ? 'var(--ink)' : 'transparent', color: i === pick ? 'var(--onInk)' : 'var(--mute)' }}>
+              {rangeName(r)}
+            </span>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        aria-label={L(`그래프 기간 ${rangeName(value)} (누르면 다음, 꾹 눌러 밀어서 고르기)`, `Chart range ${rangeName(value)} (tap for next, hold and slide to pick)`)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          x0.current = e.clientX
+          timer.current = window.setTimeout(() => setPick(cur), 350)
+        }}
+        onPointerMove={(e) => {
+          if (pick === null) return
+          const i = Math.min(options.length - 1, Math.max(0, cur + Math.round((e.clientX - x0.current) / STEP)))
+          if (i !== pick) setPick(i)
+        }}
+        onPointerUp={() => {
+          clearTimeout(timer.current)
+          if (pick === null) return
+          held.current = true
+          onChange(options[pick])
+          setPick(null)
+        }}
+        onPointerCancel={() => {
+          clearTimeout(timer.current)
+          setPick(null)
+        }}
+        onClick={() => {
+          // 꾹 눌러 고른 뒤 따라오는 click은 무시
+          if (held.current) return void (held.current = false)
+          onChange(options[(cur + 1) % options.length])
+        }}
+        style={chipBtn}
+      >
+        {rangeName(options[pick ?? cur])}
+      </button>
+    </div>
+  )
+}
+
 /** 기간 [시작, 끝]: 끝은 오늘, 시작은 기간만큼 전 (전체는 첫 기록, 사이클은 사이클 시작일). 첫 기록보다 앞으로는 안 간다 */
 function rangeOf(range: Range, all: { t: number }[], cycleStart?: string): [number, number] {
   const end = ts(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))
