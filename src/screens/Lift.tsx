@@ -190,7 +190,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           )}
         </h1>
 
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {/* 1RM 추이: 제목 · 그래프 · 기간을 한 칸으로 */}
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 4, background: 'var(--fill2)', borderRadius: 14, padding: '10px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('1RM 추이', '1RM trend')}

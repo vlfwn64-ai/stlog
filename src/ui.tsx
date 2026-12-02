@@ -433,17 +433,13 @@ export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts
   return (
     <svg width="100%" viewBox="0 0 350 108" aria-hidden="true" style={{ display: 'block' }}>
       <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
         <clipPath id={`${gid}c`}>
           <rect x={x0} y="0" width={x1 - x0 + 6} height={bot + 1} />
         </clipPath>
       </defs>
       {[hi, mid, lo].map((v) => (
         <g key={v}>
-          <line x1="34" x2="344" y1={Y(v)} y2={Y(v)} stroke="#F2F4F6" strokeWidth="1" />
+          <line x1="34" x2="344" y1={Y(v)} y2={Y(v)} style={{ stroke: 'var(--line)' }} strokeWidth="1" />
           <text x="28" y={Y(v) + 3} fontSize="10" fill="#6B7684" textAnchor="end">
             {v}
           </text>
@@ -452,14 +448,13 @@ export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts
       {sl && (
         <>
           <g clipPath={`url(#${gid}c)`}>
-            <path d={`${sl.d} L${sl.x1},${bot} L${sl.x0},${bot} Z`} fill={`url(#${gid})`} />
             <path d={sl.d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           </g>
           {sl.inside.map((p, i) => (
-            <circle key={i} cx={X(p.t)} cy={Y(p.y)} r={2.5} style={{ fill: 'var(--bg)' }} stroke={color} strokeWidth="2" />
+            <circle key={i} cx={X(p.t)} cy={Y(p.y)} r={2.5} style={{ fill: 'var(--fill2)' }} stroke={color} strokeWidth="2" />
           ))}
           <circle cx={sl.last.x} cy={sl.last.y} r={4} fill={color} />
-          <text x={sl.last.x} y={Math.max(10, +(sl.last.y - 10).toFixed(1))} fontSize="12" fontWeight="700" fill="#191F28" textAnchor="end" style={{ stroke: 'var(--bg)', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
+          <text x={sl.last.x} y={Math.max(10, +(sl.last.y - 10).toFixed(1))} fontSize="12" fontWeight="700" fill="#191F28" textAnchor="end" style={{ stroke: 'var(--fill2)', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
             {sl.last.v}
           </text>
         </>

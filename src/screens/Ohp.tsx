@@ -124,7 +124,7 @@ export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
           )}
         </h1>
 
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4, background: 'var(--fill2)', borderRadius: 14, padding: '10px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700 }}>{L('1RM 추이', '1RM trend')}</h2>
             <PillToggle value={mode === 'est' ? 0 : 1} onToggle={toggle} a={L('추정', 'Est.')} b={L('실제', 'Actual')} label={L('그래프 기준 바꾸기', 'Switch chart')} />
