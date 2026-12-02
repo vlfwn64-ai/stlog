@@ -15,7 +15,9 @@ import Test from './screens/Test'
 import Tutorial from './screens/Tutorial'
 import Workout from './screens/Workout'
 import Admin from './screens/Admin'
+import Notices from './screens/Notices'
 import { EtcLift, EtcLobby } from './screens/Etc'
+import { GroupEdit } from './screens/Group'
 import type { EtcItem } from './store'
 
 export type Tab = 'grow' | 'home' | 'rec' | 'menu'
@@ -34,9 +36,11 @@ export type Route =
   | { name: 'test'; lift: LiftKey }
   | { name: 'edit'; id: string; back: Route }
   | { name: 'etc'; from?: 'home' | 'left' | 'right' }
-  | { name: 'etcLobby' }
+  | { name: 'etcLobby'; pick?: boolean; ask?: 'end' }
   | { name: 'etcWorkout' }
-  | { name: 'etcLog'; id: string; back?: Route }
+  | { name: 'etcLog'; id: string; back?: Route; pick?: boolean }
+  | { name: 'group'; id: string; back: Route }
+  | { name: 'notices' }
   | { name: 'etcEdit'; id: string; i: number; ex?: EtcItem['ex']; back: Route }
 
 export type Go = (r: Route) => void
@@ -119,6 +123,7 @@ export default function App() {
   // 설정은 하단 탭 맨 오른쪽 (예전 'menu' 화면으로 오면 그 탭으로)
   else if (route.name === 'menu') view = <Home go={go} tab="menu" />
   else if (route.name === 'admin') view = <Admin go={go} />
+  else if (route.name === 'notices') view = <Notices go={go} />
   else if (route.name === 'tutorial') view = <Tutorial onDone={() => go({ name: route.back ?? 'home' })} />
   // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면
   else if (route.name === 'lift' && route.lift === 'O' && !hasOhp(s)) view = <OhpFree go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
@@ -127,9 +132,10 @@ export default function App() {
   else if (route.name === 'edit') view = <Workout key={route.id} go={go} editId={route.id} back={route.back} />
   else if (route.name === 'add') view = <Workout key={`add-${route.date}-${route.lift}`} go={go} add={{ date: route.date, lift: route.lift }} back={route.back} />
   else if (route.name === 'etc') view = <EtcLift go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />
-  else if (route.name === 'etcLobby') view = <EtcLobby go={go} />
-  else if (route.name === 'etcLog') view = <EtcLobby key={route.id} go={go} logId={route.id} back={route.back} />
-  else if (route.name === 'etcWorkout') view = <Workout key="etc" go={go} etc="active" />
+  else if (route.name === 'etcLobby') view = <EtcLobby key={`lobby-${route.pick ? 'p' : ''}${route.ask ?? ''}`} go={go} pick={route.pick} ask={route.ask} />
+  else if (route.name === 'etcLog') view = <EtcLobby key={route.id} go={go} logId={route.id} back={route.back} pick={route.pick} />
+  else if (route.name === 'group') view = <GroupEdit key={route.id} id={route.id} go={go} back={route.back} />
+  else if (route.name === 'etcWorkout') view = <Workout key={`etc-${s.etcActive?.open ?? ''}`} go={go} etc="active" />
   else if (route.name === 'etcEdit') view = <Workout key={`etc-${route.id}-${route.i}`} go={go} etc={{ id: route.id, i: route.i, ex: route.ex }} back={route.back} />
   else if (route.name === 'result') view = <Result id={route.id} go={go} />
   else if (route.name === 'test') view = <Test lift={route.lift} go={go} />

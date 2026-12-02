@@ -33,6 +33,8 @@ export interface Settings {
   body?: Body
   /** OHP 1RM을 직접 정했는지 (안 정했으면 OHP 화면에 처음 들어갈 때 묻는다) */
   ohpRmSet?: boolean
+  /** 알림을 마지막으로 본 시각 (그 뒤 글은 안 읽은 글, ISO) */
+  noticeSeen?: string
 }
 
 export interface Body {
@@ -99,10 +101,26 @@ export interface SessionLog {
   next?: { top: number; backoff: number; topChange: number; boChange: number; advanced: boolean; stage: number; newCycle?: boolean }
 }
 
+/** 머신 높낮이·위치 조절 한 칸 (예: 가슴 패드 높이 3) */
+export interface EtcAdj {
+  name: string
+  value: string
+}
+
 /** 자유 훈련(ETC)의 운동 하나 */
 export interface EtcItem {
   ex: ExerciseRef & { mus: string[]; sec: string[] }
   sets: SetRow[]
+  /** 머신 회사 (파나타·사이벡스 등). 같은 회사로 한 지난 무게를 불러온다 */
+  brand?: string
+  /** 높낮이·위치 조절 */
+  adj?: EtcAdj[]
+  /** 자유 메모 */
+  memo?: string
+  /** 이 운동 무게 단위 (없으면 설정 단위). 머신마다 kg/lb가 달라서 운동마다 기억 */
+  unit?: Unit
+  /** 지금 하는 자유 훈련에서 '기록 완료'를 눌렀는지 */
+  fin?: boolean
 }
 
 /** 자유 훈련 한 번 (여러 운동) */
@@ -113,16 +131,24 @@ export interface EtcLog {
   start: number
   end: number
   items: EtcItem[]
+  /** 3대 훈련에서 '이어서 자유 훈련하기'로 했으면 그 세션 id (기록 탭에서 한 묶음) */
+  after?: string
 }
 
 /** 지금 하는 자유 훈련 */
 export interface EtcActive {
   date: string
   start: number
-  items: EtcItem[]
-  /** 지금 기록 중인 운동 */
-  cur?: EtcItem
+  /** 고른 운동 (고른 순서, 로비에서 꾹 눌러 바꿈). 끝낸 운동은 fin */
+  list: EtcItem[]
+  /** 지금 기록 화면에 연 운동 (list 번호) */
+  open?: number
   rest?: RestState
+  /** 3대 훈련에서 이어서 한 자유 훈련이면 그 세션 id */
+  after?: string
+  /** 예전 저장 형식 (끝낸 운동 · 기록 중인 운동) → list로 바꿔 읽는다 */
+  items?: EtcItem[]
+  cur?: EtcItem
 }
 
 export interface TestLog {
@@ -206,10 +232,18 @@ export function withOhp(s: AppState): AppState {
   return { ...s, lifts: { ...s.lifts, O: { ...initLift(s.settings.program, 'O', rm, st), cycleStart: today(), cycle: 1 } } }
 }
 
+/** 예전 자유 훈련 형식(items + cur)을 list로 */
+export function normEtcActive(a: EtcActive | undefined): EtcActive | undefined {
+  if (!a || a.list) return a
+  const done = (a.items ?? []).map((it) => ({ ...it, fin: true }))
+  const list = a.cur ? [...done, a.cur] : done
+  return { date: a.date, start: a.start, rest: a.rest, list, open: a.cur ? list.length - 1 : undefined }
+}
+
 /** 불러온 기록 정리: OHP 상태 채우기 + 세션 추정 1RM을 지금 공식으로 다시 계산 */
 export function prepare(s: AppState): AppState {
   const o = withOhp(s)
-  return { ...o, sessions: o.sessions.map(recalcE1rm) }
+  return { ...o, sessions: o.sessions.map(recalcE1rm), etcActive: normEtcActive(o.etcActive) }
 }
 
 /** 지금 프로그램이 OHP를 처방하는지 (아니면 OHP는 자유 기록 + 1RM 추이만) */

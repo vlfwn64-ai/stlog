@@ -135,7 +135,7 @@ export default function Result({ id, go }: { id: string; go: Go }) {
         <button
           onClick={() => {
             // 운동 시간은 3대 훈련 시작부터 이어서
-            startEtc(log.start)
+            startEtc(log.start, log.id)
             go({ name: 'etcLobby' })
           }}
           style={{ width: '100%', height: 56, borderRadius: 14, background: ETC_TH.acc, color: ETC_TH.on, fontSize: 17, fontWeight: 700 }}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Exercise } from "../exercises";
 import {
@@ -13,10 +13,11 @@ import {
 import {
   addCustomExercise,
   deleteEtc,
-  dropEtcItem,
   finishEtc,
   cancelEtc,
-  pickEtc,
+  moveEtcItem,
+  openEtc,
+  pickEtcMany,
   removeEtcItem,
   startEtc,
 } from "../actions";
@@ -230,7 +231,7 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
                 flexShrink: 0,
               }}
             >
-              <b style={{ fontSize: 16 }}>{bestLine(item.sets, u)}</b>
+              <b style={{ fontSize: 16 }}>{bestLine(item.sets, item.unit ?? u)}</b>
               <span style={{ fontSize: 12, color: "var(--mute)" }}>
                 {md(date)}
               </span>
@@ -363,19 +364,28 @@ export function EtcLobby({
   go,
   logId,
   back,
+  pick: pickAsk,
+  ask: askEnd,
 }: {
   go: Go;
   logId?: string;
   back?: Route;
+  /** 들어오자마자 종목 선택 열기 */
+  pick?: boolean;
+  /** 들어오자마자 '자유 훈련을 끝낼까요?' */
+  ask?: "end";
 }) {
   const s = useApp();
-  const u = s.settings.unit;
   const a = s.etcActive;
   const log = logId ? (s.etcLogs ?? []).find((l) => l.id === logId) : undefined;
-  // 지난 날짜에 새로 만든 빈 기록이면 종목 선택부터 연다
-  const [pick, setPick] = useState(!!log && !log.items.length);
-  const [ask, setAsk] = useState<null | "end" | "delete" | "leave">(null);
-  const items = log ? log.items : (a?.items ?? []);
+  // 새로 시작했거나(운동 없음) 종목 추가로 들어오면 종목 선택부터
+  const [pick, setPick] = useState(
+    !!pickAsk || (log ? !log.items.length : !a?.list.length),
+  );
+  const [ask, setAsk] = useState<null | "end" | "delete" | "leave">(
+    askEnd ?? null,
+  );
+  const items = log ? log.items : (a?.list ?? []);
 
   useEffect(() => {
     if (logId ? !log : !a) go(back ?? { name: "home" });
@@ -384,19 +394,21 @@ export function EtcLobby({
 
   const minutes = (start: number, end: number) =>
     Math.max(1, Math.round((end - start) / 60000));
+  const doneSets = (it: EtcItem) => it.sets.filter((r) => r.done).length;
 
   if (ask === "end" && a) {
-    const sets = items.reduce((n, it) => n + it.sets.length, 0);
+    const sets = items.reduce((n, it) => n + doneSets(it), 0);
+    const used = items.filter((it) => doneSets(it)).length;
     return (
       <Confirm
         eyebrow={`ETC · ${dayTitle(a.date)}`}
         title={
-          items.length
+          used
             ? L("자유 훈련을 끝낼까요?", "Finish free training?")
             : L("기록 없이 끝낼까요?", "End without logging?")
         }
         rows={[
-          [L("운동", "Exercises"), L(`${items.length}종목`, `${items.length}`)],
+          [L("운동", "Exercises"), L(`${used}종목`, `${used}`)],
           [L("세트", "Sets"), L(`총 ${sets}세트`, `${sets} sets`)],
           [
             L("운동 시간", "Time"),
@@ -416,7 +428,7 @@ export function EtcLobby({
     );
   }
   if (ask === "leave" && a) {
-    const sets = items.reduce((n, it) => n + it.sets.length, 0);
+    const sets = items.reduce((n, it) => n + doneSets(it), 0);
     return (
       <Confirm
         eyebrow={`ETC · ${L("기록 중", "Recording")}`}
@@ -474,7 +486,15 @@ export function EtcLobby({
           <button
             aria-label={L("뒤로", "Back")}
             onClick={() => {
-              if (!log) return setAsk("leave");
+              if (!log) {
+                // 아직 운동을 안 골랐으면 묻지 않고 나간다
+                if (!items.length) {
+                  go({ name: "home" });
+                  cancelEtc();
+                  return;
+                }
+                return setAsk("leave");
+              }
               // 운동을 하나도 안 넣은 지난 기록은 남기지 않는다
               if (!log.items.length) deleteEtc(log.id);
               go(back ?? { name: "home", tab: "rec" });
@@ -527,113 +547,33 @@ export function EtcLobby({
           padding: "8px 20px 0",
         }}
       >
-        {a?.cur && !log && (
-          <button
-            onClick={() => go({ name: "etcWorkout" })}
-            style={{
-              ...card,
-              border: `2px solid ${ETC_TH.line}`,
-              background: ETC_TH.tint,
-              textAlign: "left",
-            }}
-          >
-            <span style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-              <span
-                style={{ fontSize: 12, fontWeight: 700, color: ETC_TH.text }}
-              >
-                {L("기록 중", "In progress")}
-              </span>
-              <span style={{ fontSize: 16, fontWeight: 700 }}>
-                {L(a.cur.ex.ko, a.cur.ex.en)}
-              </span>
-            </span>
-            <span style={{ fontSize: 14, fontWeight: 700, color: ETC_TH.text }}>
-              {L("이어서 ›", "Resume ›")}
-            </span>
-          </button>
-        )}
-        {items.length > 0 && (
-          <span
-            style={{
-              fontSize: 13,
-              fontWeight: 700,
-              color: "var(--sub)",
-              padding: "4px 4px 0",
-            }}
-          >
-            {log
-              ? L(
-                  `${items.length}종목 · 운동을 눌러 고쳐요`,
-                  `${items.length} exercises · tap to edit`,
-                )
-              : L(
-                  `오늘 한 운동 ${items.length}종목`,
-                  `${items.length} done today`,
-                )}
-          </span>
-        )}
-        {items.map((it, i) => (
-          <div key={`${it.ex.id}-${i}`} style={card}>
-            <button
-              onClick={() =>
-                log
-                  ? go({
-                      name: "etcEdit",
-                      id: log.id,
-                      i,
-                      back: { name: "etcLog", id: log.id, back },
-                    })
-                  : undefined
-              }
-              disabled={!log}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                display: "flex",
-                flexDirection: "column",
-                textAlign: "left",
-                gap: 2,
-              }}
-            >
-              <span style={{ fontSize: 16, fontWeight: 700 }}>
-                {L(it.ex.ko, it.ex.en)}
-              </span>
-              <span
-                className="num"
-                style={{ fontSize: 13, color: "var(--sub)" }}
-              >
-                {setsLine(it.sets, u)}
-              </span>
-            </button>
-            {!log && (
-              <button
-                aria-label={L("이 운동 빼기", "Remove")}
-                onClick={() => removeEtcItem(i)}
-                style={{
-                  width: 36,
-                  height: 36,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "var(--mute)",
+        {log
+          ? log.items.map((it, i) => (
+              <LobbyRow
+                key={`${it.ex.id}-${i}`}
+                n={i + 1}
+                it={it}
+                right={L(`${it.sets.length}세트 ›`, `${it.sets.length} sets ›`)}
+                onOpen={() =>
+                  go({
+                    name: "etcEdit",
+                    id: log.id,
+                    i,
+                    back: { name: "etcLog", id: log.id, back },
+                  })
+                }
+              />
+            ))
+          : a && (
+              <DragList
+                list={a.list}
+                open={a.open}
+                onOpen={(i) => {
+                  openEtc(i);
+                  go({ name: "etcWorkout" });
                 }}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
+              />
             )}
-          </div>
-        ))}
       </main>
       <div
         style={{
@@ -665,16 +605,18 @@ export function EtcLobby({
           onClick={() => setPick(true)}
           style={{ ...bigBtn(ETC_TH.acc, ETC_TH.on), flex: 1 }}
         >
-          {log
-            ? L("+ 운동 추가", "+ Add exercise")
+          {log || items.length
+            ? L("+ 종목 추가", "+ Add exercise")
             : L("종목 선택", "Pick exercise")}
         </button>
       </div>
       {pick && (
         <EtcPicker
+          multi={log ? undefined : { offset: items.length }}
           onClose={() => setPick(false)}
-          onStart={(e) => {
+          onStart={(es) => {
             setPick(false);
+            const e = es[0];
             if (log)
               return go({
                 name: "etcEdit",
@@ -683,12 +625,247 @@ export function EtcLobby({
                 ex: { id: e.id, ko: e.ko, en: e.en, mus: e.mus, sec: e.sec },
                 back: { name: "etcLog", id: log.id, back },
               });
-            if (a?.cur) dropEtcItem();
-            pickEtc(e);
+            pickEtcMany(es);
             go({ name: "etcWorkout" });
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** 로비 한 줄: 번호(끝냈으면 체크) · 운동 이름 · 머신 회사 · 오른쪽 세트 */
+function LobbyRow({
+  n,
+  it,
+  right,
+  hi,
+  done,
+  onOpen,
+  onRemove,
+  lifted,
+  grip,
+}: {
+  n: number;
+  it: EtcItem;
+  right: string;
+  hi?: boolean;
+  done?: boolean;
+  onOpen: () => void;
+  onRemove?: () => void;
+  lifted?: boolean;
+  grip?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        minHeight: 64,
+        padding: "8px 6px 8px 12px",
+        borderRadius: 16,
+        border: `2px solid ${hi ? ETC_TH.line : "transparent"}`,
+        background: lifted ? "var(--surface)" : hi ? ETC_TH.tint : "var(--fill2)",
+        boxShadow: lifted ? "0 12px 28px rgba(25,31,40,0.22)" : undefined,
+        transform: lifted ? "scale(1.03)" : undefined,
+        transition: "box-shadow 150ms, transform 150ms",
+      }}
+    >
+      <button
+        onClick={onOpen}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          textAlign: "left",
+          alignSelf: "stretch",
+        }}
+      >
+        <span
+          className="num"
+          aria-hidden="true"
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 15,
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 15,
+            fontWeight: 800,
+            background: done || hi ? ETC_TH.acc : "var(--bg)",
+            color: done || hi ? ETC_TH.on : ETC_TH.text,
+            border: done || hi ? "none" : "2px solid var(--line2)",
+          }}
+        >
+          {done ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={ETC_TH.on} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+          ) : (
+            n
+          )}
+        </span>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: 6 }}>
+          <span style={{ fontSize: 16, fontWeight: 700 }}>{L(it.ex.ko, it.ex.en)}</span>
+          {it.brand && (
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--mute)" }}>{it.brand}</span>
+          )}
+        </span>
+        <span className="num" style={{ fontSize: 14, fontWeight: 700, color: ETC_TH.text, whiteSpace: "nowrap" }}>
+          {right}
+        </span>
+      </button>
+      {grip ? (
+        <span aria-hidden="true" style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", color: ETC_TH.text, flexShrink: 0 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M5 8h14M5 12h14M5 16h14" />
+          </svg>
+        </span>
+      ) : onRemove ? (
+        <button
+          aria-label={L("이 운동 빼기", "Remove")}
+          onClick={onRemove}
+          style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mute)", flexShrink: 0 }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      ) : (
+        <span style={{ width: 8, flexShrink: 0 }} />
+      )}
+    </div>
+  );
+}
+
+/** 오늘 고른 운동 목록: 줄을 꾹 누르면 들려서 위아래로 끌어 순서를 바꾼다 */
+function DragList({
+  list,
+  open,
+  onOpen,
+}: {
+  list: EtcItem[];
+  open?: number;
+  onOpen: (i: number) => void;
+}) {
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
+  const press = useRef<{ i: number; x: number; y: number; t: number } | null>(null);
+  const [drag, setDrag] = useState<{ i: number; y0: number; dy: number; to: number } | null>(null);
+  const dragRef = useRef(drag);
+  dragRef.current = drag;
+  /** 끌고 난 직후의 눌림(열기)은 무시 */
+  const justDragged = useRef(false);
+
+  // 끄는 중에는 화면이 같이 스크롤되지 않게
+  useEffect(() => {
+    if (!drag) return;
+    const stop = (e: TouchEvent) => e.preventDefault();
+    document.addEventListener("touchmove", stop, { passive: false });
+    return () => document.removeEventListener("touchmove", stop);
+  }, [!!drag]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const targetAt = (i: number, y: number) => {
+    // 끄는 줄의 가운데가 어느 줄 위에 있나
+    let to = i;
+    refs.current.forEach((el, j) => {
+      if (!el || j === i) return;
+      const r = el.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      if (j < i && y < mid) to = Math.min(to, j);
+      if (j > i && y > mid) to = Math.max(to, j);
+    });
+    return to;
+  };
+
+  const end = () => {
+    const d = dragRef.current;
+    if (press.current) window.clearTimeout(press.current.t);
+    press.current = null;
+    if (!d) return;
+    justDragged.current = true;
+    setTimeout(() => (justDragged.current = false), 50);
+    setDrag(null);
+    if (d.to !== d.i) moveEtcItem(d.i, d.to);
+  };
+
+  const rowH = drag ? (refs.current[drag.i]?.getBoundingClientRect().height ?? 64) + 8 : 0;
+  return (
+    <div
+      style={{ display: "flex", flexDirection: "column", gap: 8 }}
+      onPointerMove={(e) => {
+        const p = press.current;
+        if (p && !dragRef.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) {
+          window.clearTimeout(p.t);
+          press.current = null;
+        }
+        const d = dragRef.current;
+        if (d) setDrag({ ...d, dy: e.clientY - d.y0, to: targetAt(d.i, e.clientY) });
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {list.map((it, i) => {
+        const done = !!it.fin;
+        const n = it.sets.filter((r) => r.done).length;
+        const right = done || n || i === open ? L(`${n}/${it.sets.length}세트 ›`, `${n}/${it.sets.length} sets ›`) : L("시작 ›", "Start ›");
+        const isDrag = drag?.i === i;
+        // 끄는 줄이 지나간 자리의 줄들은 한 칸씩 비켜 준다
+        let shift = 0;
+        if (drag && !isDrag) {
+          if (drag.i < i && i <= drag.to) shift = -rowH;
+          if (drag.to <= i && i < drag.i) shift = rowH;
+        }
+        return (
+          <div
+            key={`${it.ex.id}-${i}`}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            onPointerDown={(e) => {
+              const y0 = e.clientY;
+              const t = window.setTimeout(() => {
+                press.current = null;
+                navigator.vibrate?.(10);
+                setDrag({ i, y0, dy: 0, to: i });
+              }, 400);
+              press.current = { i, x: e.clientX, y: e.clientY, t };
+            }}
+            onClickCapture={(e) => {
+              if (justDragged.current) {
+                e.stopPropagation();
+                e.preventDefault();
+              }
+            }}
+            style={{
+              position: "relative",
+              zIndex: isDrag ? 2 : undefined,
+              transform: isDrag ? `translateY(${drag.dy}px)` : shift ? `translateY(${shift}px)` : undefined,
+              transition: isDrag ? "none" : "transform 160ms ease",
+              WebkitUserSelect: "none",
+              userSelect: "none",
+              WebkitTouchCallout: "none",
+            }}
+          >
+            <LobbyRow
+              n={i + 1}
+              it={it}
+              right={right}
+              hi={i === open && !done}
+              done={done}
+              lifted={isDrag}
+              grip={isDrag}
+              onOpen={() => onOpen(i)}
+              onRemove={done ? undefined : () => removeEtcItem(i)}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -700,9 +877,13 @@ const PAGE = 60;
 function EtcPicker({
   onStart,
   onClose,
+  multi,
 }: {
-  onStart: (e: Exercise) => void;
+  /** 하나만 고를 때(지난 기록에 추가) 고른 운동 하나, 여러 개 고를 때 고른 순서대로 */
+  onStart: (es: Exercise[]) => void;
   onClose: () => void;
+  /** 여러 개 고르기: 번호는 offset + 1부터 (로비에 이미 있는 운동 다음) */
+  multi?: { offset: number };
 }) {
   const s = useApp();
   const [db, setDb] = useState<Exercise[] | null>(null);
@@ -710,7 +891,7 @@ function EtcPicker({
   const [eq, setEq] = useState(-1);
   /** 부위 칩 (-1 = 전체) */
   const [body, setBody] = useState(-1);
-  const [sel, setSel] = useState<Exercise | null>(null);
+  const [sel, setSel] = useState<Exercise[]>([]);
   const [shown, setShown] = useState(PAGE);
   const [adding, setAdding] = useState(false);
 
@@ -747,7 +928,7 @@ function EtcPicker({
         onSave={(e) => {
           addCustomExercise(e);
           setAdding(false);
-          setSel(e);
+          setSel(multi ? [...sel, e] : [e]);
           setQ("");
           setEq(-1);
           setBody(-1);
@@ -892,18 +1073,28 @@ function EtcPicker({
         </span>
       )}
       <div
-        role="radiogroup"
+        role={multi ? "group" : "radiogroup"}
         aria-label={L("운동", "Exercises")}
         style={{ display: "flex", flexShrink: 0, flexDirection: "column" }}
       >
         {list.slice(0, shown).map((e) => {
-          const on = sel?.id === e.id;
+          const at = sel.findIndex((x) => x.id === e.id);
+          const on = at >= 0;
           return (
             <button
               key={e.id}
-              role="radio"
+              role={multi ? "checkbox" : "radio"}
               aria-checked={on}
-              onClick={() => setSel(on ? null : e)}
+              aria-label={on && multi ? L(`${L(e.ko, e.en)}, ${multi.offset + at + 1}번째`, `${e.en}, #${multi.offset + at + 1}`) : undefined}
+              onClick={() =>
+                setSel(
+                  on
+                    ? sel.filter((x) => x.id !== e.id)
+                    : multi
+                      ? [...sel, e]
+                      : [e],
+                )
+              }
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -943,19 +1134,28 @@ function EtcPicker({
                   justifyContent: "center",
                 }}
               >
-                {on && (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                {on && multi ? (
+                  <span
+                    className="num"
+                    style={{ color: "#fff", fontSize: 15, fontWeight: 800 }}
                   >
-                    <path d="M5 12l5 5 9-10" />
-                  </svg>
+                    {multi.offset + at + 1}
+                  </span>
+                ) : (
+                  on && (
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 12l5 5 9-10" />
+                    </svg>
+                  )
                 )}
               </span>
             </button>
@@ -1004,19 +1204,23 @@ function EtcPicker({
         }}
       >
         <button
-          disabled={!sel}
-          onClick={() => sel && onStart(sel)}
+          disabled={!sel.length}
+          onClick={() => sel.length && onStart(sel)}
           style={{
             ...bigBtn(
-              sel ? "var(--ink)" : "var(--fill)",
-              sel ? "var(--onInk)" : "var(--mute)",
+              sel.length ? "var(--ink)" : "var(--fill)",
+              sel.length ? "var(--onInk)" : "var(--mute)",
             ),
             width: "100%",
           }}
         >
-          {sel
-            ? L(`${sel.ko} 시작`, `Start ${sel.en}`)
-            : L("운동을 골라 주세요", "Pick an exercise")}
+          {!sel.length
+            ? L("운동을 골라 주세요", "Pick an exercise")
+            : !multi
+              ? L(`${sel[0].ko} 시작`, `Start ${sel[0].en}`)
+              : multi.offset
+                ? L(`${sel.length}종목 추가`, `Add ${sel.length}`)
+                : L(`${sel.length}종목 시작`, `Start ${sel.length}`)}
         </button>
       </div>
     </Sheet>
@@ -1190,118 +1394,5 @@ function EtcAdd({
         </button>
       </div>
     </Sheet>
-  );
-}
-
-/* ───────── 날짜 시트: 자유 훈련 한 묶음 ───────── */
-
-export function EtcDayCard({
-  log,
-  go,
-  back,
-  onClose,
-  onDelete,
-}: {
-  log: NonNullable<AppState["etcLogs"]>[number];
-  go: Go;
-  back: Route;
-  onClose: () => void;
-  onDelete: () => void;
-}) {
-  const s = useApp();
-  const u = s.settings.unit;
-  const sets = log.items.reduce((n, it) => n + it.sets.length, 0);
-  const min = Math.max(1, Math.round((log.end - log.start) / 60000));
-  const tag = (t: string) => (
-    <span
-      style={{
-        height: 26,
-        padding: "0 10px",
-        borderRadius: 8,
-        background: "var(--fill)",
-        fontSize: 12,
-        fontWeight: 700,
-        color: "var(--ink2)",
-        lineHeight: "26px",
-        whiteSpace: "nowrap",
-      }}
-    >
-      {t}
-    </span>
-  );
-  return (
-    <article style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 6,
-          padding: "0 4px",
-          flexWrap: "wrap",
-        }}
-      >
-        <span style={{ fontSize: 13, fontWeight: 700, color: ETC_TH.text }}>
-          ETC · {L("자유 훈련", "Free training")} ·{" "}
-          {L(`${log.items.length}종목`, `${log.items.length} exercises`)}
-        </span>
-        <span style={{ display: "flex", gap: 6 }}>
-          {log.start > 0 && tag(L(`운동 시간 ${min}분`, `${min} min`))}
-          {tag(L(`총 ${sets}세트`, `${sets} sets`))}
-        </span>
-      </div>
-      {log.items.map((it, i) => (
-        <div key={i} style={{ ...card, justifyContent: "space-between" }}>
-          <span style={{ fontSize: 15, fontWeight: 700 }}>
-            {L(it.ex.ko, it.ex.en)}
-          </span>
-          <span
-            className="num"
-            style={{
-              fontSize: 14,
-              fontWeight: 700,
-              color: "var(--ink2)",
-              textAlign: "right",
-            }}
-          >
-            {setsLine(it.sets, u)}
-          </span>
-        </div>
-      ))}
-      <div style={{ display: "flex", gap: 8 }}>
-        <button
-          onClick={onDelete}
-          style={{
-            width: 96,
-            flexShrink: 0,
-            height: 48,
-            borderRadius: 12,
-            background: "var(--fill)",
-            fontSize: 15,
-            fontWeight: 700,
-            color: "var(--ink2)",
-          }}
-        >
-          {L("삭제", "Delete")}
-        </button>
-        <button
-          onClick={() => {
-            onClose();
-            go({ name: "etcLog", id: log.id, back });
-          }}
-          style={{
-            flex: 1,
-            height: 48,
-            borderRadius: 12,
-            background: ETC_TH.acc,
-            color: ETC_TH.on,
-            fontSize: 15,
-            fontWeight: 700,
-          }}
-        >
-          {L("수정", "Edit")}
-        </button>
-      </div>
-    </article>
   );
 }

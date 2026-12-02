@@ -4,12 +4,14 @@ import type { CSSProperties } from 'react'
 import type { Rpe, SetType } from '../logic/program'
 import { roundDown } from '../logic/program'
 import { phaseTitle, programOf } from '../logic/programs'
-import { addSession, applyTopRpe, cancelWorkout, dropEtcItem, finishEtcItem, finishWorkout, lastEtcItem, saveEtcItem, saveSession, setEtcRest, setRest, updateEtcSets, updateSets } from '../actions'
+import { addSession, applyTopRpe, cancelWorkout, convW, finishEtcItem, finishWorkout, lastEtcItem, patchEtcItem, saveEtcItem, saveSession, setEtcRest, setRest, updateEtcSets, updateSets } from '../actions'
+import { EtcInfo } from './EtcInfo'
+import { SegToggle } from '../ui'
 import { Elapsed } from './Etc'
 import { REST_STEP, useRestTimer } from '../rest'
 import { useWakeLock } from '../wakelock'
 import type { EtcItem, SetRow } from '../store'
-import type { LiftKey } from '../logic/program'
+import type { LiftKey, Unit } from '../logic/program'
 import { allGear, progOf, step as stepOf, uid, useApp } from '../store'
 import { chipText, gearName, setTypes, TH, ETC_TH, chipColors, fmt, isDark, md, typeName } from '../theme'
 import { BeltIcon, Confirm, Sheet } from '../ui'
@@ -47,8 +49,9 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
       const ex = it?.ex ?? etcLog.ex
       if (!log || !ex) return null
       const prev = it ? null : lastEtcItem(s, ex.id)
-      const sets = (it?.sets ?? prev?.item.sets ?? [{ id: uid(), type: 'N' as const, weight: 0, reps: 10, done: true, gear: [] }]).map((r) => ({ ...r, id: uid(), done: true }))
-      return { lift: 'B' as LiftKey, program: undefined, date: log.date, stage: 1, deload: false, free: false, ex, sets }
+      const src = it ?? prev?.item
+      const sets = (src?.sets ?? [{ id: uid(), type: 'N' as const, weight: 0, reps: 10, done: true, gear: [] }]).map((r) => ({ ...r, id: uid(), done: true }))
+      return { lift: 'B' as LiftKey, program: undefined, date: log.date, stage: 1, deload: false, free: false, ex, sets, brand: src?.brand, adj: src?.adj, memo: src?.memo, unit: src?.unit }
     }
     if (add) {
       // 지난 날짜에 기록 추가: 빈 목록에서 세트 추가 (일반 세트, 한 것으로)
@@ -59,7 +62,8 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
     const x = editId ? s.sessions.find((ss) => ss.id === editId) : undefined
     return x ? { lift: x.lift, program: x.program, date: x.date, stage: x.stage, deload: x.deload, free: x.free, sets: x.sets.map((r) => ({ ...r })) } : null
   })
-  const etcCur = etc === 'active' ? s.etcActive?.cur : undefined
+  const etcA = etc === 'active' ? s.etcActive : undefined
+  const etcCur = etcA && etcA.open !== undefined ? etcA.list[etcA.open] : undefined
   const a = etc === 'active' ? (etcCur && s.etcActive ? { lift: 'B' as LiftKey, program: undefined, date: s.etcActive.date, stage: 1, deload: false, sets: etcCur.sets } : null) : editing ? draft : s.active
   const upd = (fn: (sets: SetRow[]) => SetRow[]) => (editing ? setDraft((d) => d && { ...d, sets: fn(d.sets) }) : etc === 'active' ? updateEtcSets(fn) : updateSets(fn))
   /** 자유 훈련이면 운동 이름이 제목 */
@@ -100,8 +104,23 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   if (!a) return null
   const lift = a.lift
   const th = etc ? ETC_TH : TH[lift]
-  const u = s.settings.unit
+  /** 자유 훈련은 운동(머신)마다 단위가 다를 수 있다 */
+  const etcItem = etcCur ?? (draft && 'ex' in draft ? (draft as unknown as EtcItem) : undefined)
+  const u: Unit = (etc ? etcItem?.unit : undefined) ?? s.settings.unit
   const st = stepOf(s)
+  /** 자유 훈련 메모·단위 바꾸기 (지금 하는 운동은 바로 저장, 지난 기록 고치기는 저장 누를 때) */
+  const patchEtc = (p: Partial<EtcItem>) => {
+    if (etcCur) return patchEtcItem(p)
+    const { brand, adj, memo, unit, sets } = p
+    setDraft((d) => d && ({ ...d, ...('brand' in p ? { brand } : {}), ...('adj' in p ? { adj } : {}), ...('memo' in p ? { memo } : {}), ...('unit' in p ? { unit } : {}), ...(sets ? { sets } : {}) } as typeof d))
+  }
+  /** kg ↔ lb: 이 운동 무게를 환산해서 단위를 바꾼다 (머신마다 기억) */
+  const switchUnit = (to: Unit) => {
+    if (to === u) return
+    const half = (w: number) => Math.round(convW(w, u, to) * 2) / 2
+    patchEtc({ unit: to, sets: a.sets.map((r) => ({ ...r, weight: half(r.weight), drops: r.drops?.map((d) => ({ ...d, weight: half(d.weight) })) })) })
+    setBuf(null)
+  }
   const owned = s.settings.gear.length ? s.settings.gear : allGear(s.settings)
   const warm = a.sets.filter((r) => r.type === 'W')
   const warmDone = warm.length > 0 && warm.every((r) => r.done)
@@ -234,7 +253,6 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
               r.reps
             )}
           </button>
-          {done}
           {r.gear.length ? (
             <button onClick={() => setGearFor({ id: r.id, sel: r.gear, rest: true })} aria-label={`${L('장비', 'Gear')}: ${r.gear.map(gearName).join(', ')}`} style={{ justifySelf: 'center', width: 40, height: 40, borderRadius: 10, background: lit ? '#fff' : dOpen ? 'var(--fill2)' : 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <BeltIcon color={lit ? '#191f28' : 'var(--ink2)'} />
@@ -246,6 +264,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
               </svg>
             </button>
           )}
+          {done}
         </div>
         {r.type === 'D' &&
           (r.drops ?? []).map((d, j, all) => {
@@ -264,7 +283,6 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
                 <button className="num" onClick={() => setEdit({ id: r.id, f: 'r', d: j })} aria-label={L(`드롭 ${j + 1} 횟수 ${d.reps}`, `Drop ${j + 1} reps ${d.reps}`)} style={{ ...cell(dr), height: 36, fontSize: 15 }}>
                   {typed(dr, String(d.reps))}
                 </button>
-                <span />
                 {last ? (
                   <button onClick={() => patch(r.id, { drops: [...all, { weight: Math.max(0, roundDown(d.weight * 0.8, st)), reps: d.reps }] })} aria-label={L('드롭 추가', 'Add drop')} style={sideBtn}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style={{ stroke: lit ? '#191f28' : 'var(--sub)' }} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -285,6 +303,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
                     </svg>
                   </button>
                 )}
+                <span />
               </div>
             )
           })}
@@ -380,6 +399,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
             {typeName(editRow.type)}
             {edit.d !== undefined ? ` ${L(`드롭 ${edit.d + 1}`, `drop ${edit.d + 1}`)}` : ''} · {edit.f === 'w' ? `${L('무게', 'Weight')} (${u})` : L('횟수', 'Reps')}
           </span>
+          {etc && edit.f === 'w' && <SegToggle<Unit> options={['kg', 'lb']} value={u} onChange={switchUnit} minWidth={40} height={30} />}
           <button onClick={kpNext} style={{ height: 36, padding: '0 14px', borderRadius: 10, background: 'var(--surface)', color: 'var(--ink)', fontSize: 14, fontWeight: 700 }}>
             {edit.f === 'w' && !(editRow.type === 'A' && edit.d === undefined) ? L('횟수 ›', 'Reps ›') : editRow.type === 'D' && (edit.d ?? -1) + 1 < (editRow.drops?.length ?? 0) ? L('드롭 ›', 'Drop ›') : L('다음 세트 ›', 'Next set ›')}
           </button>
@@ -400,13 +420,13 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   return (
     <div className="screen">
       <header style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 8px 8px' }}>
-        <button aria-label={editing ? L('수정 취소', 'Cancel edit') : L('종목 화면으로', 'Back')} onClick={() => (editing ? go(back ?? { name: 'home' }) : setLeave(true))} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <button aria-label={editing ? L('수정 취소', 'Cancel edit') : L('종목 화면으로', 'Back')} onClick={() => (editing ? go(back ?? { name: 'home' }) : etc === 'active' ? go({ name: 'etcLobby' }) : setLeave(true))} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
         {startAt !== undefined && <Elapsed start={startAt} />}
-        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, alignItems: startAt !== undefined ? 'center' : undefined, paddingRight: startAt !== undefined ? 64 : 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, alignItems: startAt !== undefined ? 'center' : undefined, paddingRight: startAt !== undefined && !etcA ? 64 : 0 }}>
           <h1 style={{ fontSize: 20, fontWeight: 800, color: th.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{exName ? L(exName.ko, exName.en) : th.title}</h1>
           {(editing || (!etc && startAt === undefined)) && (
             <span className="num" style={{ fontSize: 13, color: 'var(--sub)' }}>
@@ -414,17 +434,27 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
             </span>
           )}
         </div>
+        {etcA && etcA.open !== undefined && (
+          <span className="num" style={{ minWidth: 64, textAlign: 'right', paddingRight: 6, fontSize: 15, fontWeight: 800, color: th.text }}>
+            {etcA.open + 1}/{etcA.list.length}
+          </span>
+        )}
       </header>
 
       <main ref={mainRef} className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 16px 8px' }}>
+        {etc && etcItem && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 8 }}>
+            <EtcInfo key={etcItem.ex.id} item={{ ...etcItem, sets: a.sets }} onPatch={patchEtc} skipLog={etcLog?.id} />
+          </div>
+        )}
         <div className="grid5" style={{ fontSize: 12, color: 'var(--mute)', textAlign: 'center', paddingBottom: 2 }}>
           <span>{L('세트', 'Set')}</span>
           <span>
             {L('무게', 'Weight')} ({u})
           </span>
           <span>{L('횟수', 'Reps')}</span>
-          <span>{L('완료', 'Done')}</span>
           <span>{L('장비', 'Gear')}</span>
+          <span>{L('완료', 'Done')}</span>
         </div>
         {collapsed && (
           <button onClick={() => setWarmOpen(true)} aria-expanded="false" aria-label={L(`웜업 ${warm.length}세트 완료, 펼치기`, `Warm-up done, expand`)} className="grid5" style={{ width: '100%', height: 48, textAlign: 'left' }}>
@@ -436,14 +466,14 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
                 {u}
               </span>
             </span>
-            <span style={{ justifySelf: 'center', width: 40, height: 40, borderRadius: 20, background: th.acc, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={th.on} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12l5 5 9-10" />
-              </svg>
-            </span>
             <span style={{ justifySelf: 'center', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E5968" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+            <span style={{ justifySelf: 'center', width: 40, height: 40, borderRadius: 20, background: th.acc, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={th.on} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12l5 5 9-10" />
               </svg>
             </span>
           </button>
@@ -491,7 +521,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
         <div style={{ padding: '10px 20px var(--safe-bot)' }}>
           <button
             onClick={() => {
-              if (etcLog && draft && 'ex' in draft && draft.ex) saveEtcItem(etcLog.id, etcLog.i, { ex: draft.ex, sets: draft.sets })
+              if (etcLog && draft && 'ex' in draft && draft.ex) saveEtcItem(etcLog.id, etcLog.i, { ex: draft.ex, sets: draft.sets, brand: draft.brand, adj: draft.adj, memo: draft.memo, unit: draft.unit })
               if (editId && draft) saveSession(editId, draft.sets)
               if (add && draft) addSession(draft)
               go(back ?? { name: 'home' })
@@ -504,19 +534,52 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
       ) : (
         <div style={{ padding: '10px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {timerCard(false)}
-          <button
-            onClick={() => {
-              if (etc) {
-                finishEtcItem()
-                return go({ name: 'etcLobby' })
-              }
-              const id = finishWorkout()
-              if (id) go({ name: 'result', id })
-            }}
-            style={{ height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 }}
-          >
-            {L('기록 완료', 'Finish workout')}
-          </button>
+          {etcA && etcA.open !== undefined ? (
+            (() => {
+              // 다음 차례: 지금 운동 말고 아직 안 끝낸 첫 운동
+              const next = etcA.list.find((it, i) => i !== etcA.open && !it.fin)
+              const big: CSSProperties = { flex: 1, minHeight: 56, height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 }
+              if (next)
+                return (
+                  <button onClick={() => finishEtcItem()} style={{ ...big, flex: 'none' }}>
+                    {L(`기록 완료 · 다음 ${next.ex.ko}`, `Done · next: ${next.ex.en}`)}
+                  </button>
+                )
+              // 마지막 운동: 종목 추가 / 기록 완료 · 훈련 종료
+              return (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    onClick={() => {
+                      finishEtcItem()
+                      go({ name: 'etcLobby', pick: true })
+                    }}
+                    style={{ width: 120, flexShrink: 0, height: 56, borderRadius: 14, background: ETC_TH.acc, color: ETC_TH.on, fontSize: 16, fontWeight: 700 }}
+                  >
+                    {L('+ 종목 추가', '+ Add')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      finishEtcItem()
+                      go({ name: 'etcLobby', ask: 'end' })
+                    }}
+                    style={big}
+                  >
+                    {L('기록 완료 · 훈련 종료', 'Done · finish')}
+                  </button>
+                </div>
+              )
+            })()
+          ) : (
+            <button
+              onClick={() => {
+                const id = finishWorkout()
+                if (id) go({ name: 'result', id })
+              }}
+              style={{ height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 }}
+            >
+              {L('기록 완료', 'Finish workout')}
+            </button>
+          )}
         </div>
       )}
 
@@ -535,13 +598,8 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
           onCancel={() => setLeave(false)}
           onOk={() => {
             // 먼저 화면을 옮기고 지운다 (기록이 사라지면 홈으로 튕기는 걸 막으려고)
-            if (etc) {
-              go({ name: 'etcLobby' })
-              dropEtcItem()
-            } else {
-              go({ name: 'lift', lift })
-              cancelWorkout()
-            }
+            go({ name: 'lift', lift })
+            cancelWorkout()
           }}
         />
       )}

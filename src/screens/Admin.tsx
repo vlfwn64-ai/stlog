@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react'
 import type { Go } from '../App'
 import type { AdminRow } from '../cloud'
-import { adminSetMiracle, adminUsers, useCloud } from '../cloud'
+import { adminDeleteNotice, adminPostNotice, loadNotices, adminSetMiracle, adminUsers, useCloud, useNotices } from '../cloud'
+import type { Notice } from '../cloud'
+import { KIND_COLOR, kindName } from './Notices'
 import { L } from '../i18n'
 import type { LiftKey } from '../logic/program'
 import { programOf } from '../logic/programs'
@@ -91,6 +93,7 @@ export default function Admin({ go }: { go: Go }) {
         <h1 style={{ fontSize: 22, fontWeight: 800 }}>{L('관리자', 'Admin')}</h1>
       </header>
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '4px 20px var(--safe-bot)' }}>
+        <NoticeWriter />
         {/* 내 미라클 티어: 아직 없으면 나에게 주기, 있으면 켬/끔 */}
         {cloud.session && (
           <section style={{ minHeight: 64, padding: '0 16px', borderRadius: 16, background: 'var(--fill2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -220,5 +223,100 @@ export default function Admin({ go }: { go: Go }) {
         )}
       </main>
     </div>
+  )
+}
+
+/** 공지 보내기: 종류 · 제목 · 내용 → 모든 사용자 알림. 아래에 보낸 공지 (지우기) */
+function NoticeWriter() {
+  const list = useNotices()
+  const [kind, setKind] = useState<Notice['kind']>('update')
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [delAsk, setDelAsk] = useState<string | null>(null)
+  useEffect(() => {
+    void loadNotices(true)
+  }, [])
+  const ok = title.trim().length > 0 && !busy
+  const field = { borderRadius: 12, background: 'var(--fill)', border: 'none', padding: '13px 14px', fontSize: 16, color: 'var(--ink)', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' } as const
+  const lab = (t: string) => <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--sub)' }}>{t}</span>
+  const fail = (e: unknown) => setMsg(`${L('실패했어요. Supabase에 notices.sql을 실행했는지 확인해 주세요.', 'Failed. Did you run notices.sql?')} (${e instanceof Error ? e.message : String(e)})`)
+  return (
+    <>
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 18, border: '1.5px solid var(--line)', padding: 16 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L('공지 보내기', 'Send a notice')}</h2>
+        <div role="group" style={{ display: 'flex', background: 'var(--fill)', borderRadius: 10, padding: 3 }}>
+          {(['update', 'notice'] as const).map((k) => {
+            const on = k === kind
+            return (
+              <button key={k} aria-pressed={on} onClick={() => setKind(k)} style={{ flex: 1, height: 38, borderRadius: 8, fontSize: 14, background: on ? 'var(--pill)' : 'transparent', fontWeight: on ? 700 : 500, color: on ? 'var(--ink)' : 'var(--sub)', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : undefined }}>
+                {kindName(k)}
+              </button>
+            )
+          })}
+        </div>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {lab(L('제목', 'Title'))}
+          <input value={title} onChange={(e) => setTitle(e.target.value)} style={{ ...field, height: 48, fontWeight: 600 }} />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {lab(L('내용', 'Message'))}
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} style={{ ...field, lineHeight: 1.55, resize: 'vertical' }} />
+        </label>
+        {msg && <p style={{ fontSize: 13, lineHeight: 1.5, color: msg.startsWith('✓') ? 'var(--sub)' : '#D92B3A' }}>{msg}</p>}
+        <button
+          disabled={!ok}
+          onClick={async () => {
+            setBusy(true)
+            setMsg(null)
+            try {
+              await adminPostNotice(kind, title.trim(), body.trim())
+              setTitle('')
+              setBody('')
+              setMsg(L('✓ 보냈어요', '✓ Sent'))
+            } catch (e) {
+              fail(e)
+            }
+            setBusy(false)
+          }}
+          style={{ height: 56, borderRadius: 14, background: ok ? 'var(--ink)' : 'var(--fill)', color: ok ? 'var(--onInk)' : 'var(--mute)', fontSize: 17, fontWeight: 800 }}
+        >
+          {busy ? L('보내는 중…', 'Sending…') : L('모든 사용자에게 보내기', 'Send to everyone')}
+        </button>
+      </section>
+      {list.length > 0 && (
+        <section style={{ display: 'flex', flexDirection: 'column' }}>
+          <h2 style={{ fontSize: 16, fontWeight: 800, paddingBottom: 4 }}>{L('보낸 공지', 'Sent')}</h2>
+          {list.map((n) => {
+            const c = KIND_COLOR[n.kind] ?? KIND_COLOR.notice
+            const asking = delAsk === n.id
+            return (
+              <div key={n.id} style={{ minHeight: 56, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
+                <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: c.bg, color: c.fg, fontSize: 12, fontWeight: 800, lineHeight: '22px', flexShrink: 0 }}>{kindName(n.kind)}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.title}</span>
+                <span className="num" style={{ fontSize: 13, color: 'var(--mute)' }}>
+                  {md(n.created_at.slice(0, 10))}
+                </span>
+                <button
+                  onClick={async () => {
+                    if (!asking) return setDelAsk(n.id)
+                    setDelAsk(null)
+                    try {
+                      await adminDeleteNotice(n.id)
+                    } catch (e) {
+                      fail(e)
+                    }
+                  }}
+                  style={{ height: 32, padding: '0 10px', borderRadius: 8, background: asking ? '#D92B3A' : 'var(--fill)', color: asking ? '#fff' : 'var(--ink2)', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}
+                >
+                  {asking ? L('정말 삭제', 'Delete?') : L('삭제', 'Delete')}
+                </button>
+              </div>
+            )
+          })}
+        </section>
+      )}
+    </>
   )
 }

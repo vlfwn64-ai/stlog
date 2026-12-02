@@ -1,5 +1,6 @@
 // 티어 화면 조각: 배지, 홈·성장 탭 카드, 종목별 티어, 내 티어 시트, 승급 화면, 공유 이미지
 import { useEffect, useId, useState } from 'react'
+import { BellButton, NoticeNotch, useUnread } from './Notices'
 import type React from 'react'
 import { L, isEn } from '../i18n'
 import type { Big3 } from '../logic/program'
@@ -227,8 +228,15 @@ function LiftMark({ lift, size, line }: { lift: Big3; size: number; line: string
 /** grow: 홈에서 남는 높이를 채운다 (가운데 배지 영역이 늘어남) */
 export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit?: number; grow?: boolean }) {
   const t = overallTier(s)
+  const unread = useUnread()
   const b = s.settings.body
-  if (!t || !b) return <NeedBody go={go} />
+  if (!t || !b)
+    return (
+      <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+        <NeedBody go={go} />
+        <BellButton go={go} unread={unread} style={{ width: 56 }} />
+      </div>
+    )
   const u = s.settings.unit
   const sum = total(s)
   // 홈은 스크롤이 잠겨 있어서, 홈이 넘치면(fit) 카드를 줄여 한 화면에 맞춘다
@@ -237,9 +245,11 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
   /** 홈에서 높이를 채울 때(grow) 글씨·배지·종목 칸을 키운다 */
   const big = !!grow
   return (
-    <div style={{ width: '100%', flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, padding: short ? 14 : 16, borderRadius: 22, background: 'var(--fill2)' }}>
+    <div style={{ position: 'relative', width: '100%', flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, padding: short ? 14 : 16, borderRadius: 22, background: 'var(--fill2)' }}>
+      {/* 오른쪽 위 귀퉁이를 파낸 자리에 알림 */}
+      <NoticeNotch go={go} />
       <button onClick={() => go({ name: 'tierview' })} aria-label={`${L('3대 티어', 'Big 3 tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ flex: grow ? 2 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, textAlign: 'left' }}>
-        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, paddingRight: 76 }}>
           <span style={{ fontSize: big ? 18 : 13, fontWeight: 800, color: t.tier.text }}>{L('3대 티어', 'Big 3 tier')}</span>
           <span className="num" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--mute)' }}>
             DOTS {Math.round(t.score)}

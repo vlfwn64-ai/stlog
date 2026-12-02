@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { programOf, sessionTag } from '../logic/programs'
 import { testResult } from '../logic/program'
-import { deleteSession, deleteTest, saveTest } from '../actions'
+import { deleteTest, saveTest } from '../actions'
 import type { SessionLog, TestLog } from '../store'
 import { step as stepOf, today, useApp } from '../store'
-import { TH, ETC_TH, chipText, dropsText, chipColors, fmt, rpeText } from '../theme'
-import { L, attemptLabel, dayTitle, setsLabel } from '../i18n'
+import { TH, ETC_TH, fmt } from '../theme'
+import { L, attemptLabel, dayTitle } from '../i18n'
 import { Confirm, Sheet } from '../ui'
 import type { Go, Route } from '../App'
-import { EtcDayCard } from './Etc'
+import { EtcCard, GroupCard, GroupDelete } from './Group'
 import { addEtcLog, deleteEtc } from '../actions'
 import type { EtcLog } from '../store'
 
@@ -25,7 +24,8 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
   const sessions = s.sessions.filter((x) => (sessionId ? x.id === sessionId : x.date === date))
   const day = date ?? sessions[0]?.date
   const tests = sessionId ? [] : s.tests.filter((t) => t.date === day)
-  const etcs = sessionId ? [] : (s.etcLogs ?? []).filter((l) => l.date === day && l.items.length)
+  // 3대에 이어서 한 자유 훈련은 그 세션 묶음 안에 나온다
+  const etcs = sessionId ? [] : (s.etcLogs ?? []).filter((l) => l.date === day && l.items.length && !(l.after && s.sessions.some((x) => x.id === l.after)))
   const [delEtc, setDelEtc] = useState<EtcLog | null>(null)
   const total = sessions.length + tests.length + etcs.length
 
@@ -57,18 +57,10 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
 
   if (del) {
     return (
-      <Confirm
-        lift={del.lift}
-        eyebrow={`${TH[del.lift].name} · ${dayTitle(del.date)}`}
-        title={L('이 기록을 지울까요?', 'Delete this workout?')}
-        rows={[
-          [L('완료한 세트', 'Sets done'), setsLabel(del.sets.filter((r) => r.done).length)],
-          [L('다음 훈련 무게', 'Next weights'), L('그대로', 'Unchanged')],
-        ]}
-        cta={L('지우기', 'Delete')}
+      <GroupDelete
+        x={del}
         onCancel={() => setDel(null)}
-        onOk={() => {
-          deleteSession(del.id)
+        onDone={() => {
           setDel(null)
           if (total <= 1) onClose()
         }}
@@ -167,66 +159,7 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
     )
   }
 
-  const renderSession = (x: SessionLog) => {
-    const th = TH[x.lift]
-    const done = x.sets.filter((r) => r.done)
-    const warm = done.filter((r) => r.type === 'W')
-    const work = done.filter((r) => r.type !== 'W')
-    const prog = programOf(x.program)
-    return (
-      <article key={x.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0 4px' }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: th.text }}>
-            {th.name} · {sessionTag(x)}
-          </span>
-          <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: 'var(--fill)', fontSize: 12, fontWeight: 700, color: 'var(--ink2)', lineHeight: '22px', whiteSpace: 'nowrap' }}>{x.free ? L('자유 운동', 'Free') : prog.name()}</span>
-        </div>
-        <div style={{ background: 'var(--fill2)', borderRadius: 16, padding: '6px 16px', display: 'flex', flexDirection: 'column' }}>
-          {warm.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
-              <span style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--fill)', color: 'var(--sub)', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>W</span>
-              <span className="num" style={{ flex: 1, fontSize: 14, color: 'var(--sub)' }}>
-                {L('웜업', 'Warm-up')} {setsLabel(warm.length)} · {warm.map((r) => fmt(r.weight)).join(' · ')}
-                {u}
-              </span>
-            </div>
-          )}
-          {work.map((r, i) => {
-            const c = chipColors(r.type, x.lift)
-            return (
-              <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36, borderTop: warm.length || i ? '1px solid var(--line)' : undefined }}>
-                <span style={{ width: 28, height: 28, borderRadius: 7, background: c.bg, color: c.fg, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{chipText(r, work)}</span>
-                <span className="num" style={{ flex: 1, fontSize: 16, fontWeight: 700 }}>
-                  {fmt(r.weight)}
-                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--sub)' }}>{u}</span> × {r.reps}
-                  {dropsText(r)}
-                </span>
-                {(r.rpe !== undefined || (r.type === 'S' && r.got !== undefined)) && (
-                  <span className="num" style={{ fontSize: 13, fontWeight: 700, color: th.deep }}>
-                    {rpeText(r)}
-                  </span>
-                )}
-              </div>
-            )
-          })}
-          {done.length === 0 && <div style={{ minHeight: 36, display: 'flex', alignItems: 'center', fontSize: 14, color: 'var(--mute)' }}>{L('완료한 세트가 없어요', 'No sets done')}</div>}
-        </div>
-        {x.e1rm !== null && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px' }}>
-            <span style={{ fontSize: 14, color: 'var(--sub)' }}>{L('추정 1RM', 'Est. 1RM')}</span>
-            <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>
-              {fmt(x.e1rm)}
-              {u}
-            </span>
-          </div>
-        )}
-        <div style={{ display: 'flex', gap: 8 }}>
-          {btn(L('삭제', 'Delete'), () => setDel(x))}
-          {btn(L('수정', 'Edit'), () => go({ name: 'edit', id: x.id, back }), { bg: th.acc, fg: th.on })}
-        </div>
-      </article>
-    )
-  }
+  const renderSession = (x: SessionLog) => <GroupCard key={x.id} x={x} go={go} back={back} onClose={onClose} onDelete={() => setDel(x)} />
   const renderTest = (t: TestLog) => {
     const th = TH[t.lift]
     return (
@@ -275,7 +208,7 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
         </div>
       )}
       {/* 그날 한 순서대로 — 먼저 한 운동이 위 */}
-      {ordered.map((o) => (o.k === 's' ? renderSession(o.x) : o.k === 't' ? renderTest(o.t) : <EtcDayCard key={o.l.id} log={o.l} go={go} back={back} onClose={onClose} onDelete={() => setDelEtc(o.l)} />))}
+      {ordered.map((o) => (o.k === 's' ? renderSession(o.x) : o.k === 't' ? renderTest(o.t) : <EtcCard key={o.l.id} log={o.l} go={go} back={back} onClose={onClose} onDelete={() => setDelEtc(o.l)} />))}
       {!sessionId && day && (
         <>
           {day <= today() && (
