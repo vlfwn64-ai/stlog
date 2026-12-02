@@ -195,17 +195,14 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('1RM 추이', '1RM trend')}
-              <span className="num" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mute)' }}>
-                {goal === null ? '' : goal > p.oneRM ? L(`목표까지 ${fmt(goal - p.oneRM)}${u}`, `${fmt(goal - p.oneRM)}${u} to goal`) : L('목표 달성', 'Goal reached')}
-              </span>
             </h2>
             <div style={{ display: 'flex', gap: 6 }}>
-              <ModeButton est={mode === 'est'} onToggle={toggle} />
               <RangeHold value={range} options={['cycle', '1m', '3m', '6m', '1y', 'all']} onChange={setRange} />
+              <ModeButton est={mode === 'est'} onToggle={toggle} />
             </div>
           </div>
           <button type="button" onClick={toggle} aria-label={L('눌러서 추정과 실제 전환', 'Tap to switch estimated and actual')} style={{ display: 'block', width: '100%' }}>
-            <LiftChart lift={lift} pts={liftPoints(s, lift, mode)} range={range} cycleStart={s.lifts[lift].cycleStart} />
+            <LiftChart lift={lift} pts={liftPoints(s, lift, mode)} range={range} cycleStart={s.lifts[lift].cycleStart} goal={goal} />
           </button>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, borderTop: '1px solid var(--line)', marginTop: 6, padding: '8px 2px 0' }}>
           {(
@@ -314,28 +311,29 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               </div>
             )
           })}
-          {/* 한 줄: TEST하기 · 디로드(기록 중이면 기록 취소) · 다음 단계로. 사이클 마지막 테스트 날에는 아래 '테스트 시작' 하나만 */}
-          {(!test || live) && (
-            <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 8, marginTop: 4 }}>
-              {!test && (
-                <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
-                  {L('TEST하기', 'Test now')}
-                </button>
-              )}
-              <button onClick={() => setPop(live || otherLive ? 'discard' : 'startDeload')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
-                {live ? L('기록 취소', 'Discard') : L('디로드', 'Deload')}
-              </button>
-              {!test && prog.canAdvance && (
-                <button onClick={() => setPop('next')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
-                  {prog.advanceLabel()}
-                </button>
-              )}
-            </div>
-          )}
         </section>
       </main>
 
-      <div style={{ padding: '10px 20px var(--safe-bot)' }}>
+      {/* 아래: TEST하기 · 디로드 · 다음 단계로 한 줄, 그 밑 훈련 시작 */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 20px var(--safe-bot)' }}>
+      {/* 한 줄: TEST하기 · 디로드(기록 중이면 기록 취소) · 다음 단계로. 사이클 마지막 테스트 날에는 아래 '테스트 시작' 하나만 */}
+      {(!test || live) && (
+        <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 8 }}>
+          {!test && (
+            <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
+              {L('TEST하기', 'Test now')}
+            </button>
+          )}
+          <button onClick={() => setPop(live || otherLive ? 'discard' : 'startDeload')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
+            {live ? L('기록 취소', 'Discard') : L('디로드', 'Deload')}
+          </button>
+          {!test && prog.canAdvance && (
+            <button onClick={() => setPop('next')} style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}>
+              {prog.advanceLabel()}
+            </button>
+          )}
+        </div>
+      )}
         <button onClick={onStart} style={{ width: '100%', height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>
           {live ? L('이어서 기록', 'Resume') : test ? L('테스트 시작', 'Start test') : L('훈련 시작', 'Start workout')}
         </button>

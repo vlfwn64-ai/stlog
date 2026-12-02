@@ -481,7 +481,8 @@ function xLabels(t0: number, t1: number) {
 }
 
 /** 종목 화면 1RM 추이 */
-export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts: Pt[]; range: Range; cycleStart?: string }) {
+/** goal이 있으면 그 무게에 점선 (목표) */
+export function LiftChart({ lift, pts, range, cycleStart, goal }: { lift: LiftKey; pts: Pt[]; range: Range; cycleStart?: string; goal?: number | null }) {
   const gid = useId().replace(/:/g, '')
   const color = TH[lift].acc
   const x0 = 40
@@ -493,7 +494,7 @@ export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts
   const [t0, t1] = rangeOf(range, all, cycleStart)
   const X = (t: number) => +(x0 + ((x1 - x0) * (t - t0)) / (t1 - t0)).toFixed(1)
   const probe = smoothLine(all, t0, t1, X, () => 0)
-  const { lo, hi } = niceRange(probe ? probe.vals : all.map((p) => p.y))
+  const { lo, hi } = niceRange([...(probe ? probe.vals : all.map((p) => p.y)), ...(goal ? [goal] : [])])
   const Y = (v: number) => +(bot - ((v - lo) / (hi - lo)) * (bot - top)).toFixed(1)
   const sl = smoothLine(all, t0, t1, X, Y)
   const mid = Math.round((lo + hi) / 2)
@@ -513,6 +514,14 @@ export function LiftChart({ lift, pts, range, cycleStart }: { lift: LiftKey; pts
           </text>
         </g>
       ))}
+      {goal ? (
+        <g>
+          <line x1="34" x2="344" y1={Y(goal)} y2={Y(goal)} stroke={color} strokeWidth="1.5" strokeDasharray="4 4" />
+          <text x="344" y={Y(goal) - 4} fontSize="10" fontWeight="700" fill={TH[lift].text} textAnchor="end">
+            {L(`목표 ${goal}`, `Goal ${goal}`)}
+          </text>
+        </g>
+      ) : null}
       {sl && (
         <>
           <g clipPath={`url(#${gid}c)`}>

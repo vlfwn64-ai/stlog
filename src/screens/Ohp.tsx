@@ -128,8 +128,8 @@ export function OhpFree({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700 }}>{L('1RM 추이', '1RM trend')}</h2>
             <div style={{ display: 'flex', gap: 6 }}>
-              <ModeButton est={mode === 'est'} onToggle={toggle} />
               <RangeHold value={range} options={['1m', '3m', '6m', '1y', 'all']} onChange={setRange} />
+              <ModeButton est={mode === 'est'} onToggle={toggle} />
             </div>
           </div>
           <button type="button" onClick={toggle} aria-label={L('눌러서 추정과 실제 전환', 'Tap to switch estimated and actual')} style={{ display: 'block', width: '100%' }}>
