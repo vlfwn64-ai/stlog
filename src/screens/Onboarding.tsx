@@ -120,12 +120,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <ProgramCards level={lv} value={pick[lv]} only={all ? undefined : pick[lv]} onChange={(id) => setPick({ ...pick, [lv]: id })} />
             {!all && (
               <button onClick={() => setAll(true)} style={{ minHeight: 56, borderRadius: 16, background: 'var(--fill2)', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left' }}>
-                <span style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 15, fontWeight: 700 }}>{L('다른 프로그램 보기', 'Other programs')}</span>
-                  <span className="num" style={{ fontSize: 12, color: 'var(--mute)' }}>
-                    {L(`${levelName(lv)} ${byLevel(lv).length}개 · 전체 10개`, `${byLevel(lv).length} ${levelName(lv).toLowerCase()} · 10 total`)}
-                  </span>
-                </span>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>{L('다른 프로그램 보기', 'Other programs')}</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M9 6l6 6-6 6" />
                 </svg>

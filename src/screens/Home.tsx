@@ -13,6 +13,8 @@ import type { Range } from '../ui'
 import type { Pt } from '../ui'
 import { PREVIEW } from '../config'
 import type { Go, Tab, Route } from '../App'
+import { FriendsTab } from './Friends'
+import { pendingInvite } from '../friends'
 import { GrowthTiers, HomeTierBig, TierSheet } from './Tier'
 import DaySheet from './DaySheet'
 import Menu from './Menu'
@@ -256,6 +258,7 @@ interface Box {
 const EASE = 'cubic-bezier(0.2,0.8,0.2,1)'
 
 const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
+  { k: 'friends', ko: '친구', en: 'Friends', icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7M18 14a6 6 0 0 1 4 6v1' },
   { k: 'grow', ko: '성장', en: 'Progress', icon: 'M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3' },
   { k: 'home', ko: '홈', en: 'Home', icon: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z' },
   { k: 'rec', ko: '기록', en: 'Log', icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M9 3v4M15 3v4' },
@@ -280,7 +283,7 @@ function sessionLine(x: AppState['sessions'][number], u: string): string {
 
 export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
   const s = useApp()
-  const [tab, setTabRaw] = useState<Tab>(tab0 ?? 'home')
+  const [tab, setTabRaw] = useState<Tab>(tab0 ?? (pendingInvite() ? 'friends' : 'home'))
   const [slide, setSlide] = useState<'fromRight' | 'fromLeft' | null>(null)
   const [tierOpen, setTierOpen] = useState<false | 'all' | Big3>(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
@@ -447,6 +450,7 @@ export default function Home({ go, tab: tab0 }: { go: Go; tab?: Tab }) {
         }}
         style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16, padding: '12px 20px 20px', overflowY: tab === 'home' && fit < 4 ? 'hidden' : undefined, animation: slide ? `${slide} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}
       >
+        {tab === 'friends' && <FriendsTab go={go} />}
         {tab === 'grow' && (
           <>
         <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -13,6 +13,8 @@ import Onboarding from './screens/Onboarding'
 import Result from './screens/Result'
 import Test from './screens/Test'
 import Tutorial from './screens/Tutorial'
+import { FriendCompare } from './screens/Friends'
+import { clearFriends, startFriends } from './friends'
 import Workout from './screens/Workout'
 import Admin from './screens/Admin'
 import Notices from './screens/Notices'
@@ -20,7 +22,7 @@ import { EtcLift, EtcLobby } from './screens/Etc'
 import { GroupEdit } from './screens/Group'
 import type { EtcItem } from './store'
 
-export type Tab = 'grow' | 'home' | 'rec' | 'menu'
+export type Tab = 'friends' | 'grow' | 'home' | 'rec' | 'menu'
 
 export type Route =
   | { name: 'home'; tab?: Tab }
@@ -41,6 +43,7 @@ export type Route =
   | { name: 'etcLog'; id: string; back?: Route; pick?: boolean }
   | { name: 'group'; id: string; back: Route }
   | { name: 'notices' }
+  | { name: 'friend'; id: string }
   | { name: 'etcEdit'; id: string; i: number; ex?: EtcItem['ex']; back: Route }
 
 export type Go = (r: Route) => void
@@ -83,7 +86,13 @@ export default function App() {
 
   useEffect(() => {
     startCloud()
+    startFriends()
   }, [])
+  // 로그아웃하면 친구 캐시도 지운다
+  const uid = cloud.session?.user.id
+  useEffect(() => {
+    if (cloud.checked && !uid) clearFriends()
+  }, [cloud.checked, uid])
 
   // 앱을 열면 로고와 부제를 잠깐 보여준다
   const [intro, setIntro] = useState(true)
@@ -124,6 +133,7 @@ export default function App() {
   else if (route.name === 'menu') view = <Home go={go} tab="menu" />
   else if (route.name === 'admin') view = <Admin go={go} />
   else if (route.name === 'notices') view = <Notices go={go} />
+  else if (route.name === 'friend') view = <FriendCompare key={route.id} id={route.id} go={go} />
   else if (route.name === 'tutorial') view = <Tutorial onDone={() => go({ name: route.back ?? 'home' })} />
   // 프로그램이 OHP를 처방하지 않으면 OHP는 자유 기록 + 1RM 추이 화면
   else if (route.name === 'lift' && route.lift === 'O' && !hasOhp(s)) view = <OhpFree go={go} enter={route.from === 'home'} slide={route.from === 'left' || route.from === 'right' ? route.from : undefined} />

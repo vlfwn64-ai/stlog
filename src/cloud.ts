@@ -15,6 +15,10 @@ const sb: SupabaseClient | null = cloudReady
   ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } })
   : null
 
+/** 친구 기능(friends.ts)에서 같은 클라이언트를 쓴다 */
+export const supa = () => sb
+export const sessionUser = () => cs.session?.user.id ?? null
+
 export type Provider = 'google' | 'kakao'
 
 export interface CloudState {
