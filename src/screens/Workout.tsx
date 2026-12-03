@@ -128,7 +128,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   const warmDone = warm.length > 0 && warm.every((r) => r.done)
   const collapsed = warmDone && !warmOpen && !warm.some((r) => r.id === edit?.id)
   const nextId = a.sets.find((r) => !r.done)?.id
-  const sub = `${'free' in a && a.free ? L('자유 운동', 'Free workout') : a.deload ? L('디로드', 'Deload') : phaseTitle(programOf(a.program), a.lift, a.stage)} · ${md(a.date)}`
+  const sub = `${'vol' in a && a.vol ? L('볼륨 세트', 'Volume sets') : 'free' in a && a.free ? L('자유 운동', 'Free workout') : a.deload ? L('디로드', 'Deload') : phaseTitle(programOf(a.program), a.lift, a.stage)} · ${md(a.date)}`
 
   const patch = (id: string, p: Partial<SetRow>) => upd((sets) => sets.map((r) => (r.id === id ? { ...r, ...p } : r)))
   const needsRpe = (r: SetRow) => !etc && !a.deload && !r.noRpe && (r.type === 'T' || r.type === 'B')
