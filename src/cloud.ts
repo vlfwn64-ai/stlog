@@ -108,6 +108,26 @@ const setLinked = (id: string | null) => {
   }
 }
 
+/** 이 기기가 마지막으로 맞춘 클라우드 기록 시각(ms). 올릴 때 클라우드가 그대로일 때만 덮어쓴다 */
+const BASE = 'stlog:base'
+const baseAt = (): number | null => {
+  try {
+    const v = localStorage.getItem(BASE)
+    return v ? Number(v) : null
+  } catch {
+    return null
+  }
+}
+const setBase = (at: number | null) => {
+  try {
+    if (at === null) localStorage.removeItem(BASE)
+    else localStorage.setItem(BASE, String(at))
+  } catch {
+    /* 무시 */
+  }
+}
+const iso = (ms: number) => new Date(ms).toISOString()
+
 /** 기록이 사실상 비어 있는지 (새 기기·막 온보딩만 한 상태) */
 export const isEmpty = (s: AppState) => !s.onboarded || (s.sessions.length === 0 && s.tests.length === 0 && !s.active && !(s.etcLogs ?? []).length && !s.etcActive)
 
@@ -276,7 +296,7 @@ export async function signOut() {
   const linked = !!cs.session && linkedTo() === cs.session.user.id
   if (linked) await push()
   // 못 올렸으면 이 기기 기록은 남겨 둔다 (다음 로그인 때 어느 쪽을 쓸지 묻는다)
-  const saved = !linked || cs.status !== 'error'
+  const saved = !linked || (cs.status !== 'error' && !cs.choice)
   clearTimeout(timer)
   try {
     localStorage.removeItem(PICKED)
@@ -299,6 +319,7 @@ export async function signOut() {
   }
   handled = null
   setLinked(null)
+  setBase(null)
   emit({ session: null, choice: undefined, lastSync: undefined, status: 'idle', ready: false })
   if (saved) resetAll()
 }
@@ -311,21 +332,47 @@ async function fetchRemote(): Promise<{ data: AppState; at: number } | null | 'e
   return { data: data.data as AppState, at: new Date(data.updated_at as string).getTime() }
 }
 
-/** 지금 기기 기록을 클라우드에 올린다 */
-export async function push() {
-  if (!sb || !cs.session) return
+/**
+ * 지금 기기 기록을 클라우드에 올린다.
+ * 이 기기가 마지막으로 본 뒤 다른 기기가 클라우드를 바꿨으면 덮어쓰지 않고 어느 쪽을 쓸지 묻는다.
+ */
+async function pushNow(): Promise<void> {
+  if (!sb || !cs.session || cs.choice) return
   // 미리보기는 클라우드에 올리지 않는다 (원래 앱 기록 보호)
   if (PREVIEW) return emit({ status: 'idle' })
   emit({ status: 'syncing' })
   const s = getState()
   const at = s.updatedAt ?? Date.now()
-  const { error } = await sb.from('user_data').upsert({ user_id: cs.session.user.id, data: s, updated_at: new Date(at).toISOString() })
-  emit(error ? { status: 'error' } : { status: 'idle', lastSync: Date.now() })
+  const row = { user_id: cs.session.user.id, data: s, updated_at: iso(at) }
+  const base = baseAt()
+  // 클라우드에 줄이 없을 때만 새로 넣고, 있으면 마지막으로 본 그대로일 때만 바꾼다
+  const { data, error } =
+    base === null
+      ? await sb.from('user_data').insert(row).select('user_id')
+      : await sb.from('user_data').update(row).eq('user_id', row.user_id).eq('updated_at', iso(base)).select('user_id')
+  // 이미 줄이 있음 (예전 버전에서 넘어온 기기): pull이 맞춰 준다
+  if (error?.code === '23505') return pullNow()
+  if (error) return emit({ status: 'error' })
+  if (!data?.length) return conflict()
+  setBase(at)
+  emit({ status: 'idle', lastSync: Date.now() })
+}
+
+/** 이 기기와 클라우드가 따로 바뀌었을 때: 사용자에게 묻는다 */
+async function conflict() {
+  const r = await fetchRemote()
+  if (r === 'error') return emit({ status: 'error' })
+  if (!r) {
+    setBase(null)
+    return pushNow()
+  }
+  emit({ status: 'idle', choice: { remote: r.data, remoteAt: r.at } })
 }
 
 function applyRemote(remote: AppState, at: number) {
   // 예전 기록이면 OHP 상태를 채우고, 추정 1RM을 지금 공식으로 맞춰서 받는다
   setState(() => prepare({ ...remote, updatedAt: at }), { fromCloud: true })
+  setBase(at)
 }
 
 /** 로그인 직후: 어느 기록을 쓸지 정한다 */
@@ -337,6 +384,7 @@ async function firstSync() {
   const local = getState()
   if (!r || isEmpty(r.data)) {
     // 클라우드가 비었으면 이 기기 기록을 올린다
+    setBase(r ? r.at : null)
     setLinked(uid)
     emit({ ready: true })
     return push()
@@ -356,25 +404,48 @@ export async function choose(which: 'local' | 'remote') {
   if (!c || !cs.session) return
   emit({ choice: undefined, ready: true })
   setLinked(cs.session.user.id)
+  // 고른 쪽이 이제 기준: 이 기기를 고르면 지금 클라우드 기록 위에 덮어쓴다
+  setBase(c.remoteAt)
   if (which === 'remote') {
     applyRemote(c.remote, c.remoteAt)
     emit({ lastSync: Date.now() })
   } else await push()
 }
 
-/** 앱을 열거나 돌아왔을 때: 더 새 쪽으로 맞춘다 */
-export async function pull() {
+/** 앱을 열거나 돌아왔을 때: 클라우드와 맞춘다 */
+async function pullNow(): Promise<void> {
   if (!sb || !cs.session || linkedTo() !== cs.session.user.id || cs.choice) return
   const r = await fetchRemote()
   if (r === 'error') return emit({ status: 'error' })
   const localAt = getState().updatedAt ?? 0
-  if (!r) return push()
-  if (r.at > localAt) {
-    applyRemote(r.data, r.at)
-    emit({ status: 'idle', lastSync: Date.now() })
-  } else if (r.at < localAt) await push()
-  else emit({ status: 'idle', lastSync: Date.now() })
+  if (!r) {
+    setBase(null)
+    return pushNow()
+  }
+  const base = baseAt()
+  if (base === null) {
+    // 예전 버전에서 넘어온 기기: 한 번만 더 새 쪽으로 맞추고 기준을 잡는다
+    setBase(r.at)
+    if (r.at > localAt) applyRemote(r.data, r.at)
+    else if (r.at < localAt) return pushNow()
+    return emit({ status: 'idle', lastSync: Date.now() })
+  }
+  const localChanged = localAt !== base
+  if (r.at === base) {
+    if (localChanged) return pushNow()
+    return emit({ status: 'idle', lastSync: Date.now() })
+  }
+  // 다른 기기가 클라우드를 바꿨다: 이 기기도 바뀌었으면 묻고, 아니면 받는다
+  if (localChanged) return emit({ status: 'idle', choice: { remote: r.data, remoteAt: r.at } })
+  applyRemote(r.data, r.at)
+  emit({ status: 'idle', lastSync: Date.now() })
 }
+
+// 올리기·받기는 한 번에 하나씩 (겹치면 방금 올린 걸 다른 기기 변경으로 착각한다)
+let lock: Promise<void> = Promise.resolve()
+const serial = (f: () => Promise<void>) => (lock = lock.then(f, f))
+export const push = () => serial(pushNow)
+export const pull = () => serial(pullNow)
 
 /** 첫 동기화가 서버 연결 실패로 멈췄을 때 다시 시도 */
 export function retrySync() {

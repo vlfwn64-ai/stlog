@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { choose, linkedProviders, providerOf, push, retrySync, signIn, signOut, startGuest, useCloud } from '../cloud'
+import { choose, linkedProviders, providerOf, pull, retrySync, signIn, signOut, startGuest, useCloud } from '../cloud'
 import type { Provider } from '../cloud'
 import { L, isEn, timesLabel } from '../i18n'
 import type { AppState } from '../store'
@@ -155,7 +155,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         <button onClick={() => setWipe(true)} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: '#D92B3A' }}>
           {L('초기화', 'Reset')}
         </button>
-        <button onClick={() => void push()} style={{ ...big, flex: 1, background: 'var(--ink)', color: 'var(--onInk)' }}>
+        <button onClick={() => void pull()} style={{ ...big, flex: 1, background: 'var(--ink)', color: 'var(--onInk)' }}>
           {L('지금 동기화', 'Sync now')}
         </button>
       </div>
@@ -168,13 +168,13 @@ const summary = (s: AppState): string => {
   return `${L('훈련', 'Workouts')} ${timesLabel(s.sessions.length)}${last ? ` · ${L('마지막', 'last')} ${md(last)}` : ''}`
 }
 
-/** 처음 로그인했는데 이 기기·클라우드 둘 다 기록이 있을 때 */
+/** 처음 로그인했는데 이 기기·클라우드 둘 다 기록이 있을 때, 또는 두 기기에서 따로 바뀌었을 때 */
 export function ChoiceSheet() {
   const c = useCloud()
   const s = useApp()
   if (!c.choice) return null
   return (
-    <Sheet onClose={() => {}} locked eyebrow={L('로그인 완료', 'Signed in')} title={L('어느 기록을 쓸까요?', 'Which log should we keep?')}>
+    <Sheet onClose={() => {}} locked eyebrow={c.ready ? L('다른 기기에서도 바뀌었어요', 'Changed on another device') : L('로그인 완료', 'Signed in')} title={L('어느 기록을 쓸까요?', 'Which log should we keep?')}>
       <SummaryRows
         rows={[
           [L('이 기기', 'This device'), summary(s)],
