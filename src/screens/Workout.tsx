@@ -586,6 +586,8 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
           ) : (
             <button
               onClick={() => {
+                // 한 세트도 안 했으면 빈 기록을 남기지 않고 취소할지 묻는다
+                if (!a.sets.some((r) => r.done)) return setLeave(true)
                 const id = finishWorkout()
                 if (id) go({ name: 'result', id })
               }}

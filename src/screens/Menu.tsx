@@ -21,7 +21,7 @@ import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
 import { PREVIEW } from '../config'
 import type { Go } from '../App'
 
-type Pop = null | 'plates' | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest'
+type Pop = null | 'plates' | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest' | 'unit'
 
 /** 피드백을 받을 인스타그램 계정 */
 const FEEDBACK_IG = 'pharmaco_lifting_stlog'
@@ -130,7 +130,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
           <Row label={L('장비 설정', 'Gear')} value={`${st.gear.length ? st.gear.map(gearName).join(' · ') : L('없음', 'None')} ›`} onClick={() => open('gear')} />
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <span style={{ fontSize: 16 }}>{L('단위', 'Units')}</span>
-            <SegToggle options={['kg', 'lb'] as Unit[]} value={u} onChange={(v) => changeUnit(v)} minWidth={52} height={38} />
+            <SegToggle options={['kg', 'lb'] as Unit[]} value={u} onChange={(v) => v !== u && setPop('unit')} minWidth={52} height={38} />
           </div>
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <span style={{ fontSize: 16, whiteSpace: 'nowrap' }}>{L('쉬는 시간 알림음', 'Rest timer sound')}</span>
@@ -324,6 +324,21 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             void signIn(p).catch(() => setBusy(null))
           }} />
         </Sheet>
+      )}
+      {pop === 'unit' && (
+        // 바꿀 때마다 반올림해서, 되돌려도 원래 무게로 돌아오지 않는다
+        <Confirm
+          eyebrow={L('설정 · 단위', 'Settings · Units')}
+          title={u === 'kg' ? L('모든 무게를 lb로 바꿀까요?', 'Convert every weight to lb?') : L('모든 무게를 kg으로 바꿀까요?', 'Convert every weight to kg?')}
+          desc={L('1RM은 5 단위로 맞추고 최소 원판은 2.5로 바뀌어요. 다시 바꿔도 원래 값으로 돌아오지 않아요.', '1RMs round to 5 and the smallest plate resets to 2.5. Switching back won’t restore the old values.')}
+          rows={[[L('지금 1RM', 'Current 1RMs'), CARD_ORDER.map((k) => fmt(s.lifts[k].oneRM)).join(' · ') + ` ${u}`]]}
+          cta={L('바꾸기', 'Convert')}
+          onCancel={() => setPop(null)}
+          onOk={() => {
+            setPop(null)
+            changeUnit(u === 'kg' ? 'lb' : 'kg')
+          }}
+        />
       )}
       {pop === 'endGuest' && (
         <Confirm
