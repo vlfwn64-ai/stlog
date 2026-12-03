@@ -29,7 +29,7 @@ const FEEDBACK_IG = 'pharmaco_lifting_stlog'
 function Row({ label, value, onClick, color }: { label: string; value: ReactNode; onClick: () => void; color?: string }) {
   return (
     <button onClick={onClick} style={{ width: '100%', minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <span style={{ fontSize: 16, color: color ?? 'var(--ink)', whiteSpace: 'nowrap', flexShrink: 0 }}>{label}</span>
+      <span style={{ fontSize: 15, color: color ?? 'var(--ink)', whiteSpace: 'nowrap', flexShrink: 0 }}>{label}</span>
       <span className="num" style={{ fontSize: 14, color: 'var(--sub)', textAlign: 'right', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {value}
       </span>
@@ -103,7 +103,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   return (
     <div className={embedded ? undefined : 'screen'} style={{ background: 'var(--page2)', paddingTop: 0, ...(embedded ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : {}) }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: embedded ? '14px 12px 10px 20px' : 'calc(var(--safe-top) + 16px) 12px 8px 20px', background: 'var(--surface)' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, lineHeight: '44px', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700, lineHeight: '44px', display: 'flex', alignItems: 'center', gap: 8 }}>
           {L('설정', 'Settings')}
           {PREVIEW && <PreviewTag />}
         </h1>
@@ -129,17 +129,17 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
           <Row label={L('바 무게', 'Bar weight')} value={`${fmt(st.bar)} ${u} ›`} onClick={() => open('bar')} />
           <Row label={L('장비 설정', 'Gear')} value={`${st.gear.length ? st.gear.map(gearName).join(' · ') : L('없음', 'None')} ›`} onClick={() => open('gear')} />
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontSize: 16 }}>{L('단위', 'Units')}</span>
+            <span style={{ fontSize: 15 }}>{L('단위', 'Units')}</span>
             <SegToggle options={['kg', 'lb'] as Unit[]} value={u} onChange={(v) => changeUnit(v)} minWidth={52} height={38} />
           </div>
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontSize: 16, whiteSpace: 'nowrap' }}>{L('쉬는 시간 알림음', 'Rest timer sound')}</span>
+            <span style={{ fontSize: 15, whiteSpace: 'nowrap' }}>{L('쉬는 시간 알림음', 'Rest timer sound')}</span>
             <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.sound === false ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ sound: v === L('켬', 'On') })} minWidth={52} height={38} />
           </div>
         </Section>
         <Section title={L('앱', 'App')}>
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontSize: 16 }}>{L('테마', 'Theme')}</span>
+            <span style={{ fontSize: 15 }}>{L('테마', 'Theme')}</span>
             <SegToggle
               options={[L('라이트', 'Light'), L('다크', 'Dark'), L('시스템', 'System')]}
               value={{ light: L('라이트', 'Light'), dark: L('다크', 'Dark'), system: L('시스템', 'System') }[st.theme ?? 'system']}
@@ -149,7 +149,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             />
           </div>
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 16 }}>{L('언어', 'Language')}</span>
+            <span style={{ fontSize: 15 }}>{L('언어', 'Language')}</span>
             <SegToggle options={['한국어', 'English']} value={getLang() === 'en' ? 'English' : '한국어'} onChange={(v) => set({ lang: v === 'English' ? 'en' : 'ko' })} minWidth={52} height={38} />
           </div>
           <Row label={L('사용법 보기', 'How to use')} value="›" onClick={() => go({ name: 'tutorial', back: 'menu' })} />
@@ -249,7 +249,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
               </button>
             ))}
             <div style={{ order: 1, width: 150, height: 96, borderRadius: 18, border: '2px solid var(--ink)', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 4 }}>
-              <span className="num" style={{ fontSize: 44, fontWeight: 800, lineHeight: '92px' }}>
+              <span className="num" style={{ fontSize: 44, fontWeight: 700, lineHeight: '92px' }}>
                 {fmt(bar)}
               </span>
               <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--sub)' }}>{u}</span>
@@ -269,7 +269,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
       {pop === 'gear' && (
         <Sheet onClose={() => setPop(null)} gap={20}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
-            <h2 style={{ fontSize: 22, fontWeight: 800 }}>{L('장비 설정', 'Gear')}</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 700 }}>{L('장비 설정', 'Gear')}</h2>
             <button onClick={() => setDeleting(!deleting)} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: 'var(--fill)', fontSize: 14, fontWeight: 700, color: deleting ? 'var(--ink)' : '#D92B3A' }}>
               {deleting ? L('완료', 'Done') : L('삭제', 'Delete')}
             </button>
@@ -362,7 +362,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
                 setMinPlate(plate, false)
                 setPop(null)
               }}
-              style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}
+              style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}
             >
               {L('그대로', 'Keep')}
             </button>
@@ -393,7 +393,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             )
           )}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setPop(null)} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+            <button onClick={() => setPop(null)} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
               {L('취소', 'Cancel')}
             </button>
             <button

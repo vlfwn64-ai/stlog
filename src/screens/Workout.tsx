@@ -199,14 +199,14 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
     const amrapWait = r.type === 'A' && !r.done
     const showGot = (r.rpe === 'fail' || r.type === 'S') && r.got !== undefined
     const chip = dOpen ? { bg: 'var(--fill2)', fg: r.type === 'W' ? 'var(--sub)' : th.text } : chipColors(r.type, etc ? ETC_TH : lift)
-    const cell = (sel: boolean): CSSProperties => ({ height: 40, width: '100%', borderRadius: 10, border: `2px solid ${sel ? (dark ? '#fff' : th.strong) : lit ? '#fff' : 'transparent'}`, background: lit ? '#fff' : 'var(--fill2)', fontSize: 16, fontWeight: 700, color: lit ? '#191f28' : 'var(--ink)' })
+    const cell = (sel: boolean): CSSProperties => ({ height: 40, width: '100%', borderRadius: 10, border: `2px solid ${sel ? (dark ? '#fff' : th.strong) : lit ? '#fff' : 'transparent'}`, background: lit ? '#fff' : 'var(--fill2)', fontSize: 15, fontWeight: 700, color: lit ? '#191f28' : 'var(--ink)' })
     const circle: CSSProperties = { justifySelf: 'center', width: 40, height: 40, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }
     const doneBg = lit ? '#fff' : dOpen ? 'var(--fill2)' : th.acc
     const doneFg = lit ? '#191f28' : dOpen ? th.text : th.on
     let done
     if (r.done && r.rpe !== undefined)
       done = (
-        <button onClick={() => tapDone(r)} aria-label={`${L('완료됨', 'Done')}, RPE ${r.rpe}`} style={{ ...circle, background: doneBg, color: doneFg, fontSize: 15, fontWeight: 800 }}>
+        <button onClick={() => tapDone(r)} aria-label={`${L('완료됨', 'Done')}, RPE ${r.rpe}`} style={{ ...circle, background: doneBg, color: doneFg, fontSize: 15, fontWeight: 700 }}>
           {r.rpe === 'fail' ? L('실패', 'F') : r.rpe === 'skip' ? '?' : r.rpe}
         </button>
       )
@@ -335,7 +335,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   const timerCard = (float: boolean) => (
     <section aria-label={L('쉬는 시간 타이머', 'Rest timer')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: timer.flash ? th.tint : float ? 'var(--surface)' : 'var(--fill2)', ...(float ? { margin: '0 12px 10px', border: '1px solid var(--line)' } : {}), boxShadow: timer.flash ? `inset 0 0 0 2px ${th.line}` : float ? '0 6px 20px rgba(0,0,0,0.12)' : undefined, borderRadius: 16, padding: '10px 10px 10px 16px', transition: 'background 200ms ease', animation: timer.flash ? 'pulse 0.4s ease 4' : undefined }}>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span role="timer" className="num" style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, color: 'var(--ink)' }}>
+        <span role="timer" className="num" style={{ fontSize: 28, fontWeight: 700, lineHeight: 1, color: 'var(--ink)' }}>
           {mmss(timer.remain)}
         </span>
         <div style={{ height: 4, borderRadius: 2, background: 'var(--line)', overflow: 'hidden' }}>
@@ -411,12 +411,12 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
           <button onClick={kpNext} style={{ height: 36, padding: '0 14px', borderRadius: 10, background: 'var(--surface)', color: 'var(--ink)', fontSize: 14, fontWeight: 700 }}>
             {edit.f === 'w' && !(editRow.type === 'A' && edit.d === undefined) ? L('횟수 ›', 'Reps ›') : editRow.type === 'D' && (edit.d ?? -1) + 1 < (editRow.drops?.length ?? 0) ? L('드롭 ›', 'Drop ›') : L('다음 세트 ›', 'Next set ›')}
           </button>
-          <button onClick={() => setEdit(null)} aria-label={L('입력 완료', 'Done typing')} style={{ height: 36, padding: '0 16px', borderRadius: 10, background: th.acc, color: th.on, fontSize: 14, fontWeight: 800 }}>
+          <button onClick={() => setEdit(null)} aria-label={L('입력 완료', 'Done typing')} style={{ height: 36, padding: '0 16px', borderRadius: 10, background: th.acc, color: th.on, fontSize: 14, fontWeight: 700 }}>
             {L('완료', 'Done')}
           </button>
           {/* 입력을 닫고 이 세트를 바로 완료 (RPE·횟수를 물어야 하면 그 창으로) */}
           {!editRow.done && (
-            <button onClick={() => tapDone(editRow)} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: th.deep, color: '#FFFFFF', fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap' }}>
+            <button onClick={() => tapDone(editRow)} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: th.deep, color: '#FFFFFF', fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>
               {L('세트 완료', 'Set done')}
             </button>
           )}
@@ -441,7 +441,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
         </button>
         {startAt !== undefined && <Elapsed start={startAt} />}
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, alignItems: startAt !== undefined ? 'center' : undefined, paddingRight: startAt !== undefined && !etcA ? 64 : 0 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: th.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{exName ? L(exName.ko, exName.en) : th.title}</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 700, color: th.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{exName ? L(exName.ko, exName.en) : th.title}</h1>
           {(editing || (!etc && startAt === undefined)) && (
             <span className="num" style={{ fontSize: 13, color: 'var(--sub)' }}>
               {etcLog ? `${L('자유 훈련 수정', 'Edit')} · ${md(a.date)}` : add ? `${L('기록 추가', 'Add')} · ${sub}` : editing ? `${L('기록 수정', 'Edit')} · ${sub}` : sub}
@@ -449,7 +449,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
           )}
         </div>
         {etcA && etcA.open !== undefined && (
-          <span className="num" style={{ minWidth: 64, textAlign: 'right', paddingRight: 6, fontSize: 15, fontWeight: 800, color: th.text }}>
+          <span className="num" style={{ minWidth: 64, textAlign: 'right', paddingRight: 6, fontSize: 15, fontWeight: 700, color: th.text }}>
             {etcA.open + 1}/{etcA.list.length}
           </span>
         )}
@@ -567,7 +567,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
                       finishEtcItem()
                       go({ name: 'etcLobby', pick: true })
                     }}
-                    style={{ width: 120, flexShrink: 0, height: 56, borderRadius: 14, background: ETC_TH.acc, color: ETC_TH.on, fontSize: 16, fontWeight: 700 }}
+                    style={{ width: 120, flexShrink: 0, height: 56, borderRadius: 14, background: ETC_TH.acc, color: ETC_TH.on, fontSize: 15, fontWeight: 700 }}
                   >
                     {L('+ 종목 추가', '+ Add')}
                   </button>
@@ -624,7 +624,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
               const on = typeFor.sel === k
               return (
                 <button key={k} onClick={() => setTypeFor({ ...typeFor, sel: k })} aria-pressed={on} style={{ minHeight: 52, borderRadius: 12, border: on ? `2px solid ${th.line}` : '1px solid var(--line)', background: on ? th.tint : 'var(--surface)', display: 'flex', alignItems: 'center', gap: 14, padding: on ? '4px 16px' : '4px 17px', textAlign: 'left' }}>
-                  <span style={{ width: 28, flexShrink: 0, fontSize: 17, fontWeight: on ? 800 : 700, color: on ? th.deep : 'var(--ink)' }}>{k === 'N' ? '1' : k}</span>
+                  <span style={{ width: 28, flexShrink: 0, fontSize: 17, fontWeight: on ? 700 : 700, color: on ? th.deep : 'var(--ink)' }}>{k === 'N' ? '1' : k}</span>
                   <span style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: 14, fontWeight: on ? 700 : 600, color: on ? th.deep : 'var(--ink)' }}>{name}</span>
                     <span style={{ fontSize: 12, color: on ? th.deep : 'var(--sub)' }}>{desc}</span>
@@ -656,7 +656,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
         <Sheet onClose={() => setCountFor(null)} eyebrow={label(countRow)} eyebrowColor={th.text} title={countFor.kind === 'A' ? L('몇 개 했나요?', 'How many reps?') : L(`${countRow.reps}개 중 몇 개까지 혼자 들었나요?`, `How many of ${countRow.reps} did you do alone?`)}>
           {countFor.kind === 'A' ? (
             <>
-              <div className="num" aria-live="polite" style={{ height: 64, borderRadius: 14, background: 'var(--fill2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800, color: countFor.buf ? 'var(--ink)' : 'var(--faint)' }}>
+              <div className="num" aria-live="polite" style={{ height: 64, borderRadius: 14, background: 'var(--fill2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 700, color: countFor.buf ? 'var(--ink)' : 'var(--faint)' }}>
                 {countFor.buf || `${countRow.goal ?? countRow.reps}+`}
                 {countFor.buf && <span className="caret" style={{ background: th.acc, height: 30, marginLeft: 3 }} />}
               </div>
@@ -671,7 +671,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
               {Array.from({ length: Math.min(countRow.reps, 24) + 1 }, (_, n) => {
                 const on = countFor.got === n
                 return (
-                  <button key={n} className="num" aria-pressed={on} onClick={() => setCountFor({ ...countFor, got: n })} style={{ height: 44, borderRadius: 10, border: on ? `2px solid ${th.line}` : '1px solid var(--line)', background: on ? th.tint : 'var(--surface)', fontSize: 16, fontWeight: on ? 800 : 600, color: on ? th.deep : 'var(--ink)' }}>
+                  <button key={n} className="num" aria-pressed={on} onClick={() => setCountFor({ ...countFor, got: n })} style={{ height: 44, borderRadius: 10, border: on ? `2px solid ${th.line}` : '1px solid var(--line)', background: on ? th.tint : 'var(--surface)', fontSize: 15, fontWeight: on ? 700 : 600, color: on ? th.deep : 'var(--ink)' }}>
                     {n}
                   </button>
                 )
@@ -716,7 +716,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
               const on = rpeFor.sel === v
               return (
                 <button key={lab} onClick={() => setRpeFor({ ...rpeFor, sel: v, got: v === 'fail' ? rpeFor.got : undefined })} aria-pressed={on} style={{ height: 48, borderRadius: 12, border: on ? `2px solid ${th.line}` : '1px solid var(--line)', background: on ? th.tint : 'var(--surface)', display: 'flex', alignItems: 'center', gap: 14, padding: on ? '0 16px' : '0 17px', textAlign: 'left' }}>
-                  <span className="num" style={{ minWidth: 44, whiteSpace: 'nowrap', fontSize: 17, fontWeight: on ? 800 : 700, color: on ? th.deep : 'var(--ink)' }}>
+                  <span className="num" style={{ minWidth: 44, whiteSpace: 'nowrap', fontSize: 17, fontWeight: on ? 700 : 700, color: on ? th.deep : 'var(--ink)' }}>
                     {lab}
                   </span>
                   <span style={{ fontSize: 14, fontWeight: on ? 600 : 400, color: on ? th.deep : 'var(--sub)' }}>{desc}</span>
@@ -731,7 +731,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
                 {Array.from({ length: Math.min(Math.max(rpeRow.reps, 1), 24) }, (_, n) => {
                   const on = rpeFor.got === n
                   return (
-                    <button key={n} className="num" aria-pressed={on} onClick={() => setRpeFor({ ...rpeFor, got: n })} style={{ height: 44, borderRadius: 10, border: on ? `2px solid ${th.line}` : '1px solid var(--line)', background: on ? th.tint : 'var(--surface)', fontSize: 16, fontWeight: on ? 800 : 600, color: on ? th.deep : 'var(--ink)' }}>
+                    <button key={n} className="num" aria-pressed={on} onClick={() => setRpeFor({ ...rpeFor, got: n })} style={{ height: 44, borderRadius: 10, border: on ? `2px solid ${th.line}` : '1px solid var(--line)', background: on ? th.tint : 'var(--surface)', fontSize: 15, fontWeight: on ? 700 : 600, color: on ? th.deep : 'var(--ink)' }}>
                       {n}
                     </button>
                   )

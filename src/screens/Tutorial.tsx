@@ -22,7 +22,7 @@ function Picture({ i }: { i: number }) {
     return (
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ ...row, padding: '12px 14px', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>ST LOG {L('기본', 'Base')}</span>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>ST LOG {L('기본', 'Base')}</span>
           <span style={{ fontSize: 13, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'var(--ink)', color: 'var(--onInk)' }}>{L('중급', 'Inter.')}</span>
         </div>
         {[
@@ -49,7 +49,7 @@ function Picture({ i }: { i: number }) {
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {tabs.map(([k, v], n) => (
           <div key={k} style={{ ...row, padding: '10px 14px', background: n === 2 ? 'var(--ink)' : 'var(--surface)', color: n === 2 ? 'var(--onInk)' : 'var(--ink)' }}>
-            <span style={{ width: 44, fontSize: 15, fontWeight: 800 }}>{k}</span>
+            <span style={{ width: 44, fontSize: 15, fontWeight: 700 }}>{k}</span>
             <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.8 }}>{v}</span>
           </div>
         ))}
@@ -66,7 +66,7 @@ function Picture({ i }: { i: number }) {
         <div style={row}>
           <span style={chip(b.acc, b.on)}>T</span>
           <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>115kg × 3</span>
-          <span style={{ width: 28, height: 28, borderRadius: 14, background: b.acc, color: b.on, fontSize: 12, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>9</span>
+          <span style={{ width: 28, height: 28, borderRadius: 14, background: b.acc, color: b.on, fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>9</span>
         </div>
         <div style={{ ...row, justifyContent: 'center', gap: 3, padding: '12px' }}>
           <span style={{ width: 70, height: 6, borderRadius: 3, background: '#B0B8C1' }} />
@@ -75,14 +75,14 @@ function Picture({ i }: { i: number }) {
             ['#2F6FDB', 20, 56],
             ['#3FA34D', 10, 40],
           ].map(([c, n, h]) => (
-            <span key={n} className="num" style={{ width: 24, height: h as number, borderRadius: 4, background: c as string, color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span key={n} className="num" style={{ width: 24, height: h as number, borderRadius: 4, background: c as string, color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {n}
             </span>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <div style={{ flex: 1, height: 44, borderRadius: 12, border: '1px solid var(--line2)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: 'var(--ink2)' }}>{L('디로드', 'Deload')}</div>
-          <div style={{ flex: 1, height: 44, borderRadius: 12, border: `1.5px solid ${b.line}`, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, color: b.deep }}>TEST</div>
+          <div style={{ flex: 1, height: 44, borderRadius: 12, border: `1.5px solid ${b.line}`, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: b.deep }}>TEST</div>
         </div>
       </div>
     )
@@ -95,7 +95,7 @@ function Picture({ i }: { i: number }) {
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {ex.map(([k, v, done], n) => (
           <div key={k} style={{ ...row, flexDirection: 'column', alignItems: 'stretch', gap: 8, padding: '12px 14px' }}>
-            <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 800 }}>
+            <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700 }}>
               <span>
                 {k} {n === 0 && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--sub)' }}>Panatta</span>}
               </span>
@@ -105,7 +105,7 @@ function Picture({ i }: { i: number }) {
               {Array.from({ length: n === 0 ? 4 : 3 }, (_, k2) => (
                 <span key={k2} className="num" style={k2 < done ? box(b.acc, b.on) : box('var(--surface)', 'var(--mute)', 'var(--line2)')}>
                   <b style={{ fontSize: 13 }}>55</b>
-                  <span style={{ fontSize: 10 }}>×10</span>
+                  <span style={{ fontSize: 11 }}>×10</span>
                 </span>
               ))}
             </span>
@@ -126,7 +126,7 @@ function Picture({ i }: { i: number }) {
       </div>
       {(['update', 'notice'] as const).map((k) => (
         <div key={k} style={{ ...row, flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: '12px 14px' }}>
-          <span style={{ fontSize: 12, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: KIND_COLOR[k].bg, color: KIND_COLOR[k].fg }}>{kindName(k)}</span>
+          <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 6, background: KIND_COLOR[k].bg, color: KIND_COLOR[k].fg }}>{kindName(k)}</span>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{k === 'update' ? L('원판 계산이 생겼어요', 'Plate calculator added') : L('점검 안내', 'Maintenance')}</span>
         </div>
       ))}
@@ -153,8 +153,8 @@ export default function Tutorial({ onDone }: { onDone: () => void }) {
           <Picture i={i} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h1 style={{ fontSize: 26, fontWeight: 800 }}>{STEPS[i][0]}</h1>
-          <p style={{ fontSize: 16, lineHeight: 1.65, color: 'var(--sub)' }}>{STEPS[i][1]}</p>
+          <h1 style={{ fontSize: 24, fontWeight: 700 }}>{STEPS[i][0]}</h1>
+          <p style={{ fontSize: 15, lineHeight: 1.65, color: 'var(--sub)' }}>{STEPS[i][1]}</p>
         </div>
       </main>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, padding: '12px 20px var(--safe-bot)' }}>
@@ -165,7 +165,7 @@ export default function Tutorial({ onDone }: { onDone: () => void }) {
         </div>
         <div style={{ display: 'flex', gap: 8, width: '100%' }}>
           {i > 0 && (
-            <button onClick={() => setI(i - 1)} style={{ width: 96, height: 56, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+            <button onClick={() => setI(i - 1)} style={{ width: 96, height: 56, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
               {L('이전', 'Back')}
             </button>
           )}

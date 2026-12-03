@@ -110,7 +110,7 @@ export function Dial({ lift, name, min = 0, value, step, unit, onChange }: { lif
           return (
             <div key={i} style={{ height: ROW, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {v >= min && (
-                <span className="num" style={{ fontSize: 30 - 15 * dist, fontWeight: dist < 0.5 ? 800 : 400, color: dist < 0.5 ? th.text : 'var(--mute)', lineHeight: 1 }}>
+                <span className="num" style={{ fontSize: 30 - 15 * dist, fontWeight: dist < 0.5 ? 700 : 400, color: dist < 0.5 ? th.text : 'var(--mute)', lineHeight: 1 }}>
                   {fmt(v)}
                 </span>
               )}
@@ -131,7 +131,7 @@ export function DialSet({ vals, unit, step, onChange }: { vals: Record<Big3, num
           <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {/* 종목 칸: 종목 원색 + 흰 글씨 */}
             <div style={{ height: 76, borderRadius: 14, background: TH[k].acc, color: TH[k].on, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <span style={{ fontSize: 28, fontWeight: 900, lineHeight: 1.1 }}>{k}</span>
+              <span style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1 }}>{k}</span>
               <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.9 }}>{TH[k].name}</span>
             </div>
             <Dial lift={k} value={vals[k]} step={step} unit={unit} onChange={(v) => onChange({ ...vals, [k]: v })} />
@@ -140,7 +140,7 @@ export function DialSet({ vals, unit, step, onChange }: { vals: Record<Big3, num
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 10, paddingTop: 8 }}>
         <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--sub)' }}>{L('3대', 'Total')}</span>
-        <span className="num" style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>
+        <span className="num" style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>
           {fmt(vals.B + vals.D + vals.S)}
         </span>
         <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--sub)' }}>{unit}</span>
@@ -164,7 +164,7 @@ export function PlatePicker({ value, unit, onChange }: { value: number; unit: 'k
         </svg>
       </button>
       <div style={{ width: 150, height: 96, borderRadius: 18, border: '2px solid var(--ink)', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 4 }}>
-        <span className="num" style={{ fontSize: 44, fontWeight: 800, lineHeight: '92px' }}>
+        <span className="num" style={{ fontSize: 44, fontWeight: 700, lineHeight: '92px' }}>
           {list[i]}
         </span>
         <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--sub)' }}>{unit}</span>
@@ -244,7 +244,7 @@ export function AddGearSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (
         style={{ height: 56, borderRadius: 14, border: '1.5px solid var(--ink)', padding: '0 16px', fontSize: 17, outline: 'none' }}
       />
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={onClose} style={{ width: 110, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+        <button onClick={onClose} style={{ width: 110, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
           {L('취소', 'Cancel')}
         </button>
         <button disabled={!ok} onClick={() => onAdd(name.trim())} style={{ flex: 1, height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700, opacity: ok ? 1 : 0.4 }}>
@@ -261,7 +261,7 @@ export const BODY_DEFAULT = { m: { height: 175, kg: 75 }, f: { height: 162, kg: 
 /** 성별 + 키·몸무게 다이얼 (온보딩, 설정 › 내 정보) */
 export function BodyPicker({ value, unit, onChange }: { value: Body; unit: 'kg' | 'lb'; onChange: (b: Body) => void }) {
   const seg = (on: boolean) =>
-    ({ height: 44, borderRadius: 10, fontSize: 16, background: on ? 'var(--pill)' : 'transparent', fontWeight: on ? 700 : 500, color: on ? 'var(--ink)' : 'var(--sub)', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }) as const
+    ({ height: 44, borderRadius: 10, fontSize: 15, background: on ? 'var(--pill)' : 'transparent', fontWeight: on ? 700 : 500, color: on ? 'var(--ink)' : 'var(--sub)', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }) as const
   const box = { height: 64, borderRadius: 14, background: 'var(--fill)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 } as const
   const wStep = unit === 'kg' ? 0.5 : 1
   return (
@@ -292,7 +292,7 @@ export function BodyPicker({ value, unit, onChange }: { value: Body; unit: 'kg' 
         ).map(([key, name, u, st, min]) => (
           <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={box}>
-              <span style={{ fontSize: 17, fontWeight: 800 }}>{name}</span>
+              <span style={{ fontSize: 17, fontWeight: 700 }}>{name}</span>
               <span style={{ fontSize: 12, color: 'var(--sub)' }}>{u}</span>
             </div>
             <Dial name={name} min={min} value={value[key]} step={st} unit={u} onChange={(v) => onChange({ ...value, [key]: v })} />
@@ -320,7 +320,7 @@ export function PlateSet({ value, unit, min, onChange }: { value: number[]; unit
             style={{ height: 52, borderRadius: 12, border: on ? '2px solid var(--ink)' : '1.5px solid var(--line)', background: on ? 'var(--surface)' : 'var(--fill2)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: on ? 1 : 0.55 }}
           >
             <span aria-hidden="true" style={{ width: 8, height: 22, borderRadius: 2, background: c.bg, border: '1px solid rgba(0,0,0,0.15)' }} />
-            <span className="num" style={{ fontSize: 16, fontWeight: on ? 800 : 600, color: 'var(--ink)' }}>
+            <span className="num" style={{ fontSize: 15, fontWeight: on ? 700 : 600, color: 'var(--ink)' }}>
               {p}
             </span>
           </button>
@@ -341,7 +341,7 @@ export function PlateLoad({ weight, bar, plates, unit }: { weight: number; bar: 
         {side.map((p, i) => {
           const c = plateColor(p, unit)
           return (
-            <span key={i} className="num" style={{ width: 26, height: c.h, borderRadius: 4, background: c.bg, border: '1px solid rgba(0,0,0,0.15)', color: c.fg, fontSize: p >= 10 ? 12 : 10, fontWeight: 900, letterSpacing: -0.5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span key={i} className="num" style={{ width: 26, height: c.h, borderRadius: 4, background: c.bg, border: '1px solid rgba(0,0,0,0.15)', color: c.fg, fontSize: p >= 10 ? 12 : 10, fontWeight: 700, letterSpacing: -0.5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {p}
             </span>
           )
@@ -349,7 +349,7 @@ export function PlateLoad({ weight, bar, plates, unit }: { weight: number; bar: 
         <span aria-hidden="true" style={{ width: 6, height: 16, borderRadius: 2, background: '#8B95A1' }} />
       </span>
       {rest > 0 && (
-        <span className="num" style={{ fontSize: 14, fontWeight: 800, color: '#D92B3A' }}>
+        <span className="num" style={{ fontSize: 14, fontWeight: 700, color: '#D92B3A' }}>
           {L(`${rest}${unit} 모자람`, `${rest}${unit} short`)}
         </span>
       )}

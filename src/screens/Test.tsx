@@ -108,7 +108,7 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <span style={{ textAlign: 'center', fontSize: 17, fontWeight: 800, letterSpacing: 0.2 }}>{th.title} TEST</span>
+        <span style={{ textAlign: 'center', fontSize: 17, fontWeight: 700, letterSpacing: 0.2 }}>{th.title} TEST</span>
         <span className="num" style={{ textAlign: 'right', fontSize: 13, fontWeight: 600 }}>
           {done ? '' : inWarm ? `${L('웜업', 'Warm-up')} ${i + 1}/${warm.length}` : attemptLabel(n + 1)}
         </span>
@@ -136,12 +136,12 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                   />
                 </svg>
               )}
-              <span style={{ height: 30, lineHeight: '30px', fontSize: 22, fontWeight: 700 }}>{inWarm ? L('웜업', 'Warm-up') : attemptLabel(n + 1)}</span>
+              <span style={{ height: 30, lineHeight: '30px', fontSize: 20, fontWeight: 700 }}>{inWarm ? L('웜업', 'Warm-up') : attemptLabel(n + 1)}</span>
               <div style={{ height: 112, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 6 }}>
-                <span className="num" style={{ fontSize: inWarm ? 64 : 100, lineHeight: '112px', fontWeight: 900, letterSpacing: -2 }}>
+                <span className="num" style={{ fontSize: inWarm ? 64 : 100, lineHeight: '112px', fontWeight: 700, letterSpacing: -2 }}>
                   {inWarm ? `${fmt(w.weight)} × ${w.reps}` : fmt(cur)}
                 </span>
-                {!inWarm && <span style={{ fontSize: 22, fontWeight: 700 }}>{u}</span>}
+                {!inWarm && <span style={{ fontSize: 20, fontWeight: 700 }}>{u}</span>}
               </div>
               <span className="num" style={{ height: 30, lineHeight: '30px', fontSize: 15, fontWeight: 500 }}>
                 {inWarm ? (nextW ? L(`다음 ${fmt(nextW.weight)} × ${nextW.reps}`, `Next ${fmt(nextW.weight)} × ${nextW.reps}`) : L(`다음은 1차 시도 ${fmt(first)}${u}`, `Next: attempt 1 at ${fmt(first)}${u}`)) : L(`성공하면 다음은 ${fmt(cur + S)}${u}`, `If you make it, next is ${fmt(cur + S)}${u}`)}
@@ -154,7 +154,7 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                   <path d="M5 12h14" />
                 </svg>
               </button>
-              <span role="timer" className="num" style={{ minWidth: 76, fontSize: 28, fontWeight: 800, textAlign: 'center' }}>
+              <span role="timer" className="num" style={{ minWidth: 76, fontSize: 28, fontWeight: 700, textAlign: 'center' }}>
                 {Math.floor(remain / 60)}:{String(remain % 60).padStart(2, '0')}
               </span>
               <button onClick={() => restStep(10)} aria-label={L('쉬는 시간 10초 늘리기', 'Rest +10s')} style={{ width: 44, height: 44, borderRadius: 22, border: `2px solid ${fg}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -177,10 +177,10 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
               )}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-              <button onClick={() => step(false)} style={{ height: 64, borderRadius: 16, border: `2px solid ${fg}`, background: 'transparent', color: fg, fontSize: 18, fontWeight: 800 }}>
+              <button onClick={() => step(false)} style={{ height: 64, borderRadius: 16, border: `2px solid ${fg}`, background: 'transparent', color: fg, fontSize: 17, fontWeight: 700 }}>
                 {L('실패', 'Fail')}
               </button>
-              <button onClick={() => step(true)} style={{ height: 64, borderRadius: 16, background: th.solidBg, color: th.solidFg, fontSize: 18, fontWeight: 800 }}>
+              <button onClick={() => step(true)} style={{ height: 64, borderRadius: 16, background: th.solidBg, color: th.solidFg, fontSize: 17, fontWeight: 700 }}>
                 {L('성공', 'Made it')}
               </button>
             </div>
@@ -192,12 +192,12 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', flexShrink: 0 }}>
               <span style={{ fontSize: 17, fontWeight: 700 }}>{L('테스트 완료 · 새 1RM', 'Test done · New 1RM')}</span>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                <span className="num" style={{ fontSize: 88, fontWeight: 900, lineHeight: 1, letterSpacing: -2 }}>
+                <span className="num" style={{ fontSize: 88, fontWeight: 700, lineHeight: 1, letterSpacing: -2 }}>
                   {fmt(best)}
                 </span>
-                <span style={{ fontSize: 22, fontWeight: 700 }}>{u}</span>
+                <span style={{ fontSize: 20, fontWeight: 700 }}>{u}</span>
               </div>
-              <span className="num" style={{ marginTop: 6, fontSize: 14, fontWeight: 800, color: th.solidFg, background: th.solidBg, padding: '5px 12px', borderRadius: 999 }}>
+              <span className="num" style={{ marginTop: 6, fontSize: 14, fontWeight: 700, color: th.solidFg, background: th.solidBg, padding: '5px 12px', borderRadius: 999 }}>
                 {best > p.oneRM ? `+${fmt(best - p.oneRM)}${u}` : L('기존 1RM 유지', '1RM unchanged')}
               </span>
             </div>
@@ -212,10 +212,10 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
                 {attempts.map((a, k) => (
                   <div key={k} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, flexShrink: 0, fontSize: 15 }}>
                     <span style={{ fontWeight: 600 }}>{attemptLabel(k + 1)}</span>
-                    <span className="num" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800 }}>
+                    <span className="num" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700 }}>
                       {fmt(a.weight)}
                       {u}
-                      <span style={{ minWidth: 36, textAlign: 'center', fontSize: 12, fontWeight: 800, padding: '3px 8px', borderRadius: 999, background: a.ok ? th.solidBg : 'rgba(0,0,0,0.22)', color: a.ok ? th.solidFg : fg }}>{a.ok ? L('성공', 'Made') : L('실패', 'Missed')}</span>
+                      <span style={{ minWidth: 36, textAlign: 'center', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: a.ok ? th.solidBg : 'rgba(0,0,0,0.22)', color: a.ok ? th.solidFg : fg }}>{a.ok ? L('성공', 'Made') : L('실패', 'Missed')}</span>
                     </span>
                   </div>
                 ))}

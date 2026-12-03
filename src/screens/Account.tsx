@@ -14,7 +14,7 @@ const big: CSSProperties = { height: 56, borderRadius: 14, fontSize: 17, fontWei
 function Brand() {
   return (
     <main style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12, padding: '0 24px' }}>
-      <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1 }}>ST LOG</span>
+      <span style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>ST LOG</span>
       <p style={{ fontSize: 17, lineHeight: 1.5, fontWeight: 600, color: 'var(--sub)' }}>{L('3대 500 약대생의 파워리프팅 전용 앱', 'A powerlifting app by a pharmacy student with a 500kg total')}</p>
     </main>
   )
@@ -93,7 +93,7 @@ export function Splash({ loading }: { loading?: boolean }) {
         )}
         {failed && (
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => void signOut()} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+            <button onClick={() => void signOut()} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
               {L('로그아웃', 'Sign out')}
             </button>
             <button onClick={retrySync} style={{ ...big, flex: 1, background: 'var(--ink)', color: 'var(--onInk)' }}>
@@ -152,7 +152,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         ]}
       />
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => setWipe(true)} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: '#D92B3A' }}>
+        <button onClick={() => setWipe(true)} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: '#D92B3A' }}>
           {L('초기화', 'Reset')}
         </button>
         <button onClick={() => void pull()} style={{ ...big, flex: 1, background: 'var(--ink)', color: 'var(--onInk)' }}>

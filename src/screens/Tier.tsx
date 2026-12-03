@@ -201,7 +201,7 @@ export function TierCard({ s, go, onOpen, flat }: { s: AppState; go: Go; onOpen:
           </span>
         </span>
         <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-          <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.4, whiteSpace: 'nowrap' }}>{t.tier.name()}</span>
+          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.4, whiteSpace: 'nowrap' }}>{t.tier.name()}</span>
           <span className="num" style={{ fontSize: 14, fontWeight: 700, color: t.tier.text, whiteSpace: 'nowrap' }}>
             {nextText(t, u)}
           </span>
@@ -251,7 +251,7 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
       <NoticeNotch go={go} />
       <button onClick={() => go({ name: 'tierview' })} aria-label={`${L('3대 티어', 'Big 3 tier')} ${t.tier.name()}, ${nextText(t, u)}`} style={{ flex: grow ? 2 : undefined, display: 'flex', flexDirection: 'column', gap: short ? 8 : 12, textAlign: 'left' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, paddingRight: 76 }}>
-          <span style={{ fontSize: big ? 18 : 13, fontWeight: 800, color: t.tier.text }}>{L('3대 티어', 'Big 3 tier')}</span>
+          <span style={{ fontSize: big ? 17 : 13, fontWeight: 700, color: t.tier.text }}>{L('3대 티어', 'Big 3 tier')}</span>
           <span className="num" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--mute)' }}>
             DOTS {Math.round(t.score)}
             <Chevron />
@@ -259,8 +259,8 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
         </span>
         <span data-tier-center style={{ flex: grow ? 1 : undefined, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: -2 }}>
           <Badge tier={t.tier} size={big ? (tiny ? 60 : short ? 84 : 132) : tiny ? 52 : short ? 64 : 100} />
-          <span style={{ fontSize: short ? 24 : 28, fontWeight: 900, letterSpacing: -0.6, lineHeight: 1.15 }}>{t.tier.name()}</span>
-          <span className="num" style={{ fontSize: 14, fontWeight: 800, color: t.tier.text }}>
+          <span style={{ fontSize: short ? 24 : 28, fontWeight: 700, letterSpacing: -0.6, lineHeight: 1.15 }}>{t.tier.name()}</span>
+          <span className="num" style={{ fontSize: 14, fontWeight: 700, color: t.tier.text }}>
             {myTopText(t)}
           </span>
           {!short && (
@@ -288,7 +288,7 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
           return (
             <button key={k} onClick={() => go({ name: 'tierview', lift: k })} aria-label={`${TH[k].name} ${L('티어', 'tier')} ${lt.tier.name()}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: short ? 2 : big ? 6 : 4, padding: short ? '8px 6px' : '12px 6px 10px', borderRadius: 14, background: bg }}>
               <LiftMark lift={k} size={short ? 26 : 34} line={bg} />
-              <span style={{ fontSize: big && !short ? 15 : 13, fontWeight: 800, color: '#FFFFFF' }}>{lt.tier.name()}</span>
+              <span style={{ fontSize: big && !short ? 15 : 13, fontWeight: 700, color: '#FFFFFF' }}>{lt.tier.name()}</span>
               <span className="num" style={{ fontSize: big && !short ? 13 : 12, fontWeight: 700, color: '#FFFFFF' }}>
                 {k} · {fmt(s.lifts[k].oneRM)}
                 {u}
@@ -319,15 +319,15 @@ export function GrowthTiers({ s, go, onOpen }: { s: AppState; go: Go; onOpen: (l
     <section style={{ borderRadius: 18, background: 'var(--fill2)', padding: '0 16px', display: 'flex', flexDirection: 'column' }}>
       <TierCard s={s} go={go} onOpen={() => onOpen()} flat />
       {line}
-      <h2 style={{ fontSize: 15, fontWeight: 800, padding: '14px 0 2px' }}>{L('종목별 티어', 'Tier by lift')}</h2>
+      <h2 style={{ fontSize: 15, fontWeight: 700, padding: '14px 0 2px' }}>{L('종목별 티어', 'Tier by lift')}</h2>
       {(['B', 'D', 'S'] as Big3[]).map((k, i) => {
         const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
         return (
           <button key={k} onClick={() => onOpen(k)} aria-label={`${TH[k].name} ${lt.tier.name()}, ${nextText(lt, u)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: i < 2 ? '1px solid var(--line)' : undefined, textAlign: 'left' }}>
-            <span style={{ width: 36, height: 36, borderRadius: 10, background: TH[k].acc, color: TH[k].on, fontSize: 18, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{k}</span>
+            <span style={{ width: 36, height: 36, borderRadius: 10, background: TH[k].acc, color: TH[k].on, fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{k}</span>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 800 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 700 }}>
                   <Badge tier={lt.tier} size={18} inner={false} lift={k} />
                   {lt.tier.name()}
                   <span className="num" style={{ fontSize: 12, fontWeight: 500, color: 'var(--mute)', whiteSpace: 'nowrap' }}>
@@ -377,8 +377,8 @@ function WeightRow({ s, onAdd }: { s: AppState; onAdd: () => void }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 0 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{L('체중', 'Body weight')}</span>
-          <span className="num" style={{ fontSize: 22, fontWeight: 800 }}>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{L('체중', 'Body weight')}</span>
+          <span className="num" style={{ fontSize: 20, fontWeight: 700 }}>
             {fmt(now)}
             {u}
             {diff !== null && diff !== 0 && (
@@ -390,7 +390,7 @@ function WeightRow({ s, onAdd }: { s: AppState; onAdd: () => void }) {
             )}
           </span>
         </span>
-        <button onClick={onAdd} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 14, fontWeight: 800, flexShrink: 0 }}>
+        <button onClick={onAdd} style={{ height: 36, padding: '0 12px', borderRadius: 10, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>
           {L('+ 오늘 체중', '+ Today')}
         </button>
       </div>
@@ -448,7 +448,7 @@ export function TierSheet({ onClose, lift }: { onClose: () => void; lift?: Big3 
         <Badge tier={t.tier} size={64} lift={lift} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: lift ? TH[lift].text : t.tier.text }}>{lift ? L(`${TH[lift].name} 티어`, `${TH[lift].name} tier`) : L('내 티어', 'My tier')}</span>
-          <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.5 }}>{t.tier.name()}</span>
+          <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.5 }}>{t.tier.name()}</span>
           <span className="num" style={{ fontSize: 13, color: 'var(--sub)' }}>
             {lift ? `1RM ${fmt(cur)}${u}` : `DOTS ${Math.round(t.score)} · ${L('3대', 'Total')} ${fmt(cur)}${u}`} · {ratioText(cur, b.weight, lift ? 2 : 1)}
           </span>
@@ -457,7 +457,7 @@ export function TierSheet({ onClose, lift }: { onClose: () => void; lift?: Big3 
       {t.next && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 16px', borderRadius: 14, background: 'var(--fill2)' }}>
           <div className="num" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontSize: 15, fontWeight: 800 }}>{nextText(t, u)}</span>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>{nextText(t, u)}</span>
             <span style={{ fontSize: 12, color: 'var(--mute)' }}>
               {lift ? L(`1RM ${fmt(cur + t.need)}${u}이면 승급`, `Tier up at ${fmt(cur + t.need)}${u}`) : L(`3대 ${fmt(cur + t.need)}${u}이면 승급`, `Tier up at ${fmt(cur + t.need)}${u}`)}
             </span>
@@ -471,7 +471,7 @@ export function TierSheet({ onClose, lift }: { onClose: () => void; lift?: Big3 
           return (
             <li key={tier.i} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, padding: '0 8px', borderRadius: 12, background: me ? 'var(--fill)' : 'transparent' }}>
               <Badge tier={tier} size={22} inner={false} lift={lift} />
-              <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: me ? 800 : 500, color: me ? tier.text : 'var(--ink2)', whiteSpace: 'nowrap' }}>
+              <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: me ? 700 : 500, color: me ? tier.text : 'var(--ink2)', whiteSpace: 'nowrap' }}>
                 {tier.name()}
                 {me && <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: 'var(--surface)', color: 'var(--ink2)', fontSize: 11, fontWeight: 700, lineHeight: '20px' }}>{L('지금', 'You')}</span>}
               </span>
@@ -481,11 +481,11 @@ export function TierSheet({ onClose, lift }: { onClose: () => void; lift?: Big3 
                   {i === 0 ? '+' : ''}
                 </span>
               )}
-              <span className="num" style={{ width: lift ? 72 : 66, textAlign: 'right', fontSize: 14, fontWeight: me ? 800 : 500, whiteSpace: 'nowrap' }}>
+              <span className="num" style={{ width: lift ? 72 : 66, textAlign: 'right', fontSize: 14, fontWeight: me ? 700 : 500, whiteSpace: 'nowrap' }}>
                 {from === 0 ? `~${fmt(table[i - 1]?.from ? table[i - 1].from - 1 : 0)}${u}` : `${fmt(from)}${u}~`}
               </span>
               {/* 상위 몇 % (3대·종목 모두) */}
-              <span className="num" style={{ width: lift ? 62 : 56, textAlign: 'right', fontSize: 12, fontWeight: me ? 800 : 500, color: me ? tier.text : 'var(--mute)', whiteSpace: 'nowrap' }}>
+              <span className="num" style={{ width: lift ? 62 : 56, textAlign: 'right', fontSize: 12, fontWeight: me ? 700 : 500, color: me ? tier.text : 'var(--mute)', whiteSpace: 'nowrap' }}>
                 {topText(tier.i)}
               </span>
             </li>
@@ -507,7 +507,7 @@ export function TierSheet({ onClose, lift }: { onClose: () => void; lift?: Big3 
           await shareCard(s, lift, recentGain(s, lift))
           setBusy(false)
         }}
-        style={{ height: 52, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+        style={{ height: 52, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
       >
         <ShareIcon color="currentColor" />
         {busy ? L('만드는 중…', 'Making…') : L('인스타 스토리에 공유', 'Share to Instagram story')}
@@ -549,7 +549,7 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, then, go }:
   const d = +(newRM - prevRM).toFixed(2)
   const plus = (k: Big3) =>
     k === lift && d > 0 ? (
-      <span style={{ color: BRIGHT[k], fontWeight: 800 }}>
+      <span style={{ color: BRIGHT[k], fontWeight: 700 }}>
         {' '}
         (+{fmt(d)})
       </span>
@@ -597,10 +597,10 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, then, go }:
         {/* 새 티어로 바뀐 뒤(ph 1)에 빛줄기 */}
         <BigBadge i={shown.i} out={out} inn={inn} fill={fill} shine={ph === 1} style={{ animation: ph ? 'tierPop 700ms cubic-bezier(0.2,0.8,0.2,1) both' : 'up 520ms cubic-bezier(0.2,0.8,0.2,1) both' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minHeight: 84 }}>
-          <h1 key={shown.i} aria-live="polite" style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1, animation: ph ? 'up 420ms cubic-bezier(0.2,0.8,0.2,1) both' : undefined, opacity: ph ? 1 : 0.75 }}>
+          <h1 key={shown.i} aria-live="polite" style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1, animation: ph ? 'up 420ms cubic-bezier(0.2,0.8,0.2,1) both' : undefined, opacity: ph ? 1 : 0.75 }}>
             {shown.name()}
           </h1>
-          <span style={{ fontSize: 16, fontWeight: 600, opacity: ph ? 0.92 : 0, transition: 'opacity 400ms ease 200ms' }}>
+          <span style={{ fontSize: 15, fontWeight: 600, opacity: ph ? 0.92 : 0, transition: 'opacity 400ms ease 200ms' }}>
             {step === 'lift'
               ? L(`${TH[lift].name} ${TIERS[from].name()}에서 ${t.tier.i - from}단계 올랐어요`, `${TH[lift].name}: up ${t.tier.i - from} from ${TIERS[from].name()}`)
               : L(`3대 ${TIERS[from].name()}에서 ${t.tier.i - from}단계 올랐어요`, `Big 3: up ${t.tier.i - from} from ${TIERS[from].name()}`)}
@@ -610,17 +610,17 @@ function TierUpView({ step, lift, prevRM, newRM, from, more, onNext, then, go }:
           {rows.map(([a, v]) => (
             <div key={a} className="num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}>
               <span style={{ opacity: 0.88 }}>{a}</span>
-              <span style={{ fontWeight: 800 }}>{v}</span>
+              <span style={{ fontWeight: 700 }}>{v}</span>
             </div>
           ))}
         </div>
       </main>
       <div style={{ padding: '12px 20px var(--safe-bot)', display: 'flex', flexDirection: 'column', gap: 8, ...later }}>
-        <button disabled={busy || !ph} onClick={share} style={{ height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <button disabled={busy || !ph} onClick={share} style={{ height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <ShareIcon color={t.tier.deep} />
           {busy ? L('만드는 중…', 'Making…') : L('인스타 스토리에 공유', 'Share to Instagram story')}
         </button>
-        <button disabled={!ph} onClick={() => (more ? onNext() : then === 'etc' ? go({ name: 'etcLobby' }) : go({ name: 'lift', lift }))} style={{ height: 52, borderRadius: 14, color: '#FFFFFF', fontSize: 16, fontWeight: 700 }}>
+        <button disabled={!ph} onClick={() => (more ? onNext() : then === 'etc' ? go({ name: 'etcLobby' }) : go({ name: 'lift', lift }))} style={{ height: 52, borderRadius: 14, color: '#FFFFFF', fontSize: 15, fontWeight: 700 }}>
           {more ? L('3대 티어도 올랐어요 ›', 'Your Big 3 tier went up too ›') : L('확인', 'Done')}
         </button>
       </div>
@@ -666,12 +666,12 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
         <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: 2, opacity: 0.9, ...step(0) }}>{lift ? `${TH[lift].tab.toUpperCase()} TIER` : 'BIG 3 TIER'}</span>
         <BigBadge i={t.tier.i} out={out} inn={inn} fill={fill} style={{ animation: intro ? 'tierSoft 700ms ease 420ms both' : 'up 520ms cubic-bezier(0.2,0.8,0.2,1) both' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, ...step(1) }}>
-          <h1 style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>{t.tier.name()}</h1>
+          <h1 style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>{t.tier.name()}</h1>
           {/* DOTS(종목은 1RM)와 상위 %를 두 줄로 */}
-          <span className="num" style={{ fontSize: 16, fontWeight: 600, opacity: 0.92 }}>
+          <span className="num" style={{ fontSize: 15, fontWeight: 600, opacity: 0.92 }}>
             {lift ? `1RM ${fmt(s.lifts[lift].oneRM)}${u}` : L(`3대 ${fmt(sum)}${u}`, `Big 3 ${fmt(sum)}${u}`)}
           </span>
-          <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>
+          <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>
             {myTopText(t)}
           </span>
         </div>
@@ -682,7 +682,7 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
               return (
                 <div key={k} className="num" aria-label={`${TH[k].name} 1RM ${fmt(s.lifts[k].oneRM)}${u}`} style={{ padding: '12px 6px', borderRadius: 14, background: 'rgba(255,255,255,0.14)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.85 }}>{TH[k].name}</span>
-                  <span style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.15 }}>
+                  <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.15 }}>
                     {fmt(s.lifts[k].oneRM)}
                     <span style={{ fontSize: 13, fontWeight: 700 }}>{u}</span>
                   </span>
@@ -695,7 +695,7 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
           {rows.map(([a, v]) => (
             <div key={a} className="num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}>
               <span style={{ opacity: 0.88 }}>{a}</span>
-              <span style={{ fontWeight: 800 }}>{v}</span>
+              <span style={{ fontWeight: 700 }}>{v}</span>
             </div>
           ))}
         </div>
@@ -706,7 +706,7 @@ export function TierView({ lift, go, intro }: { lift?: Big3; go: Go; intro?: boo
           <ShareIcon color="#FFFFFF" />
           {busy ? L('만드는 중…', 'Making…') : L('공유', 'Share')}
         </button>
-        <button onClick={() => go({ name: 'home' })} style={{ width: '100%', height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 800 }}>
+        <button onClick={() => go({ name: 'home' })} style={{ width: '100%', height: 56, borderRadius: 14, background: '#FFFFFF', color: t.tier.deep, fontSize: 17, fontWeight: 700 }}>
           {L('닫기', 'Close')}
         </button>
       </div>
