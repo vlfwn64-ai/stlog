@@ -254,7 +254,7 @@ export function prepare(s: AppState): AppState {
 export const hasOhp = (s: AppState) => programOf(s.settings.program).ohp
 
 /** 종목 화면 위쪽 탭 순서: Bench · Deadlift · Squat · OHP (OHP는 프로그램과 상관없이 늘 탭에) */
-export const tabLifts = (_s?: AppState): LiftKey[] => ['B', 'D', 'S', 'O']
+export const tabLifts = (): LiftKey[] => ['B', 'D', 'S', 'O']
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)

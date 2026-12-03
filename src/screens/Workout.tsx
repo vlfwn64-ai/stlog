@@ -601,10 +601,10 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
 
       {leave && (
         <Confirm
-          lift={etc ? undefined : lift}
-          eyebrow={`${exName ? L(exName.ko, exName.en) : th.name} · ${L('기록 중', 'Recording')}`}
-          title={etc ? L('이 운동 기록을 취소할까요?', 'Discard this exercise?') : L('기록을 취소하고 나갈까요?', 'Discard and leave?')}
-          desc={etc ? L('나가면 이 운동에서 한 세트가 모두 취소돼요.', 'Leaving discards every set of this exercise.') : L('나가면 오늘 훈련 기록이 모두 취소돼요.', "Leaving discards today's workout.")}
+          lift={lift}
+          eyebrow={`${th.name} · ${L('기록 중', 'Recording')}`}
+          title={L('기록을 취소하고 나갈까요?', 'Discard and leave?')}
+          desc={L('나가면 오늘 훈련 기록이 모두 취소돼요.', "Leaving discards today's workout.")}
           rows={[
             [L('완료한 세트', 'Sets done'), `${a.sets.filter((r) => r.done).length} / ${a.sets.length}`],
             ...(startAt !== undefined ? [[L('운동 시간', 'Time'), L(`${Math.max(1, Math.round((Date.now() - startAt) / 60000))}분`, `${Math.max(1, Math.round((Date.now() - startAt) / 60000))} min`)] as [string, string]] : []),

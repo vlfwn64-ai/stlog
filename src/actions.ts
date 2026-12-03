@@ -100,7 +100,7 @@ export function finishWorkout(): string | null {
   if (!a.deload && !a.free) {
     const r = prog.after(a.lift, p, a.sets, st)
     const np = applyResult(prog, a.lift, p, r, st)
-    if (r !== null && (r.advanced || r.change !== 0 || r.next !== p)) {
+    if (r.advanced || r.change !== 0 || r.next !== p) {
       log.next = { top: np.top, backoff: np.backoff, topChange: r.change, boChange: r.boChange, advanced: r.advanced, stage: np.stage, newCycle: r.newCycle }
     }
     lifts = { ...lifts, [a.lift]: np }

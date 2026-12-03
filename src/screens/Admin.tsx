@@ -1,4 +1,5 @@
 // 관리자 화면: 사용자 전체 요약 (관리자 계정만, 서버 함수 admin_users)
+import { daysBefore } from '../friends'
 import { useEffect, useState } from 'react'
 import type { Go } from '../App'
 import type { AdminRow } from '../cloud'
@@ -66,7 +67,7 @@ export default function Admin({ go }: { go: Go }) {
   const tierCount = ALL.map((t) => withData.filter((r) => tierOfUser(r.data as AppState, r.miracle)?.tier.i === t.i).length)
   const maxCount = Math.max(1, ...tierCount)
   /** 주간 평균 훈련: 기록 있는 사용자의 최근 4주 3대 세션 수 ÷ 4 */
-  const since = new Date(Date.now() - 28 * DAY).toISOString().slice(0, 10)
+  const since = daysBefore(28)
   const weekly = withData.length ? withData.reduce((n, r) => n + ((r.data as AppState).sessions ?? []).filter((x) => x.date >= since).length, 0) / withData.length / 4 : 0
   const progCount = Object.entries(
     withData.reduce<Record<string, number>>((m, r) => {

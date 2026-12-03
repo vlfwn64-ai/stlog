@@ -6,7 +6,7 @@ create table if not exists public.miracle (
 );
 alter table public.miracle enable row level security;
 drop policy if exists "read own miracle" on public.miracle;
-create policy "read own miracle" on public.miracle for select using (auth.uid() = user_id);
+create policy "read own miracle" on public.miracle for select using ((select auth.uid()) = user_id);
 grant select on public.miracle to authenticated;
 
 -- 2) 관리자만: 미라클 주기·빼기

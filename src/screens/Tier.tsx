@@ -1,4 +1,5 @@
 // 티어 화면 조각: 배지, 홈·성장 탭 카드, 종목별 티어, 내 티어 시트, 승급 화면, 공유 이미지
+import { daysBefore } from '../friends'
 import { useEffect, useId, useState } from 'react'
 import { BellButton, NoticeNotch, useUnread } from './Notices'
 import type React from 'react'
@@ -126,7 +127,7 @@ const ratioText = (w: number, bw: number, d = 2) => L(`체중의 ${(w / bw).toFi
 export type Gain = { lift: Big3; d: number }
 /** 최근 2주 안 1RM 테스트로 오른 무게 (공유 카드에 표시) */
 export function recentGain(s: AppState, lift?: Big3): Gain | undefined {
-  const lim = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
+  const lim = daysBefore(14)
   // OHP 테스트는 3대 공유 카드에 안 넣는다
   const t = [...s.tests].reverse().find((x) => x.lift !== 'O' && x.date >= lim && x.newRM > x.prevRM && (!lift || x.lift === lift))
   return t && t.lift !== 'O' ? { lift: t.lift, d: +(t.newRM - t.prevRM).toFixed(2) } : undefined
@@ -360,7 +361,7 @@ function WeightRow({ s, onAdd }: { s: AppState; onAdd: () => void }) {
   // 한 달 변화: 30일 전쯤 기록과 비교 (기록이 2개 이상일 때)
   let diff: number | null = null
   if (log.length >= 2) {
-    const cut = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
+    const cut = daysBefore(30)
     const base = [...log].reverse().find((e) => e.date <= cut) ?? log[0]
     diff = Math.round((now - base.w) * 10) / 10
   }

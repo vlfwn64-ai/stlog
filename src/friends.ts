@@ -49,7 +49,8 @@ export const checkMiracle = (f: Friend): Friend =>
   f.summary?.tier === 9 && !f.miracle ? { ...f, summary: { ...f.summary, tier: tierOf(f.summary.dots).i } } : f
 
 const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const daysBefore = (n: number) => {
+/** n일 전 날짜 (이 기기 날짜 기준, YYYY-MM-DD) */
+export const daysBefore = (n: number) => {
   const d = new Date()
   d.setDate(d.getDate() - n)
   return day(d)

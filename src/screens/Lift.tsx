@@ -103,7 +103,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const otherLive = !!s.active && !live
   const prog = progOf(s)
   /** 위쪽 탭: OHP를 처방하는 프로그램이면 B · D · S · OHP */
-  const tabs = tabLifts(s)
+  const tabs = tabLifts()
   // OHP 1RM을 아직 안 정했으면 처음 들어올 때 다이얼로 묻는다
   const [askRm, setAskRm] = useState(lift === 'O' && !s.settings.ohpRmSet)
   const test = atTest(prog, p)

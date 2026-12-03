@@ -16,9 +16,9 @@ alter table public.friend_profiles enable row level security;
 drop policy if exists "fp own read" on public.friend_profiles;
 drop policy if exists "fp own insert" on public.friend_profiles;
 drop policy if exists "fp own update" on public.friend_profiles;
-create policy "fp own read" on public.friend_profiles for select to authenticated using (user_id = auth.uid());
-create policy "fp own insert" on public.friend_profiles for insert to authenticated with check (user_id = auth.uid());
-create policy "fp own update" on public.friend_profiles for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "fp own read" on public.friend_profiles for select to authenticated using (user_id = (select auth.uid()));
+create policy "fp own insert" on public.friend_profiles for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "fp own update" on public.friend_profiles for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 grant select, insert, update on public.friend_profiles to authenticated;
 
 create table if not exists public.friendships (
