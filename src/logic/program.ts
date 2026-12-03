@@ -24,8 +24,8 @@ export const STAGES = {
   3: { topReps: { S: 2, B: 2, D: 2 }, topPct: 0.92, boPct: 0.77, boSets: 3, boReps: { S: 5, B: 5, D: 4 } },
 } as const
 export type WorkStage = 0 | 1 | 2 | 3
-/** 근비대 블록은 길어도 이 세션 수에서 끝낸다 */
-export const HYP_MAX = 6
+/** 근비대 블록 세션 수 (설정에서 바꿀 수 있고, 이 수가 차면 1단계로. RPE 8 유지는 정체로 세지 않는다) */
+export const HYP_DEFAULT = 4
 /** 근비대 블록은 백오프 없이 같은 무게 스트레이트 세트 (RPE는 마지막 세트로 판단) */
 export const HYP_SETS = 4
 
@@ -181,6 +181,7 @@ export function nextAfterSession(
   p: LiftProgress,
   o: SessionOutcome,
   step: number,
+  hypMax = HYP_DEFAULT,
 ): { next: LiftProgress; topChange: number; boChange: number; advanced: boolean } {
   const hyp = p.stage === 0
   const td = topDelta(o.topRpe, hyp)
@@ -190,7 +191,7 @@ export function nextAfterSession(
   const stall = td > 0 ? 0 : p.stall + 1
   let next: LiftProgress = { ...p, top, backoff, stall, ...(hyp ? { count: (p.count ?? 0) + 1 } : {}) }
   let advanced = false
-  if ((stall >= 2 || (hyp && (next.count ?? 0) >= HYP_MAX)) && p.stage < 4) {
+  if ((hyp ? (next.count ?? 0) >= hypMax : stall >= 2) && p.stage < 4) {
     next = advanceStage(next, step)
     advanced = true
   }

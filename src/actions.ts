@@ -98,7 +98,7 @@ export function finishWorkout(): string | null {
   let lifts = s.lifts
   // 자유 기록은 처방을 안 바꾼다
   if (!a.deload && !a.free) {
-    const r = prog.after(a.lift, p, a.sets, st)
+    const r = prog.after(a.lift, p, a.sets, st, s.settings.hypSessions)
     const np = applyResult(prog, a.lift, p, r, st)
     if (r !== null && (r.advanced || r.change !== 0 || r.next !== p)) {
       log.next = { top: np.top, backoff: np.backoff, topChange: r.change, boChange: r.boChange, advanced: r.advanced, stage: np.stage, newCycle: r.newCycle }

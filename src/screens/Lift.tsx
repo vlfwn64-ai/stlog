@@ -1,7 +1,7 @@
 import { L, attemptLabel, setsLabel } from '../i18n'
 import { useRef, useState } from 'react'
 import type { LiftKey } from '../logic/program'
-import { deloadSets, firstAttempt, warmups } from '../logic/program'
+import { HYP_DEFAULT, deloadSets, firstAttempt, warmups } from '../logic/program'
 import type { Program } from '../logic/programs'
 import { atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle } from '../logic/programs'
 import { cancelWorkout, goNextStage, previewNextStage, startWorkout } from '../actions'
@@ -346,7 +346,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               {mainW}
             </span>
             <span style={{ fontSize: 14, color: 'var(--sub)' }}>
-              {th.name} · {prog.id === 'stlog' ? (p.stage === 0 ? L('근비대 · 같은 무게 4세트 · RPE 8까지', 'Hypertrophy · 4 straight sets · up to RPE 8') : L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`)) : `${prog.name()} · ${todayTitle(prog, lift, p)}`}
+              {th.name} · {prog.id === 'stlog' ? (p.stage === 0 ? L(`근비대 ${(p.count ?? 0) + 1}/${s.settings.hypSessions ?? HYP_DEFAULT}회차 · 같은 무게 4세트 · RPE 8까지`, `Hypertrophy ${(p.count ?? 0) + 1}/${s.settings.hypSessions ?? HYP_DEFAULT} · 4 straight sets · up to RPE 8`) : L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`)) : `${prog.name()} · ${todayTitle(prog, lift, p)}`}
             </span>
           </div>
           <SummaryRows

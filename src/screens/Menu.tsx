@@ -5,7 +5,7 @@ import { L, getLang, isEn, timesLabel } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Big3, Unit } from '../logic/program'
-import { stepOf } from '../logic/program'
+import { HYP_DEFAULT, stepOf } from '../logic/program'
 import type { Level, ProgramId } from '../logic/programs'
 import { levelName, mainSet, programOf } from '../logic/programs'
 import { changeUnit, liftsAtPlate, setBody, setMinPlate, setOneRM, setProgram } from '../actions'
@@ -124,6 +124,12 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         </Section>
         <Section title={L('운동 환경', 'Training')}>
           <Row label={L('프로그램', 'Program')} value={`${levelName(prog.level)} · ${prog.name()} ›`} onClick={() => open('program')} />
+          {prog.id === 'stlog' && (
+            <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <span style={{ fontSize: 15 }}>{L('근비대 블록', 'Hypertrophy block')}</span>
+              <SegToggle options={['3', '4', '5', '6', '8']} value={String(st.hypSessions ?? HYP_DEFAULT)} onChange={(v) => set({ hypSessions: +v })} minWidth={40} height={38} />
+            </div>
+          )}
           <Row label={L('원판 최소 단위', 'Smallest plate')} value={`${st.minPlate} ${u} ›`} onClick={() => open('plate')} />
           <Row label={L('있는 원판', 'Plates at gym')} value={`${platesOf(st).join(' · ')} ›`} onClick={() => open('plates')} />
           <Row label={L('바 무게', 'Bar weight')} value={`${fmt(st.bar)} ${u} ›`} onClick={() => open('bar')} />

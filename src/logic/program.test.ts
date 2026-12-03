@@ -157,24 +157,25 @@ describe('근비대 블록 (0단계)', () => {
     expect([6, 7, 8, 9, 9.5, 'fail'].map((r) => topDelta(r as never, true))).toEqual([1, 1, 0, -1, -1, -1])
     expect([7, 8, 9, 'fail'].map((r) => backoffDelta(r as never, true))).toEqual([1, 0, 0, -1])
   })
-  it('증량 없이 2번이면 1단계로', () => {
-    const p = newCycle(180, 5)
-    const r1 = nextAfterSession(p, { topWeight: 125, topRpe: 8, boWeight: 125, boRpe: 9 }, 5)
-    expect(r1.advanced).toBe(false)
-    const r2 = nextAfterSession(r1.next, { topWeight: 125, topRpe: 8, boWeight: 125, boRpe: 9 }, 5)
-    expect(r2.advanced).toBe(true)
-    expect(r2.next).toMatchObject({ stage: 1, top: 150, backoff: 120, stall: 0, count: 0 })
-  })
-  it('계속 증량해도 6세션이면 1단계로', () => {
+  it('RPE 8 유지는 정체로 안 세고, 정한 세션 수(기본 4)가 차면 1단계로', () => {
     let p = newCycle(180, 5)
-    for (let i = 0; i < 5; i++) {
-      const r = nextAfterSession(p, { topWeight: p.top, topRpe: 7, boWeight: p.backoff, boRpe: 7 }, 5)
+    for (let i = 0; i < 3; i++) {
+      const r = nextAfterSession(p, { topWeight: p.top, topRpe: 8, boWeight: p.top, boRpe: 9 }, 5)
       expect(r.advanced).toBe(false)
       p = r.next
     }
-    const r = nextAfterSession(p, { topWeight: p.top, topRpe: 7, boWeight: p.backoff, boRpe: 7 }, 5)
+    const r = nextAfterSession(p, { topWeight: p.top, topRpe: 8, boWeight: p.top, boRpe: 9 }, 5)
     expect(r.advanced).toBe(true)
-    expect(r.next.stage).toBe(1)
+    expect(r.next).toMatchObject({ stage: 1, top: 150, backoff: 120, stall: 0, count: 0 })
+  })
+  it('세션 수는 설정(6)대로, 마지막 세션 RPE와 상관없이 같은 규칙', () => {
+    let p = newCycle(180, 5)
+    for (let i = 0; i < 5; i++) {
+      const r = nextAfterSession(p, { topWeight: p.top, topRpe: 7, boWeight: p.top, boRpe: 9 }, 5, 6)
+      expect(r.advanced).toBe(false)
+      p = r.next
+    }
+    expect(nextAfterSession(p, { topWeight: p.top, topRpe: 9, boWeight: p.top, boRpe: 9 }, 5, 6).advanced).toBe(true)
   })
   it('이미 1단계인 사이클은 그대로 (근비대로 안 돌아감)', () => {
     const p = { oneRM: 200, stage: 1 as const, stall: 1, top: 170, backoff: 145 }

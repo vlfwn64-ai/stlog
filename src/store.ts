@@ -27,6 +27,8 @@ export interface Settings {
   miracle?: boolean
   /** 언어 (없으면 기기 언어) */
   lang?: 'ko' | 'en'
+  /** ST LOG 기본 근비대 블록 세션 수 (없으면 4) */
+  hypSessions?: number
   /** 훈련 프로그램 (없으면 ST LOG 기본). 예전 id는 normProgram으로 바꿔 읽는다 */
   program?: ProgramId
   /** 성별·키(cm)·몸무게(설정 단위) */

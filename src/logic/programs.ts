@@ -74,7 +74,8 @@ interface ProgramDef<K extends LiftKey> {
   /** 1RM을 직접 바꿨을 때 지금 줄 처방을 다시 계산 */
   rebase: (lift: K, p: LiftProgress, oneRM: number, step: number) => LiftProgress
   sets: (lift: K, p: LiftProgress, step: number) => WorkSet[]
-  after: (lift: K, p: LiftProgress, done: DoneSet[], step: number) => AfterResult
+  /** hypMax: ST LOG 기본 근비대 블록 세션 수 (설정) */
+  after: (lift: K, p: LiftProgress, done: DoneSet[], step: number, hypMax?: number) => AfterResult
   advance: (lift: K, p: LiftProgress, step: number) => AfterResult
   /** 웜업을 92%까지 하는지 */
   heavy: (p: LiftProgress) => boolean
@@ -102,7 +103,7 @@ function wrap(d: Def, ohp: boolean): Program {
     init: (l, rm, st) => d.init(k(l), rm, st),
     rebase: (l, p, rm, st) => d.rebase(k(l), p, rm, st),
     sets: (l, p, st) => d.sets(k(l), p, st),
-    after: (l, p, done, st) => d.after(k(l), p, done, st),
+    after: (l, p, done, st, hm) => d.after(k(l), p, done, st, hm),
     advance: (l, p, st) => d.advance(k(l), p, st),
     today: d.today && ((l, p) => (d.today as NonNullable<Def['today']>)(k(l), p)),
   }
@@ -451,11 +452,11 @@ const stlog: Def = {
     if (p.stage === 0) return rep(HYP_SETS, { type: 'M', weight: p.top, reps: c.topReps[lift], rpe: true })
     return [{ type: 'T', weight: p.top, reps: c.topReps[lift], rpe: true }, ...rep(c.boSets, { type: 'B', weight: p.backoff, reps: c.boReps[lift], rpe: true })]
   },
-  after: (_l, p, done, step) => {
+  after: (_l, p, done, step, hypMax) => {
     const top = lastRpe(done, p.stage === 0 ? 'M' : 'T')
     if (!top || top.rpe === undefined) return same(p)
     const bo = lastRpe(done, 'B')
-    const r = nextAfterSession(p, { topWeight: top.weight, topRpe: top.rpe, boWeight: bo?.weight ?? p.backoff, boRpe: bo?.rpe ?? 9 }, step)
+    const r = nextAfterSession(p, { topWeight: top.weight, topRpe: top.rpe, boWeight: bo?.weight ?? p.backoff, boRpe: bo?.rpe ?? 9 }, step, hypMax)
     return { next: r.next, change: r.topChange, boChange: bo ? r.boChange : 0, advanced: r.advanced, newCycle: false }
   },
   advance: (_l, p, step) => moved(advanceStage(p, step)),
