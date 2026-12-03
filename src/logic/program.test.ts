@@ -73,7 +73,7 @@ describe('웜업', () => {
       { weight: 40, reps: 5 },
       { weight: 60, reps: 3 },
       { weight: 85, reps: 2 },
-      { weight: 95, reps: 1 },
+      { weight: 100, reps: 1 },
     ])
   })
   it('데드는 60kg×5로 시작, 40% 생략, 3단계면 92% 추가', () => {
@@ -81,7 +81,7 @@ describe('웜업', () => {
       { weight: 60, reps: 5 },
       { weight: 100, reps: 3 },
       { weight: 135, reps: 2 },
-      { weight: 150, reps: 1 },
+      { weight: 155, reps: 1 },
       { weight: 165, reps: 1 },
     ])
   })
@@ -94,7 +94,11 @@ describe('웜업', () => {
   })
   it('가벼운 무게는 겹치는 단계 생략', () => {
     const w = warmups(40, { lift: 'B', step: 5, bar: 20, unit: 'kg', heavy: false })
-    expect(w.map((s) => s.weight)).toEqual([20, 30])
+    expect(w.map((s) => s.weight)).toEqual([20, 30, 35])
+  })
+  it('75%부터는 가장 가까운 단위로 (170 데드: 85%=144.5 → 145)', () => {
+    const w = warmups(170, { lift: 'D', step: 5, bar: 20, unit: 'kg', heavy: false })
+    expect(w.slice(-2).map((s) => s.weight)).toEqual([130, 145])
   })
 })
 
