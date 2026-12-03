@@ -33,7 +33,7 @@ export function SetBoxes({ sets, lift, line, from, to }: { sets: SetRow[]; lift?
             <span className="num" style={{ fontSize: w >= 1000 || (!Number.isInteger(w) && w >= 100) ? 13 : 15, fontWeight: 700, lineHeight: 1.2 }}>
               {w ? fmt(w) : L('체중', 'BW')}
             </span>
-            <span className="num" style={{ fontSize: 10, opacity: c && r.type !== 'N' ? 0.85 : 1, color: c && r.type !== 'N' ? undefined : 'var(--mute)' }}>
+            <span className="num" style={{ fontSize: 11, opacity: c && r.type !== 'N' ? 0.85 : 1, color: c && r.type !== 'N' ? undefined : 'var(--mute)' }}>
               ×{reps}
             </span>
           </span>
@@ -69,7 +69,7 @@ function TopLine({ span, kinds, sets, onTime }: { span: { start: number; end: nu
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: onTime ? 8 : 10, padding: '0 2px', flexWrap: onTime ? 'nowrap' : 'wrap', whiteSpace: 'nowrap' }}>
       {span && (
-        <span className="num" style={{ fontSize: 20, fontWeight: 800 }}>
+        <span className="num" style={{ fontSize: 20, fontWeight: 700 }}>
           {durText(span.end - span.start)}
         </span>
       )}
@@ -130,7 +130,7 @@ export function GroupCard({ x, go, back, onClose, onDelete }: { x: SessionLog; g
     <article style={{ display: 'flex', flexDirection: 'column', gap: 10, borderRadius: 18, border: `2px solid ${th.tint}`, padding: 12 }}>
       <TopLine span={groupSpan(x, etcs)} kinds={1 + items.length} sets={sets} />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0 2px' }}>
-        <span style={{ fontSize: 13, fontWeight: 800, color: th.text }}>
+        <span style={{ fontSize: 13, fontWeight: 700, color: th.text }}>
           {th.name} · {sessionTag(x)}
         </span>
         {chip(x.free ? L('자유 운동', 'Free') : prog.name())}
@@ -155,7 +155,7 @@ export function GroupCard({ x, go, back, onClose, onDelete }: { x: SessionLog; g
               return (
                 <span key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, width: '100%', borderTop: i ? '1px solid var(--line)' : undefined }}>
                   <span style={{ width: 28, height: 28, borderRadius: 7, background: c.bg, color: c.fg, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{chipText(r, work)}</span>
-                  <span className="num" style={{ flex: 1, fontSize: 16, fontWeight: 700 }}>
+                  <span className="num" style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>
                     {fmt(r.weight)}
                     <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--sub)' }}>{u}</span> × {r.reps}
                     {dropsText(r)}
@@ -174,7 +174,7 @@ export function GroupCard({ x, go, back, onClose, onDelete }: { x: SessionLog; g
       {x.e1rm !== null && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px' }}>
           <span style={{ fontSize: 14, color: 'var(--sub)' }}>{L('추정 1RM', 'Est. 1RM')}</span>
-          <span className="num" style={{ fontSize: 17, fontWeight: 800 }}>
+          <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>
             {fmt(x.e1rm)}
             {u}
           </span>
@@ -182,7 +182,7 @@ export function GroupCard({ x, go, back, onClose, onDelete }: { x: SessionLog; g
       )}
       {items.length > 0 && (
         <>
-          <span style={{ fontSize: 13, fontWeight: 800, color: th.text, padding: '2px 4px 0' }}>{L(`이어서 자유 훈련 · ${items.length}종목`, `Then free training · ${items.length}`)}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: th.text, padding: '2px 4px 0' }}>{L(`이어서 자유 훈련 · ${items.length}종목`, `Then free training · ${items.length}`)}</span>
           <EtcItems items={items} line={th.boxLine} su={u} />
         </>
       )}
@@ -203,7 +203,7 @@ export function EtcCard({ log, go, back, onClose, onDelete }: { log: EtcLog; go:
   return (
     <article style={{ display: 'flex', flexDirection: 'column', gap: 10, borderRadius: 18, border: `2px solid ${ETC_TH.tint}`, padding: 12 }}>
       <TopLine span={span} kinds={log.items.length} sets={sets} />
-      <span style={{ fontSize: 13, fontWeight: 800, color: ETC_TH.text, padding: '0 2px' }}>ETC · {L('자유 훈련', 'Free training')}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: ETC_TH.text, padding: '0 2px' }}>ETC · {L('자유 훈련', 'Free training')}</span>
       <EtcItems items={log.items} line={ETC_TH.boxLine} su={u} />
       {btnRow(ETC_TH, onDelete, () => {
         onClose()
@@ -261,12 +261,12 @@ export function GroupEdit({ id, go, back }: { id: string; go: Go; back: Route })
     <div key={key} style={{ background: 'var(--fill2)', borderRadius: 16, padding: 12, display: 'flex', gap: 10, alignItems: 'stretch' }}>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ minWidth: 32, height: 32, padding: '0 6px', borderRadius: 9, fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, ...badgeStyle }}>{badge}</span>
+          <span style={{ minWidth: 32, height: 32, padding: '0 6px', borderRadius: 9, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, ...badgeStyle }}>{badge}</span>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>{name}</span>
         </div>
         {boxes}
       </div>
-      <button onClick={onEdit} style={{ width: 56, flexShrink: 0, borderRadius: 12, background: 'var(--surface)', border: '1.5px solid var(--line2)', color: 'var(--ink)', fontSize: 15, fontWeight: 800 }}>
+      <button onClick={onEdit} style={{ width: 56, flexShrink: 0, borderRadius: 12, background: 'var(--surface)', border: '1.5px solid var(--line2)', color: 'var(--ink)', fontSize: 15, fontWeight: 700 }}>
         {L('수정', 'Edit')}
       </button>
     </div>
@@ -280,19 +280,19 @@ export function GroupEdit({ id, go, back }: { id: string; go: Go; back: Route })
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        <h1 style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 20, fontWeight: 800, color: th.text, whiteSpace: 'nowrap' }}>{L(`${dayTitle(x.date).replace(/\s*\(.*\)$/, '')} 기록`, `${dayTitle(x.date)}`)}</h1>
+        <h1 style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 20, fontWeight: 700, color: th.text, whiteSpace: 'nowrap' }}>{L(`${dayTitle(x.date).replace(/\s*\(.*\)$/, '')} 기록`, `${dayTitle(x.date)}`)}</h1>
       </header>
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 16px' }}>
         <div style={{ padding: '4px 2px 6px' }}>
           <TopLine span={span} kinds={1 + items.length} sets={sets} onTime={() => setTime(true)} />
         </div>
-        {row(x.lift === 'O' ? 'OHP' : x.lift, { background: th.acc, color: th.on }, <span style={{ fontSize: 16, fontWeight: 700 }}>{th.name}</span>, <SetBoxes sets={x.sets} lift={x.lift} />, () => go({ name: 'edit', id: x.id, back: here }), x.id)}
+        {row(x.lift === 'O' ? 'OHP' : x.lift, { background: th.acc, color: th.on }, <span style={{ fontSize: 15, fontWeight: 700 }}>{th.name}</span>, <SetBoxes sets={x.sets} lift={x.lift} />, () => go({ name: 'edit', id: x.id, back: here }), x.id)}
         {items.map(({ it, log, i }) =>
           row(
             'ETC',
             { background: ETC_TH.tint, color: ETC_TH.text },
             <>
-              <span style={{ fontSize: 16, fontWeight: 700 }}>{L(it.ex.ko, it.ex.en)}</span>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>{L(it.ex.ko, it.ex.en)}</span>
               {it.brand && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--mute)' }}>{it.brand}</span>}
             </>,
             <SetBoxes sets={it.sets} line={th.boxLine} from={it.unit ?? u} to={u} />,
@@ -302,7 +302,7 @@ export function GroupEdit({ id, go, back }: { id: string; go: Go; back: Route })
         )}
       </main>
       <footer style={{ padding: '10px 20px var(--safe-bot)', display: 'flex', gap: 8 }}>
-        <button onClick={() => setDel(true)} style={{ width: 120, flexShrink: 0, height: 56, borderRadius: 14, border: '1.5px solid var(--line)', background: 'var(--surface)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+        <button onClick={() => setDel(true)} style={{ width: 120, flexShrink: 0, height: 56, borderRadius: 14, border: '1.5px solid var(--line)', background: 'var(--surface)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
           {L('전체 삭제', 'Delete all')}
         </button>
         <button
@@ -338,12 +338,12 @@ function TimeSheet({ lift, date, span, onClose, onSave }: { lift: LiftKey; date:
   const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v))
   const col = (label: string, h: number, m: number, setH: (n: number) => void, setM: (n: number) => void) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
-      <span style={{ fontSize: 14, fontWeight: 800, color: th.text }}>{label}</span>
+      <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>{label}</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         <div style={{ width: 60 }}>
           <Dial lift={lift} name={L(`${label} 시`, `${label} hour`)} value={h} step={1} unit="" onChange={(v) => setH(clamp(v, 23))} />
         </div>
-        <span style={{ fontSize: 22, fontWeight: 800 }}>:</span>
+        <span style={{ fontSize: 20, fontWeight: 700 }}>:</span>
         <div style={{ width: 60 }}>
           <Dial lift={lift} name={L(`${label} 분`, `${label} min`)} value={m} step={1} unit="" onChange={(v) => setM(clamp(v, 59))} />
         </div>
@@ -357,7 +357,7 @@ function TimeSheet({ lift, date, span, onClose, onSave }: { lift: LiftKey; date:
       title={
         <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', width: '100%' }}>
           {L('운동 시간', 'Workout time')}
-          <span className="num" style={{ fontSize: 17, fontWeight: 800, color: th.text }}>
+          <span className="num" style={{ fontSize: 17, fontWeight: 700, color: th.text }}>
             {durText(end - start)}
           </span>
         </span>
@@ -365,7 +365,7 @@ function TimeSheet({ lift, date, span, onClose, onSave }: { lift: LiftKey; date:
     >
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 14 }}>
         {col(L('시작', 'Start'), sh, sm, setSh, setSm)}
-        <span style={{ fontSize: 20, fontWeight: 800, color: 'var(--mute)', paddingTop: 26 }}>–</span>
+        <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--mute)', paddingTop: 26 }}>–</span>
         {col(L('끝', 'End'), eh, em, setEh, setEm)}
       </div>
       <button onClick={() => onSave(start, end)} style={{ height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}>

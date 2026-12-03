@@ -19,7 +19,7 @@ export function WeekFreq({ id }: { id: ProgramId }) {
     <span
       className="num"
       aria-label={L(`주당 횟수 벤치 ${freqText(f[0])}, 데드 ${freqText(f[1])}, 스쿼트 ${freqText(f[2])}, OHP ${freqText(f[3])}`, `Per week: bench ${freqText(f[0])}, deadlift ${freqText(f[1])}, squat ${freqText(f[2])}, OHP ${freqText(f[3])}`)}
-      style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'baseline', gap: 2, fontSize: 13, fontWeight: 800 }}
+      style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'baseline', gap: 2, fontSize: 13, fontWeight: 700 }}
     >
       <span aria-hidden="true" style={{ fontSize: 11, fontWeight: 600, color: 'var(--mute)', marginRight: 3 }}>{L('주', '/wk')}</span>
       {FREQ_LIFTS.map((k, i) => (
@@ -112,7 +112,7 @@ export function ProgramCards({ level, value, current, compact, only, onChange }:
             </span>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: compact ? 2 : 6 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: compact ? 16 : 17, fontWeight: 800, color: 'var(--ink)' }}>{p.name()}</span>
+                <span style={{ fontSize: compact ? 15 : 17, fontWeight: 700, color: 'var(--ink)' }}>{p.name()}</span>
                 {!compact && p.rec && <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#E8F0FE', color: '#1B64DA', fontSize: 12, fontWeight: 700, lineHeight: '20px' }}>{L('추천', 'Pick')}</span>}
                 {current === p.id && <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: 'var(--fill)', color: 'var(--ink2)', fontSize: 12, fontWeight: 700, lineHeight: '20px' }}>{L('지금', 'Now')}</span>}
                 <WeekFreq id={p.id} />
@@ -151,7 +151,7 @@ function Rich({ text }: { text: string }) {
     <>
       {parts.map((t, i) =>
         i % 2 === 1 ? (
-          <b key={i} style={{ color: TH[t as LiftKey].text, fontWeight: 800 }}>
+          <b key={i} style={{ color: TH[t as LiftKey].text, fontWeight: 700 }}>
             {LIFT_NAME(t as LiftKey)}
           </b>
         ) : (
@@ -233,7 +233,7 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
             <article key={x.id} className="scroll" style={{ flex: '0 0 100%', height: '100%', overflowY: 'auto', scrollSnapAlign: 'start', boxSizing: 'border-box', padding: '16px 20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <header style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <h2 style={{ fontSize: 22, fontWeight: 800 }}>{x.name()}</h2>
+                  <h2 style={{ fontSize: 20, fontWeight: 700 }}>{x.name()}</h2>
                   {x.rec && <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#E8F0FE', color: '#1B64DA', fontSize: 12, fontWeight: 700, lineHeight: '20px' }}>{L('추천', 'Pick')}</span>}
                   {current === x.id && <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: 'var(--fill)', color: 'var(--ink2)', fontSize: 12, fontWeight: 700, lineHeight: '20px' }}>{L('지금', 'Now')}</span>}
                 </span>
@@ -256,7 +256,7 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
               {/* 자세한 설명 */}
               {info.sections.map((sec) => (
                 <section key={sec.title[0]} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <h3 style={{ fontSize: 15, fontWeight: 800 }}>{L(...sec.title)}</h3>
+                  <h3 style={{ fontSize: 15, fontWeight: 700 }}>{L(...sec.title)}</h3>
                   <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 5 }}>
                     {sec.items.map((it) => (
                       <li key={it[0]} className="num" style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink2)' }}>
@@ -282,11 +282,11 @@ export function ProgramDetail({ start, current, onClose, onPick }: { start: Prog
       </div>
 
       <div style={{ display: 'flex', gap: 8, padding: '10px 20px var(--safe-bot)', borderTop: '1px solid var(--fill)', background: 'var(--bg)' }}>
-        <button onClick={onClose} style={{ width: 96, flexShrink: 0, height: 52, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+        <button onClick={onClose} style={{ width: 96, flexShrink: 0, height: 52, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
           {L('닫기', 'Close')}
         </button>
         {onPick && (
-          <button onClick={() => onPick(p.id)} style={{ flex: 1, height: 52, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 16, fontWeight: 700 }}>
+          <button onClick={() => onPick(p.id)} style={{ flex: 1, height: 52, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 15, fontWeight: 700 }}>
             {L(`${programOf(p.id).name()} 고르기`, `Choose ${programOf(p.id).name()}`)}
           </button>
         )}

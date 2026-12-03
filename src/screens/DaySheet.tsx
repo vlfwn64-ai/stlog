@@ -105,7 +105,7 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
                   <path d="M5 12h14" />
                 </svg>
               </button>
-              <b className="num" style={{ minWidth: 56, textAlign: 'center', fontSize: 16 }}>
+              <b className="num" style={{ minWidth: 56, textAlign: 'center', fontSize: 15 }}>
                 {fmt(a.weight)}
                 {u}
               </b>
@@ -116,7 +116,7 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
               </button>
               <button
                 onClick={() => set(attempts.map((x, j) => (j === i ? { ...x, ok: !x.ok } : x)))}
-                style={{ marginLeft: 'auto', height: 32, padding: '0 12px', borderRadius: 16, fontSize: 13, fontWeight: 800, background: a.ok ? th.acc : 'var(--fill)', color: a.ok ? th.on : 'var(--sub)' }}
+                style={{ marginLeft: 'auto', height: 32, padding: '0 12px', borderRadius: 16, fontSize: 13, fontWeight: 700, background: a.ok ? th.acc : 'var(--fill)', color: a.ok ? th.on : 'var(--sub)' }}
               >
                 {a.ok ? L('성공', 'Made') : L('실패', 'Missed')}
               </button>
@@ -139,7 +139,7 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px' }}>
           <span style={{ fontSize: 14, color: 'var(--sub)' }}>{L('새 1RM', 'New 1RM')}</span>
-          <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>
+          <span className="num" style={{ fontSize: 15, fontWeight: 700 }}>
             {fmt(testResult(t.prevRM, attempts))}
             {u}
           </span>
@@ -181,7 +181,7 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px' }}>
           <span style={{ fontSize: 14, color: 'var(--sub)' }}>{L('새 1RM', 'New 1RM')}</span>
-          <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>
+          <span className="num" style={{ fontSize: 15, fontWeight: 700 }}>
             {fmt(t.newRM)}
             {u}
           </span>
@@ -226,9 +226,9 @@ export default function DaySheet({ date, sessionId, go, back, onClose }: { date?
                         else go({ name: 'add', date: day, lift: k, back })
                       }}
                       aria-label={L(`${th.name} 기록 추가`, `Add ${th.title}`)}
-                      style={{ height: 52, borderRadius: 12, background: th.acc, color: th.on, fontSize: 15, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, whiteSpace: 'nowrap' }}
+                      style={{ height: 52, borderRadius: 12, background: th.acc, color: th.on, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, whiteSpace: 'nowrap' }}
                     >
-                      <span style={{ fontSize: 16, fontWeight: 900 }}>+</span> {k === 'E' ? 'ETC' : k === 'O' ? 'OHP' : k}
+                      <span style={{ fontSize: 15, fontWeight: 700 }}>+</span> {k === 'E' ? 'ETC' : k === 'O' ? 'OHP' : k}
                     </button>
                   )
                 })}

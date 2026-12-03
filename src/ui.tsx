@@ -221,7 +221,7 @@ export function Sheet({
         {(eyebrow || title) && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 4px' }}>
             {eyebrow && <span style={{ fontSize: 13, fontWeight: 700, color: eyebrowColor ?? 'var(--ink)' }}>{eyebrow}</span>}
-            {title && <h2 style={{ fontSize: 22, fontWeight: 800 }}>{title}</h2>}
+            {title && <h2 style={{ fontSize: 20, fontWeight: 700 }}>{title}</h2>}
           </div>
         )}
         {children}
@@ -276,7 +276,7 @@ export function Confirm({
       {desc && <p style={{ marginTop: -8, padding: '0 4px', fontSize: 13, lineHeight: 1.6, fontWeight: 600, color: '#D92B3A' }}>{desc}</p>}
       <SummaryRows rows={rows} />
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={onCancel} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+        <button onClick={onCancel} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
           {cancel ?? L('취소', 'Cancel')}
         </button>
         <button onClick={onOk} style={{ flex: 1, height: 56, borderRadius: 14, background: th?.acc ?? 'var(--ink)', color: th?.on ?? 'var(--onInk)', fontSize: 17, fontWeight: 700 }}>
@@ -353,7 +353,7 @@ export function RangeHold({ value, options, onChange }: { value: Range; options:
         // 지금 기간 칸이 버튼 자리에 오도록 목록을 위로 올린다
         <div role="listbox" aria-label={L('그래프 기간', 'Chart range')} style={{ position: 'absolute', right: -3, top: -3 - cur * STEP, zIndex: 5, minWidth: 'calc(100% + 6px)', display: 'flex', flexDirection: 'column', padding: 3, borderRadius: 18, background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,0.18)' }}>
           {options.map((r, i) => (
-            <span key={r} role="option" aria-selected={i === pick} style={{ height: STEP, padding: '0 12px', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: i === pick ? 800 : 500, background: i === pick ? 'var(--ink)' : 'transparent', color: i === pick ? 'var(--onInk)' : 'var(--mute)' }}>
+            <span key={r} role="option" aria-selected={i === pick} style={{ height: STEP, padding: '0 12px', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: i === pick ? 700 : 500, background: i === pick ? 'var(--ink)' : 'transparent', color: i === pick ? 'var(--onInk)' : 'var(--mute)' }}>
               {rangeName(r)}
             </span>
           ))}
@@ -521,7 +521,7 @@ export function LiftChart({ lift, pts, range, cycleStart, goal }: { lift: LiftKe
       {goal ? (
         <g>
           <line x1="34" x2="344" y1={Y(goal)} y2={Y(goal)} stroke={color} strokeWidth="1.5" strokeDasharray="4 4" />
-          <text x="28" y={Y(goal) + 3} fontSize="10" fontWeight="800" fill={TH[lift].text} textAnchor="end">
+          <text x="28" y={Y(goal) + 3} fontSize="10" fontWeight="700" fill={TH[lift].text} textAnchor="end">
             {goal}
           </text>
         </g>
@@ -606,7 +606,7 @@ export function HomeChart({ series, range }: { series: { lift: LiftKey; pts: { t
             <path d={l.d} fill="none" stroke={TH[l.lift].acc} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           </g>
           <circle cx={l.last.x} cy={l.last.y} r="4" fill={TH[l.lift].acc} />
-          <text x={+(l.last.x - 8).toFixed(1)} y={l.ly} fontSize="11" fontWeight="800" fill={TH[l.lift].label} textAnchor="end" style={{ stroke: 'var(--bg)', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
+          <text x={+(l.last.x - 8).toFixed(1)} y={l.ly} fontSize="11" fontWeight="700" fill={TH[l.lift].label} textAnchor="end" style={{ stroke: 'var(--bg)', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round' }}>
             {l.lift} {l.last.v}
           </text>
         </g>

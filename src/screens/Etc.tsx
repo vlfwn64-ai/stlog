@@ -56,7 +56,7 @@ export function Elapsed({
       className="num"
       style={{
         fontSize: size,
-        fontWeight: 800,
+        fontWeight: 700,
         color: "var(--ink)",
         minWidth: 64,
       }}
@@ -189,10 +189,10 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
               : undefined,
         }}
       >
-        <h1 style={{ fontSize: 21, fontWeight: 800 }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700 }}>
           {L("자유 훈련", "Free training")}
         </h1>
-        <h2 style={{ fontSize: 16, fontWeight: 700, marginTop: 6 }}>
+        <h2 style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>
           {L("종목별 최근 기록", "Latest by exercise")}
         </h2>
         {recent.length === 0 && (
@@ -217,7 +217,7 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
                 flexWrap: "wrap",
               }}
             >
-              <span style={{ fontSize: 16, fontWeight: 700 }}>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>
                 {L(item.ex.ko, item.ex.en)}
               </span>
               <MusChips ex={item.ex} />
@@ -231,7 +231,7 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
                 flexShrink: 0,
               }}
             >
-              <b style={{ fontSize: 16 }}>{bestLine(item.sets, item.unit ?? u)}</b>
+              <b style={{ fontSize: 15 }}>{bestLine(item.sets, item.unit ?? u)}</b>
               <span style={{ fontSize: 12, color: "var(--mute)" }}>
                 {md(date)}
               </span>
@@ -306,7 +306,7 @@ export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
               <span
                 style={{
                   fontSize: 15,
-                  fontWeight: on ? 800 : 700,
+                  fontWeight: on ? 700 : 700,
                   color: on ? th.text : band.on,
                 }}
               >
@@ -504,7 +504,7 @@ export function EtcLobby({
             )
           )}
         </span>
-        <h1 style={{ fontSize: 20, fontWeight: 800, color: ETC_TH.text }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700, color: ETC_TH.text }}>
           ETC
         </h1>
         <span />
@@ -564,7 +564,7 @@ export function EtcLobby({
               borderRadius: 14,
               border: "1.5px solid var(--line)",
               background: "var(--surface)",
-              fontSize: log ? 16 : 15,
+              fontSize: log ? 15 : 15,
               fontWeight: 700,
               color: "var(--ink2)",
             }}
@@ -667,7 +667,7 @@ function LobbyRow({
             alignItems: "center",
             justifyContent: "center",
             fontSize: 15,
-            fontWeight: 800,
+            fontWeight: 700,
             background: done || hi ? ETC_TH.acc : "var(--bg)",
             color: done || hi ? ETC_TH.on : ETC_TH.text,
             border: done || hi ? "none" : "2px solid var(--line2)",
@@ -682,7 +682,7 @@ function LobbyRow({
           )}
         </span>
         <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: 6 }}>
-          <span style={{ fontSize: 16, fontWeight: 700 }}>{L(it.ex.ko, it.ex.en)}</span>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{L(it.ex.ko, it.ex.en)}</span>
           {it.brand && (
             <span style={{ fontSize: 12, fontWeight: 600, color: "var(--mute)" }}>{it.brand}</span>
           )}
@@ -997,7 +997,7 @@ function EtcPicker({
             flex: 1,
             border: "none",
             background: "none",
-            fontSize: 16,
+            fontSize: 15,
             color: "var(--ink)",
             outline: "none",
             height: "100%",
@@ -1086,7 +1086,7 @@ function EtcPicker({
                   flexWrap: "wrap",
                 }}
               >
-                <span style={{ fontSize: 16, fontWeight: 700 }}>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>
                   {L(e.ko, e.en)}
                 </span>
                 <MusChips ex={e} />
@@ -1108,7 +1108,7 @@ function EtcPicker({
                 {on && multi ? (
                   <span
                     className="num"
-                    style={{ color: "#fff", fontSize: 15, fontWeight: 800 }}
+                    style={{ color: "#fff", fontSize: 15, fontWeight: 700 }}
                   >
                     {multi.offset + at + 1}
                   </span>

@@ -13,7 +13,6 @@ export interface Theme {
   boxLine: string
   /** 이번 사이클에서 지금 단계 줄 배경 */
   rowBg: string
-  shadow: string
   name: string
   /** 종목 탭 이름 */
   tab: string
@@ -38,26 +37,26 @@ export interface Theme {
 const LIGHT: Record<LiftKey, Theme> = {
   B: {
     acc: '#D92B3A', on: '#ffffff', text: '#D92B3A', line: '#D92B3A', tint: '#FDECEE', deep: '#B4232F',
-    boxLine: '#F3B6BC', rowBg: '#FFF4F5', shadow: '0 3px 10px rgba(217,43,58,0.35)',
+    boxLine: '#F3B6BC', rowBg: '#FFF4F5',
     name: '벤치프레스', tab: 'Bench', title: 'Bench Press', label: '#D92B3A', letter: '#D92B3A',
     testBg: '#D92B3A', testFg: '#ffffff', solidBg: '#ffffff', solidFg: '#B4232F', soft: '#FDECEE', strong: '#B4232F', press: '#B4232F',
   },
   D: {
     acc: '#D99A00', on: '#ffffff', text: '#9A6B00', line: '#C48A00', tint: '#FFF6DB', deep: '#7A5500',
-    boxLine: '#F0CF7A', rowBg: '#FFF9E6', shadow: '0 3px 10px rgba(217,154,0,0.4)',
+    boxLine: '#F0CF7A', rowBg: '#FFF9E6',
     name: '데드리프트', tab: 'Deadlift', title: 'Deadlift', label: '#9A6B00', letter: '#9A6B00',
     testBg: '#D99A00', testFg: '#ffffff', solidBg: '#ffffff', solidFg: '#8A5F00', soft: '#FFF6DB', strong: '#7A5500', press: '#9A6B00',
   },
   S: {
     acc: '#0B8048', on: '#ffffff', text: '#0B8048', line: '#0B8048', tint: '#E6F6EE', deep: '#0B6B3C',
-    boxLine: '#9FD9B9', rowBg: '#EEF8F2', shadow: '0 3px 10px rgba(11,128,72,0.3)',
+    boxLine: '#9FD9B9', rowBg: '#EEF8F2',
     name: '스쿼트', tab: 'Squat', title: 'Squat', label: '#0B8048', letter: '#0B7A45',
     testBg: '#0B8048', testFg: '#ffffff', solidBg: '#ffffff', solidFg: '#0B6B3C', soft: '#E6F6EE', strong: '#0B6B3C', press: '#0B6B3C',
   },
   // OHP: 목업 9번 줄 파랑 채움 (3대 자리 밖, 프로그램에 OHP가 있을 때만)
   O: {
     acc: '#2272EB', on: '#ffffff', text: '#1B64DA', line: '#2272EB', tint: '#E8F3FF', deep: '#1550B0',
-    boxLine: '#A9CBFA', rowBg: '#F0F6FF', shadow: '0 3px 10px rgba(34,114,235,0.35)',
+    boxLine: '#A9CBFA', rowBg: '#F0F6FF',
     name: '오버헤드프레스', tab: 'OHP', title: 'Overhead Press', label: '#1B64DA', letter: '#1B64DA',
     testBg: '#2272EB', testFg: '#ffffff', solidBg: '#ffffff', solidFg: '#1550B0', soft: '#E8F3FF', strong: '#1550B0', press: '#1550B0',
   },
@@ -65,10 +64,10 @@ const LIGHT: Record<LiftKey, Theme> = {
 
 /** 다크 모드에서 바뀌는 값 (목업 다크 화면 기준) */
 const DARK: Record<LiftKey, Partial<Theme>> = {
-  B: { text: '#FF6B76', line: '#FF6B76', tint: '#3A1D22', deep: '#FF8A93', boxLine: '#6B2A31', rowBg: '#2A1B1F', label: '#FF6B76', letter: '#FF6B76', shadow: '0 3px 10px rgba(217,43,58,0.45)' },
-  D: { text: '#FFC93D', line: '#FFC93D', tint: '#3A2F12', deep: '#FFD566', boxLine: '#6B5418', rowBg: '#2A2414', label: '#FFC93D', letter: '#FFC93D', shadow: '0 3px 10px rgba(245,184,0,0.35)' },
-  S: { text: '#3DD68C', line: '#3DD68C', tint: '#12301F', deep: '#5EE0A2', boxLine: '#1F5A3B', rowBg: '#15261D', label: '#3DD68C', letter: '#3DD68C', shadow: '0 3px 10px rgba(11,128,72,0.45)' },
-  O: { text: '#7FB3FF', line: '#7FB3FF', tint: '#16284A', deep: '#9CC4FF', boxLine: '#2A4A80', rowBg: '#16213A', label: '#7FB3FF', letter: '#7FB3FF', shadow: '0 3px 10px rgba(34,114,235,0.45)' },
+  B: { text: '#FF6B76', line: '#FF6B76', tint: '#3A1D22', deep: '#FF8A93', boxLine: '#6B2A31', rowBg: '#2A1B1F', label: '#FF6B76', letter: '#FF6B76' },
+  D: { text: '#FFC93D', line: '#FFC93D', tint: '#3A2F12', deep: '#FFD566', boxLine: '#6B5418', rowBg: '#2A2414', label: '#FFC93D', letter: '#FFC93D' },
+  S: { text: '#3DD68C', line: '#3DD68C', tint: '#12301F', deep: '#5EE0A2', boxLine: '#1F5A3B', rowBg: '#15261D', label: '#3DD68C', letter: '#3DD68C' },
+  O: { text: '#7FB3FF', line: '#7FB3FF', tint: '#16284A', deep: '#9CC4FF', boxLine: '#2A4A80', rowBg: '#16213A', label: '#7FB3FF', letter: '#7FB3FF' },
 }
 
 /** 지금 테마의 종목 색 표 (다크 모드면 setDark로 바뀐다) */
@@ -82,11 +81,11 @@ export const TH: Record<LiftKey, Theme> = {
 /** ETC(자유 훈련) 색: 목업의 짙은 회청색 */
 const ETC_LIGHT: Theme = {
   acc: '#3F4654', on: '#ffffff', text: '#3F4654', line: '#3F4654', tint: '#EEF0F3', deep: '#2C323D',
-  boxLine: '#C9CED6', rowBg: '#F4F5F7', shadow: '0 3px 10px rgba(63,70,84,0.3)',
+  boxLine: '#C9CED6', rowBg: '#F4F5F7',
   name: '자유 훈련', tab: 'ETC', title: 'ETC', label: '#3F4654', letter: '#3F4654',
   testBg: '#3F4654', testFg: '#ffffff', solidBg: '#ffffff', solidFg: '#2C323D', soft: '#EEF0F3', strong: '#2C323D', press: '#2C323D',
 }
-const ETC_DARK: Partial<Theme> = { acc: '#4E5666', text: '#C3C9D3', line: '#AEB5C1', tint: '#2A2E36', deep: '#D5DAE2', boxLine: '#4A505C', rowBg: '#23262D', label: '#C3C9D3', letter: '#C3C9D3', shadow: '0 3px 10px rgba(0,0,0,0.4)' }
+const ETC_DARK: Partial<Theme> = { acc: '#4E5666', text: '#C3C9D3', line: '#AEB5C1', tint: '#2A2E36', deep: '#D5DAE2', boxLine: '#4A505C', rowBg: '#23262D', label: '#C3C9D3', letter: '#C3C9D3' }
 export const ETC_TH: Theme = { ...ETC_LIGHT }
 
 let darkOn = false
