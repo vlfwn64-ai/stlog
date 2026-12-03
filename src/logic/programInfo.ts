@@ -214,7 +214,7 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       {
         title: ['단계 (1RM 대비)', 'Stages (% of 1RM)'],
         items: [
-          ['근비대: 탑 8회(데드 6회) @70% + 백오프 62% × 3세트, 최대 6세션 (새 사이클부터)', 'Hypertrophy: top 8 (deadlift 6) @70% + back-offs @62% × 3, up to 6 sessions (from a new cycle)'],
+          ['근비대: 탑 8회 @70% + 백오프 62% × 3세트, 최대 6세션 (새 사이클부터)', 'Hypertrophy: top 8 @70% + back-offs @62% × 3, up to 6 sessions (from a new cycle)'],
           ['1단계: 탑 5회 @84% + 백오프 69% × 3세트', 'Stage 1: top 5 @84% + back-offs @69% × 3'],
           ['2단계: 탑 3회 @89% + 백오프 74% × 3세트', 'Stage 2: top 3 @89% + back-offs @74% × 3'],
           ['3단계: 탑 2회 @92% + 백오프 77% × 3세트', 'Stage 3: top 2 @92% + back-offs @77% × 3'],
@@ -224,9 +224,9 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       {
         title: ['백오프 횟수', 'Back-off reps'],
         items: [
-          ['{S} 8 → 8 → 6 → 5회', '{S} 8 → 8 → 6 → 5'],
+          ['{S} 8 → 8 → 6 → 5회 (맨 앞은 근비대)', '{S} 8 → 8 → 6 → 5 (first is hypertrophy)'],
           ['{B} 8 → 8 → 6 → 5회', '{B} 8 → 8 → 6 → 5'],
-          ['{D} 6 → 6 → 5 → 4회', '{D} 6 → 6 → 5 → 4'],
+          ['{D} 8 → 6 → 5 → 4회', '{D} 8 → 6 → 5 → 4'],
         ],
       },
       {

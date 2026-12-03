@@ -18,7 +18,7 @@ export const asBig3 = (k: LiftKey): Big3 => (k === 'O' ? 'B' : k)
 
 /** 단계별 탑세트 횟수·비율, 백오프 비율·세트수×횟수 (0 = 근비대 블록) */
 export const STAGES = {
-  0: { topReps: { S: 8, B: 8, D: 6 }, topPct: 0.7, boPct: 0.62, boSets: 3, boReps: { S: 8, B: 8, D: 6 } },
+  0: { topReps: { S: 8, B: 8, D: 8 }, topPct: 0.7, boPct: 0.62, boSets: 3, boReps: { S: 8, B: 8, D: 8 } },
   1: { topReps: { S: 5, B: 5, D: 5 }, topPct: 0.84, boPct: 0.69, boSets: 3, boReps: { S: 8, B: 8, D: 6 } },
   2: { topReps: { S: 3, B: 3, D: 3 }, topPct: 0.89, boPct: 0.74, boSets: 3, boReps: { S: 6, B: 6, D: 5 } },
   3: { topReps: { S: 2, B: 2, D: 2 }, topPct: 0.92, boPct: 0.77, boSets: 3, boReps: { S: 5, B: 5, D: 4 } },
