@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { cloudMiracle, sessionUser, supa } from './cloud'
 import type { AppState } from './store'
 import { getState, onChange, today } from './store'
-import { dots, tierInfo } from './logic/tiers'
+import { dots, tierInfo, tierOf } from './logic/tiers'
 import type { Big3 } from './logic/program'
 
 const LB = 2.20462
@@ -40,7 +40,13 @@ export interface Friend {
   summary: Summary | null
   status: 'pending' | 'accepted'
   incoming: boolean
+  /** 서버 명단상 미라클인지 (요약의 티어 9는 이게 참일 때만 믿는다) */
+  miracle?: boolean
 }
+
+/** 요약은 본인이 올린 값이라, 서버가 미라클이 아니라고 하면 티어 9 대신 DOTS로 정한 티어 */
+export const checkMiracle = (f: Friend): Friend =>
+  f.summary?.tier === 9 && !f.miracle ? { ...f, summary: { ...f.summary, tier: tierOf(f.summary.dots).i } } : f
 
 const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const daysBefore = (n: number) => {
@@ -151,7 +157,7 @@ export async function loadFriends() {
   if (noTable(me.error)) return emit({ missing: true, loaded: true })
   if (!me.error) emit({ me: me.data ? (me.data as Me) : null })
   const r = await sb.rpc('friend_list')
-  if (!r.error && r.data) emit({ list: r.data as Friend[] })
+  if (!r.error && r.data) emit({ list: (r.data as Friend[]).map(checkMiracle) })
   emit({ loaded: true, missing: false })
 }
 

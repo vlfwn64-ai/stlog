@@ -34,12 +34,15 @@ alter table public.friendships enable row level security;
 revoke all on public.friendships from anon, authenticated;
 
 -- 내 친구 목록 + 받은/보낸 신청. 요약(summary)은 서로 수락한 친구만 보인다.
-create or replace function public.friend_list()
-returns table (user_id uuid, nickname text, gym text, summary jsonb, status text, incoming boolean)
+-- miracle: 요약은 본인이 써서 올리므로, 미라클(티어 9)이 진짜인지는 서버 명단으로 알려 준다 (miracle.sql 다음에 실행)
+drop function if exists public.friend_list();
+create function public.friend_list()
+returns table (user_id uuid, nickname text, gym text, summary jsonb, status text, incoming boolean, miracle boolean)
 language sql security definer set search_path = public stable as $$
   select p.user_id, p.nickname, p.gym,
          case when f.status = 'accepted' then p.summary else null end,
-         f.status, (f.b = auth.uid())
+         f.status, (f.b = auth.uid()),
+         exists (select 1 from public.miracle m where m.user_id = p.user_id)
   from public.friendships f
   join public.friend_profiles p on p.user_id = case when f.a = auth.uid() then f.b else f.a end
   where auth.uid() in (f.a, f.b);

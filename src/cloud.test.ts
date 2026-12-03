@@ -74,3 +74,10 @@ test('다른 기기가 바꾼 뒤 이 기기에서 바꾸면 덮어쓰지 않고
   await cloud.pull()
   expect(store.getState().settings.bar).toBe(10)
 })
+
+test('친구 요약의 미라클(티어 9)은 서버 명단에 있을 때만 믿는다', async () => {
+  const { checkMiracle } = await import('./friends')
+  const f = { user_id: 'f', nickname: '', gym: '', status: 'accepted' as const, incoming: false, summary: { v: 1 as const, tier: 9, dots: 320, total: 0, lifts: { S: 0, B: 0, D: 0 }, week: 0, last: null, month: 0, trend: [] } }
+  expect(checkMiracle({ ...f, miracle: false }).summary?.tier).toBe(4) // DOTS 320 = 플래티넘
+  expect(checkMiracle({ ...f, miracle: true }).summary?.tier).toBe(9)
+})
