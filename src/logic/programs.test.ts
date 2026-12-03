@@ -275,3 +275,15 @@ describe('OHP', () => {
     expect(pr.advance('O', p, 2.5).next.tm).toBe(52.5 + 2.5)
   })
 })
+
+describe('ST LOG 근비대 블록', () => {
+  it('백오프 없이 같은 무게 8회 × 4세트, 마지막 세트 RPE로 증량', () => {
+    const prog = programOf('stlog')
+    const p = prog.init('D', 200, 5)
+    const sets = prog.sets('D', p, 5)
+    expect(sets).toHaveLength(4)
+    expect(sets.every((s) => s.type === 'T' && s.weight === 140 && s.reps === 8)).toBe(true)
+    const done = sets.map((s, i) => ({ ...s, done: true, rpe: (i === 3 ? 7 : 8) as 7 | 8 }))
+    expect(prog.after('D', p, done, 5).next.top).toBe(145)
+  })
+})

@@ -5,7 +5,7 @@
 import { L } from '../i18n'
 import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
 import type { WorkStage } from './program'
-import { STAGES, asBig3, advanceStage, e1rm, newCycle, nextAfterSession, pctAt, roundDown, stagePrescription } from './program'
+import { HYP_SETS, STAGES, asBig3, advanceStage, e1rm, newCycle, nextAfterSession, pctAt, roundDown, stagePrescription } from './program'
 
 export type ProgramId = 'ss' | 'linear' | 'gzclp' | 'texas' | '531' | 'candito' | 'stlog' | 'sheiko' | 'conjugate' | 'rts'
 export type Level = 0 | 1 | 2
@@ -448,6 +448,7 @@ const stlog: Def = {
   rebase: (_l, p, oneRM, step) => ({ ...p, oneRM, ...(p.stage < 4 ? stagePrescription(oneRM, p.stage as WorkStage, step) : {}) }),
   sets: (lift, p) => {
     const c = STAGES[Math.min(3, p.stage) as WorkStage]
+    if (p.stage === 0) return rep(HYP_SETS, { type: 'T', weight: p.top, reps: c.topReps[lift], rpe: true })
     return [{ type: 'T', weight: p.top, reps: c.topReps[lift], rpe: true }, ...rep(c.boSets, { type: 'B', weight: p.backoff, reps: c.boReps[lift], rpe: true })]
   },
   after: (_l, p, done, step) => {

@@ -18,7 +18,7 @@ export const asBig3 = (k: LiftKey): Big3 => (k === 'O' ? 'B' : k)
 
 /** 단계별 탑세트 횟수·비율, 백오프 비율·세트수×횟수 (0 = 근비대 블록) */
 export const STAGES = {
-  0: { topReps: { S: 8, B: 8, D: 8 }, topPct: 0.7, boPct: 0.62, boSets: 3, boReps: { S: 8, B: 8, D: 8 } },
+  0: { topReps: { S: 8, B: 8, D: 8 }, topPct: 0.7, boPct: 0.7, boSets: 0, boReps: { S: 8, B: 8, D: 8 } },
   1: { topReps: { S: 5, B: 5, D: 5 }, topPct: 0.84, boPct: 0.69, boSets: 3, boReps: { S: 8, B: 8, D: 6 } },
   2: { topReps: { S: 3, B: 3, D: 3 }, topPct: 0.89, boPct: 0.74, boSets: 3, boReps: { S: 6, B: 6, D: 5 } },
   3: { topReps: { S: 2, B: 2, D: 2 }, topPct: 0.92, boPct: 0.77, boSets: 3, boReps: { S: 5, B: 5, D: 4 } },
@@ -26,6 +26,8 @@ export const STAGES = {
 export type WorkStage = 0 | 1 | 2 | 3
 /** 근비대 블록은 길어도 이 세션 수에서 끝낸다 */
 export const HYP_MAX = 6
+/** 근비대 블록은 백오프 없이 같은 무게 스트레이트 세트 (RPE는 마지막 세트로 판단) */
+export const HYP_SETS = 4
 
 /** 디로드 세트 (오늘 1RM의 65%) */
 export const DELOAD = { pct: 0.65, sets: 3, reps: { S: 5, B: 5, D: 5, O: 5 }, setsD: 2 }

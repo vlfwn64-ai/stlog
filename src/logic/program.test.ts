@@ -151,7 +151,7 @@ describe('테스트·디로드', () => {
 
 describe('근비대 블록 (0단계)', () => {
   it('새 사이클은 근비대부터: 탑 70%, 백오프 62%', () => {
-    expect(newCycle(180, 5)).toMatchObject({ stage: 0, top: 125, backoff: 110, count: 0 })
+    expect(newCycle(180, 5)).toMatchObject({ stage: 0, top: 125, backoff: 125, count: 0 })
   })
   it('RPE 7 이하 +S, 8 유지, 9 이상 −S / 백오프 7 이하 +S', () => {
     expect([6, 7, 8, 9, 9.5, 'fail'].map((r) => topDelta(r as never, true))).toEqual([1, 1, 0, -1, -1, -1])
@@ -159,9 +159,9 @@ describe('근비대 블록 (0단계)', () => {
   })
   it('증량 없이 2번이면 1단계로', () => {
     const p = newCycle(180, 5)
-    const r1 = nextAfterSession(p, { topWeight: 125, topRpe: 8, boWeight: 110, boRpe: 8 }, 5)
+    const r1 = nextAfterSession(p, { topWeight: 125, topRpe: 8, boWeight: 125, boRpe: 9 }, 5)
     expect(r1.advanced).toBe(false)
-    const r2 = nextAfterSession(r1.next, { topWeight: 125, topRpe: 8, boWeight: 110, boRpe: 8 }, 5)
+    const r2 = nextAfterSession(r1.next, { topWeight: 125, topRpe: 8, boWeight: 125, boRpe: 9 }, 5)
     expect(r2.advanced).toBe(true)
     expect(r2.next).toMatchObject({ stage: 1, top: 150, backoff: 120, stall: 0, count: 0 })
   })
