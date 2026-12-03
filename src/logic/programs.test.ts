@@ -282,7 +282,7 @@ describe('ST LOG 근비대 블록', () => {
     const p = prog.init('D', 200, 5)
     const sets = prog.sets('D', p, 5)
     expect(sets).toHaveLength(4)
-    expect(sets.every((s) => s.type === 'T' && s.weight === 140 && s.reps === 8)).toBe(true)
+    expect(sets.every((s) => s.type === 'M' && s.weight === 140 && s.reps === 8)).toBe(true)
     const done = sets.map((s, i) => ({ ...s, done: true, rpe: (i === 3 ? 7 : 8) as 7 | 8 }))
     expect(prog.after('D', p, done, 5).next.top).toBe(145)
   })

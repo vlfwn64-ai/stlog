@@ -131,7 +131,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   const sub = `${'free' in a && a.free ? L('자유 운동', 'Free workout') : a.deload ? L('디로드', 'Deload') : phaseTitle(programOf(a.program), a.lift, a.stage)} · ${md(a.date)}`
 
   const patch = (id: string, p: Partial<SetRow>) => upd((sets) => sets.map((r) => (r.id === id ? { ...r, ...p } : r)))
-  const needsRpe = (r: SetRow) => !etc && !a.deload && !r.noRpe && (r.type === 'T' || r.type === 'B')
+  const needsRpe = (r: SetRow) => !etc && !a.deload && !r.noRpe && (r.type === 'T' || r.type === 'M' || r.type === 'B')
   const label = (r: SetRow) => {
     const same = a.sets.filter((x) => x.type === r.type)
     const idx = same.findIndex((x) => x.id === r.id) + 1

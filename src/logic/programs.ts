@@ -448,11 +448,11 @@ const stlog: Def = {
   rebase: (_l, p, oneRM, step) => ({ ...p, oneRM, ...(p.stage < 4 ? stagePrescription(oneRM, p.stage as WorkStage, step) : {}) }),
   sets: (lift, p) => {
     const c = STAGES[Math.min(3, p.stage) as WorkStage]
-    if (p.stage === 0) return rep(HYP_SETS, { type: 'T', weight: p.top, reps: c.topReps[lift], rpe: true })
+    if (p.stage === 0) return rep(HYP_SETS, { type: 'M', weight: p.top, reps: c.topReps[lift], rpe: true })
     return [{ type: 'T', weight: p.top, reps: c.topReps[lift], rpe: true }, ...rep(c.boSets, { type: 'B', weight: p.backoff, reps: c.boReps[lift], rpe: true })]
   },
   after: (_l, p, done, step) => {
-    const top = lastRpe(done, 'T')
+    const top = lastRpe(done, p.stage === 0 ? 'M' : 'T')
     if (!top || top.rpe === undefined) return same(p)
     const bo = lastRpe(done, 'B')
     const r = nextAfterSession(p, { topWeight: top.weight, topRpe: top.rpe, boWeight: bo?.weight ?? p.backoff, boRpe: bo?.rpe ?? 9 }, step)
@@ -773,7 +773,7 @@ export function phaseTitle(prog: Program, lift: LiftKey, stage: number): string 
 
 /** 세션 추정 1RM: RPE 있는 탑세트, 없으면 암렙 세트 */
 export function sessionE1rm(sets: DoneSet[]): number | null {
-  const top = [...sets].reverse().find((r) => r.done && r.type === 'T' && r.rpe !== undefined && r.rpe !== 'skip')
+  const top = [...sets].reverse().find((r) => r.done && (r.type === 'T' || r.type === 'M') && r.rpe !== undefined && r.rpe !== 'skip')
   if (top && top.rpe === 'fail') {
     // 실패: 실제로 든 개수가 있으면 그 개수를 한계(RPE 10)로 본다
     if (top.got) return e1rm(top.weight, top.got, 10)

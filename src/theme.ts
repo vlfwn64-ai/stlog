@@ -106,6 +106,7 @@ export const setTypes = (): [string, string, string][] => [
   ['N', L('일반', 'Normal'), L('종류 없이 1, 2, 3 번호로 세요', 'Just numbered 1, 2, 3')],
   ['W', L('워밍업', 'Warm-up'), L('무게 계산에 들어가지 않아요', "Doesn't count toward the next weight")],
   ['T', L('탑세트', 'Top set'), L('RPE로 다음 무게를 정해요', 'Its RPE sets the next weight')],
+  ['M', L('메인세트', 'Main set'), L('RPE로 다음 무게를 정해요 (백오프 없이 같은 무게로)', 'Its RPE sets the next weight (straight sets, no back-offs)')],
   ['B', L('백오프', 'Back-off'), L('탑세트 뒤에 하는 볼륨 세트', 'Volume sets after the top set')],
   ['A', L('암렙 (AMRAP)', 'AMRAP'), L('정한 무게로 할 수 있는 만큼 최대 반복', 'As many reps as possible at a set weight')],
   ['D', L('드롭세트', 'Drop set'), L('무게를 줄여 쉬지 않고 이어서', 'Lower the weight and keep going without rest')],
@@ -127,7 +128,7 @@ export const gearName = (g: string) => (isEn() ? (GEAR_EN[g] ?? g) : g)
 export function chipColors(k: string, lift: LiftKey | Theme): { bg: string; fg: string } {
   const th = typeof lift === 'string' ? TH[lift] : lift
   if (k === 'W') return { bg: 'var(--fill)', fg: 'var(--sub)' }
-  if (k === 'T') return { bg: th.acc, fg: th.on }
+  if (k === 'T' || k === 'M') return { bg: th.acc, fg: th.on }
   if (k === 'B') return { bg: th.tint, fg: th.deep }
   if (k === 'N') return { bg: 'var(--fill)', fg: 'var(--ink)' }
   return { bg: 'var(--line)', fg: 'var(--ink2)' }

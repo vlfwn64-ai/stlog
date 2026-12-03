@@ -7,8 +7,8 @@ export type LiftKey = Big3 | 'O'
 export type Unit = 'kg' | 'lb'
 /** 사이클 안의 줄 번호 (Candito 6주가 6줄로 가장 길다). 0은 ST LOG 기본의 근비대 블록 (예전 기록의 1~4 뜻은 그대로) */
 export type Stage = 0 | 1 | 2 | 3 | 4 | 5 | 6
-/** N: 일반 세트 (칸에 1, 2, 3 번호) */
-export type SetType = 'N' | 'W' | 'T' | 'B' | 'A' | 'D' | 'S' | 'F'
+/** N: 일반 세트 (칸에 1, 2, 3 번호), M: 메인세트 (백오프 없이 같은 무게로 하는 본 세트, RPE로 다음 무게) */
+export type SetType = 'N' | 'W' | 'T' | 'M' | 'B' | 'A' | 'D' | 'S' | 'F'
 /** RPE 값. 'fail'은 실패, 'skip'은 잘 모르겠음 (무게 계산에 안 씀) */
 export type Rpe = 6 | 7 | 8 | 9 | 9.5 | 10 | 'fail' | 'skip'
 

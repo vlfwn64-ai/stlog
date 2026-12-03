@@ -354,7 +354,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             rows={[
               [`${L('웜업', 'Warm-up')} ${setsLabel(todayWarm.length)}`, todayWarm.map((w) => fmt(w.weight)).join(' → ')],
               ...work.map((x, i): [string, string] => [
-                x.type === 'B' ? L('백오프', 'Back-off') : x.type === 'A' ? L('암렙', 'AMRAP') : prog.topSet && x.type === 'T' && !(prog.id === 'stlog' && p.stage === 0) ? L('탑세트', 'Top set') : `${L('본세트', 'Set')}${work.filter((y) => y.type !== 'B').length > 1 ? ` ${i + 1}` : ''}`,
+                x.type === 'B' ? L('백오프', 'Back-off') : x.type === 'A' ? L('암렙', 'AMRAP') : prog.topSet && x.type === 'T' ? L('탑세트', 'Top set') : `${x.type === 'M' ? L('메인세트', 'Main set') : L('본세트', 'Set')}${work.filter((y) => y.type !== 'B').length > 1 ? ` ${i + 1}` : ''}`,
                 `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}${x.at !== undefined ? ` @${x.at}` : ''}`,
               ]),
             ]}
