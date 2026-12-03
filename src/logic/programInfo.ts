@@ -214,18 +214,19 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       {
         title: ['단계 (1RM 대비)', 'Stages (% of 1RM)'],
         items: [
+          ['근비대: 탑 8회(데드 6회) @70% + 백오프 62% × 3세트, 최대 6세션 (새 사이클부터)', 'Hypertrophy: top 8 (deadlift 6) @70% + back-offs @62% × 3, up to 6 sessions (from a new cycle)'],
           ['1단계: 탑 5회 @84% + 백오프 69% × 3세트', 'Stage 1: top 5 @84% + back-offs @69% × 3'],
           ['2단계: 탑 3회 @89% + 백오프 74% × 3세트', 'Stage 2: top 3 @89% + back-offs @74% × 3'],
           ['3단계: 탑 2회 @92% + 백오프 77% × 3세트', 'Stage 3: top 2 @92% + back-offs @77% × 3'],
-          ['4단계: 1RM 테스트 (1차 시도 = 1RM의 96%)', 'Stage 4: 1RM test (first attempt = 96% of 1RM)'],
+          ['4단계: 1RM 테스트 (1차 90% → 2차 1RM − S → 3차 PR)', 'Stage 4: 1RM test (90% → 1RM − S → PR attempt)'],
         ],
       },
       {
         title: ['백오프 횟수', 'Back-off reps'],
         items: [
-          ['{S} 8 → 6 → 5회', '{S} 8 → 6 → 5'],
-          ['{B} 8 → 6 → 5회', '{B} 8 → 6 → 5'],
-          ['{D} 6 → 5 → 4회', '{D} 6 → 5 → 4'],
+          ['{S} 8 → 8 → 6 → 5회', '{S} 8 → 8 → 6 → 5'],
+          ['{B} 8 → 8 → 6 → 5회', '{B} 8 → 8 → 6 → 5'],
+          ['{D} 6 → 6 → 5 → 4회', '{D} 6 → 6 → 5 → 4'],
         ],
       },
       {
@@ -234,7 +235,8 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
           ['탑세트: RPE 8 이하 +S · 9 유지 · 9.5 이상이나 실패 −S', 'Top set: RPE ≤8 +S · 9 same · 9.5+ or fail −S'],
           ['백오프 마지막 세트: RPE 8 이하 +S · 9 이상 유지 · 실패 −S', 'Last back-off: RPE ≤8 +S · 9+ same · fail −S'],
           ['탑세트가 RPE 10이면 그날 남은 백오프를 바로 −S', 'Top set at RPE 10: remaining back-offs drop S right away'],
-          ['탑세트 증량 없이 2번 연속 끝나면 다음 단계로 자동 이동', 'Two sessions in a row without a top-set increase: next stage automatically'],
+          ['근비대는 RPE 7~8: 탑 7 이하 +S · 8 유지 · 9 이상 −S, 백오프 7 이하 +S', 'Hypertrophy stays at RPE 7–8: top ≤7 +S · 8 same · 9+ −S, back-offs ≤7 +S'],
+          ['탑세트 증량 없이 2번 연속 끝나면 다음 단계로 자동 이동 (근비대는 6세션이 차도 이동, 끝나면 디로드 한 주 권장)', 'Two sessions in a row without a top-set increase: next stage automatically (hypertrophy also ends after 6 sessions; deload a week after)'],
         ],
       },
       { title: ['종목별', 'Per lift'], items: [['{S} {B} {D} 각각 주 1회 권장. OHP는 처방이 없어서 OHP 탭에서 자유 기록해요.', '{S} {B} {D} once a week each. OHP is free logging in its tab.']] },

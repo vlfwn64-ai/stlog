@@ -346,7 +346,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               {mainW}
             </span>
             <span style={{ fontSize: 14, color: 'var(--sub)' }}>
-              {th.name} · {prog.id === 'stlog' ? L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`) : `${prog.name()} · ${todayTitle(prog, lift, p)}`}
+              {th.name} · {prog.id === 'stlog' ? (p.stage === 0 ? L('근비대 탑세트 · RPE 8까지', 'Hypertrophy top set · up to RPE 8') : L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`)) : `${prog.name()} · ${todayTitle(prog, lift, p)}`}
             </span>
           </div>
           <SummaryRows

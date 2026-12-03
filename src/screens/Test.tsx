@@ -5,7 +5,7 @@ import { useWakeLock } from '../wakelock'
 import { unlockAudio } from '../sound'
 import type { RestState } from '../store'
 import type { LiftKey } from '../logic/program'
-import { firstAttempt, testResult, warmups } from '../logic/program'
+import { attemptWeight, firstAttempt, testResult, warmups } from '../logic/program'
 import { atTest, phaseTitle } from '../logic/programs'
 import { liftTier, overallTier, tierWith } from './Tier'
 import { finishTest, startEtc } from '../actions'
@@ -40,7 +40,7 @@ export default function Test({ lift, go }: { lift: LiftKey; go: Go }) {
   const n = attempts.length
   const okList = attempts.filter((a) => a.ok)
   const lastOk = okList.length ? okList[okList.length - 1].weight : null
-  const cur = +((lastOk === null ? first : lastOk + S) + skip * S).toFixed(2)
+  const cur = +(attemptWeight(p.oneRM, S, okList.length, lastOk) + skip * S).toFixed(2)
   const w = warm[Math.min(i, warm.length - 1)]
   const nextW = warm[i + 1]
 
