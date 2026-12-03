@@ -81,7 +81,7 @@ export function makeSummary(s: AppState): Summary | null {
   const t = tierInfo(total, b.weight, b.sex, s.settings.unit)
   const miracle = cloudMiracle() && s.settings.miracle !== false
   const ws = weekStart()
-  const dates = [...s.sessions.map((x) => x.date), ...(s.etcLogs ?? []).map((x) => x.date)]
+  const dates = [...s.sessions.map((x) => x.date), ...(s.etcLogs ?? []).filter((x) => x.items.length).map((x) => x.date)]
   const week = new Set(dates.filter((d) => d >= ws && d <= today())).size
   const last = dates.reduce<string | null>((a, d) => (!a || d > a ? d : a), null)
   const trend: [string, number][] = []
