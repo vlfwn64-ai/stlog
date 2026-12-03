@@ -214,12 +214,12 @@ export function TierCard({ s, go, onOpen, flat }: { s: AppState; go: Go; onOpen:
 }
 
 /** 종목 모양 (흰 바탕 + 안쪽 선): 색칠한 칸 안에 쓴다 */
-function LiftMark({ lift, size, line }: { lift: Big3; size: number; line: string }) {
+function LiftMark({ lift, size, line, fill = 'white' }: { lift: Big3; size: number; line: string; fill?: string }) {
   const [out, inn] = SHAPES[lift]
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
       {/* 'white'로 써야 다크 모드 색 바꾸기에 안 걸림 */}
-      <path d={out} fill="white" />
+      <path d={out} fill="white" style={{ fill }} />
       <path d={inn} fill="none" stroke={line} strokeWidth="2.5" strokeOpacity="0.75" />
     </svg>
   )
@@ -283,19 +283,19 @@ export function HomeTierBig({ s, go, fit = 0, grow }: { s: AppState; go: Go; fit
       <span style={{ flex: grow ? 1 : undefined, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
         {(['B', 'D', 'S'] as Big3[]).map((k) => {
           const lt = tierInfo(s.lifts[k].oneRM, b.weight, b.sex, u, k)
-          // 엘리트 색(var(--ink))은 다크에서 밝아서 칸은 늘 짙은 색
-          const bg = lt.tier.i === 6 ? '#2C2C35' : lt.tier.color
+          // 칸은 중성색, 티어 색은 마크·이름·막대에만 (꽉 찬 색은 아래 종목 카드만)
+          const bg = 'var(--surface)'
           return (
-            <button key={k} onClick={() => go({ name: 'tierview', lift: k })} aria-label={`${TH[k].name} ${L('티어', 'tier')} ${lt.tier.name()}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: short ? 2 : big ? 6 : 4, padding: short ? '8px 6px' : '12px 6px 10px', borderRadius: 14, background: bg }}>
-              <LiftMark lift={k} size={short ? 26 : 34} line={bg} />
-              <span style={{ fontSize: big && !short ? 15 : 13, fontWeight: 800, color: '#FFFFFF' }}>{lt.tier.name()}</span>
-              <span className="num" style={{ fontSize: big && !short ? 13 : 12, fontWeight: 700, color: '#FFFFFF' }}>
+            <button key={k} onClick={() => go({ name: 'tierview', lift: k })} aria-label={`${TH[k].name} ${L('티어', 'tier')} ${lt.tier.name()}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: short ? 2 : big ? 6 : 4, padding: short ? '8px 6px' : '12px 6px 10px', borderRadius: 14, background: bg, boxShadow: 'inset 0 0 0 1px var(--line)' }}>
+              <LiftMark lift={k} size={short ? 26 : 34} line="white" fill={lt.tier.text} />
+              <span style={{ fontSize: big && !short ? 15 : 13, fontWeight: 800, color: lt.tier.text }}>{lt.tier.name()}</span>
+              <span className="num" style={{ fontSize: big && !short ? 13 : 12, fontWeight: 600, color: 'var(--sub)' }}>
                 {k} · {fmt(s.lifts[k].oneRM)}
                 {u}
               </span>
               {/* 다음 티어까지: 칸 테두리에 붙어 보이지 않게 양옆을 띄운다 */}
-              <span style={{ width: '78%', height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.35)', overflow: 'hidden', display: 'block', marginTop: 4 }}>
-                <span style={{ display: 'block', width: `${Math.round(lt.progress * 100)}%`, height: '100%', borderRadius: 2, background: '#FFFFFF' }} />
+              <span style={{ width: '78%', height: 4, borderRadius: 2, background: 'var(--line)', overflow: 'hidden', display: 'block', marginTop: 4 }}>
+                <span style={{ display: 'block', width: `${Math.round(lt.progress * 100)}%`, height: '100%', borderRadius: 2, background: lt.tier.text }} />
               </span>
             </button>
           )
