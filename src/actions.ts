@@ -1,7 +1,7 @@
 import type { LiftKey, Rpe, Unit } from './logic/program'
 import { deloadSets, roundDown, stepOf, testResult, warmups } from './logic/program'
 import type { AfterResult, ProgramId } from './logic/programs'
-import { atTest, programOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
+import { atTest, programOf, volumeSets, weekFreqOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
 import { getState, initLift, progOf, setState, step, today, uid } from './store'
@@ -16,7 +16,22 @@ const row = (type: SetRow['type'], weight: number, reps: number, extra?: Partial
   ...extra,
 })
 
-/** 오늘 훈련 시작 (정규 세션 또는 디로드) */
+/** 이번 주 월요일 (YYYY-MM-DD) */
+function weekStart() {
+  const d = new Date()
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 주 1회 종목인데 이번 주에 이미 프로그램 세션을 했으면 true → 오늘은 볼륨 세트 */
+export function volumeWeek(s: AppState, lift: LiftKey): boolean {
+  const prog = progOf(s)
+  if (!s.settings.volWeek || weekFreqOf(prog.id, lift) !== 1) return false
+  const ws = weekStart()
+  return s.sessions.some((x) => x.lift === lift && !x.deload && !x.free && programOf(x.program).id === prog.id && x.date >= ws)
+}
+
+/** 오늘 훈련 시작 (정규 세션 또는 디로드). 주 1회 종목을 그 주에 또 하면 볼륨 세트 */
 export function startWorkout(lift: LiftKey, deload = false) {
   const s = getState()
   const p = s.lifts[lift]
@@ -24,7 +39,14 @@ export function startWorkout(lift: LiftKey, deload = false) {
   const st = step(s)
   const { bar, unit } = s.settings
   let sets: SetRow[]
-  if (deload) {
+  const vol = !deload && volumeWeek(s, lift)
+  if (vol) {
+    const work = volumeSets(prog, lift, p, st)
+    sets = [
+      ...warmups(work[0].weight, { lift, step: st, bar, unit, heavy: false }).map((w) => row('W', w.weight, w.reps)),
+      ...work.map((w) => row('B', w.weight, w.reps, { goal: w.reps, noRpe: true })),
+    ]
+  } else if (deload) {
     const work = deloadSets(lift, p.oneRM, st)
     sets = [
       ...warmups(work[0].weight, { lift, step: st, bar, unit, heavy: false }).map((w) => row('W', w.weight, w.reps)),
@@ -39,7 +61,7 @@ export function startWorkout(lift: LiftKey, deload = false) {
       ...work.map((w) => row(w.type, w.weight, w.reps, { goal: w.reps, ...(w.rpe ? {} : { noRpe: true }) })),
     ]
   }
-  setState((x) => ({ ...x, active: { start: Date.now(), lift, program: prog.id, date: today(), stage: p.stage, deload, sets } }))
+  setState((x) => ({ ...x, active: { start: Date.now(), lift, program: prog.id, date: today(), stage: p.stage, deload, sets, ...(vol ? { free: true, vol: true } : {}) } }))
 }
 
 /** 프로그램 밖 자유 기록 시작 (OHP가 없는 프로그램의 OHP): 지난번 세트를 그대로, 없으면 1RM 70%로 3×5 */
@@ -94,7 +116,7 @@ export function finishWorkout(): string | null {
   const p = s.lifts[a.lift]
   const prog = programOf(a.program)
   const est = sessionE1rm(a.sets)
-  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: a.free ? (est ?? roughE1rm(a.sets)) : est, cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
+  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: a.free ? (est ?? roughE1rm(a.sets)) : est, cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.vol ? { vol: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
   let lifts = s.lifts
   // 자유 기록은 처방을 안 바꾼다
   if (!a.deload && !a.free) {

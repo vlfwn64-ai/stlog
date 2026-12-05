@@ -142,6 +142,16 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             <span style={{ fontSize: 15, whiteSpace: 'nowrap' }}>{L('쉬는 시간 알림음', 'Rest timer sound')}</span>
             <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.sound === false ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ sound: v === L('켬', 'On') })} minWidth={52} height={38} />
           </div>
+          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+                {L('주 1회 종목 볼륨 세트', 'Extra weekly session as volume')}
+                <span style={{ height: 20, padding: '0 6px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 11, fontWeight: 700, lineHeight: '20px' }}>{L('베타', 'Beta')}</span>
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('그 주에 한 번 더 하면 백오프만, 처방은 그대로', 'Same week again: back-offs only, program unchanged')}</span>
+            </span>
+            <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.volWeek ? L('켬', 'On') : L('끔', 'Off')} onChange={(v) => set({ volWeek: v === L('켬', 'On') })} minWidth={52} height={38} />
+          </div>
         </Section>
         <Section title={L('앱', 'App')}>
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

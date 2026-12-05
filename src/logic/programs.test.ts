@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LiftProgress } from './program'
 import type { DoneSet } from './programs'
-import { PROGRAMS, atTest, byLevel, normProgram, programOf, recalcE1rm, recommendLevel, roughE1rm, sessionE1rm, withMain } from './programs'
+import { PROGRAMS, atTest, byLevel, normProgram, programOf, recalcE1rm, recommendLevel, roughE1rm, sessionE1rm, volumeSets, withMain } from './programs'
 
 const S = 5
 const made = (sets: { type: DoneSet['type']; weight: number; reps: number }[], extra: Partial<DoneSet> = {}): DoneSet[] =>
@@ -285,5 +285,17 @@ describe('ST LOG 근비대 블록', () => {
     expect(sets.every((s) => s.type === 'M' && s.weight === 140 && s.reps === 8)).toBe(true)
     const done = sets.map((s, i) => ({ ...s, done: true, rpe: (i === 3 ? 7 : 8) as 7 | 8 }))
     expect(prog.after('D', p, done, 5).next.top).toBe(145)
+  })
+})
+
+describe('volumeSets', () => {
+  it('처방의 백오프만, 없으면 1RM 70% × 5 × 3', () => {
+    const st = programOf('stlog')
+    const p = st.init('S', 100, 2.5)
+    const v = volumeSets(st, 'S', p, 2.5)
+    expect(v.length).toBeGreaterThan(0)
+    expect(v.every((x) => x.type === 'B' && !x.rpe)).toBe(true)
+    const ss = programOf('ss')
+    expect(volumeSets(ss, 'D', ss.init('D', 100, 2.5), 2.5)).toEqual(Array(3).fill({ type: 'B', weight: 70, reps: 5, rpe: false }))
   })
 })

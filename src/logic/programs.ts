@@ -708,6 +708,15 @@ export const WEEK_FREQ: Record<ProgramId, [number, number, number, number | null
   rts: [3, 2, 3, null], // 볼륨·파워·근력일
 }
 
+/** 이 프로그램에서 종목의 주당 횟수 (OHP 처방 없으면 null) */
+export const weekFreqOf = (id: ProgramId, lift: LiftKey) => WEEK_FREQ[id][(['B', 'D', 'S', 'O'] as LiftKey[]).indexOf(lift)]
+
+/** 볼륨 세트: 지금 처방의 백오프만 (없으면 1RM 70% × 5 × 3). 주 1회 종목을 그 주에 한 번 더 할 때 */
+export function volumeSets(prog: Program, lift: LiftKey, p: LiftProgress, step: number): WorkSet[] {
+  const b = atTest(prog, p) ? [] : prog.sets(lift, p, step).filter((x) => x.type === 'B')
+  return b.length ? b.map((x) => ({ type: 'B', weight: x.weight, reps: x.reps, rpe: false })) : rep(3, { type: 'B', weight: pctOf(p.oneRM, 0.7, step), reps: 5, rpe: false })
+}
+
 /** 예전 프로그램 id → 지금 id (저장된 기록·설정용) */
 const OLD: Record<string, ProgramId> = { rpe1: 'rts', block6: 'candito' }
 export const normProgram = (id?: string): ProgramId | undefined => (id ? (OLD[id] ?? (PROGRAMS.some((x) => x.id === id) ? (id as ProgramId) : undefined)) : undefined)
@@ -822,5 +831,5 @@ export function phaseChip(prog: Program, lift: LiftKey, stage: number): string {
 }
 
 /** 기록 한 줄 꼬리표: 디로드 / 자유 운동 / 프로그램 단계 */
-export const sessionTag = (x: { deload: boolean; free?: boolean; program?: ProgramId; lift: LiftKey; stage: number }) =>
-  x.deload ? L('디로드', 'Deload') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage)
+export const sessionTag = (x: { deload: boolean; free?: boolean; vol?: boolean; program?: ProgramId; lift: LiftKey; stage: number }) =>
+  x.deload ? L('디로드', 'Deload') : x.vol ? L('볼륨 세트', 'Volume sets') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage)

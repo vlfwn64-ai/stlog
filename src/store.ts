@@ -21,6 +21,8 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system'
   /** 사용자가 테마를 직접 골랐는지 (안 골랐으면 시스템을 따른다) */
   themeChosen?: boolean
+  /** 베타: 주 1회 종목을 그 주에 또 하면 볼륨 세트로 (기본 끔) */
+  volWeek?: boolean
   /** 쉬는 시간 끝 알림음 (기본 켬) */
   sound?: boolean
   /** 관리자가 준 미라클 티어 보이기 (끄면 원래 3대 티어) */
@@ -70,6 +72,8 @@ export interface ActiveWorkout {
   start?: number
   /** 프로그램 밖 자유 기록 (OHP가 없는 프로그램의 OHP). 다음 처방을 바꾸지 않는다 */
   free?: boolean
+  /** 볼륨 세트 (주 1회 종목을 그 주에 또 할 때). free와 같이 쓰여 처방을 안 바꾼다 */
+  vol?: boolean
   lift: LiftKey
   program?: ProgramId
   date: string
@@ -99,6 +103,8 @@ export interface SessionLog {
   program?: ProgramId
   /** 자유 운동 (프로그램 밖에서 지난 날짜에 추가한 기록) */
   free?: boolean
+  /** 볼륨 세트 (free와 같이) */
+  vol?: boolean
   /** 훈련 시작·끝 시각 (ms) */
   start?: number
   end?: number

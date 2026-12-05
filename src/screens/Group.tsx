@@ -133,7 +133,7 @@ export function GroupCard({ x, go, back, onClose, onDelete }: { x: SessionLog; g
         <span style={{ fontSize: 13, fontWeight: 700, color: th.text }}>
           {th.name} · {sessionTag(x)}
         </span>
-        {chip(x.free ? L('자유 운동', 'Free') : prog.name())}
+        {chip(x.vol ? L('볼륨', 'Volume') : x.free ? L('자유 운동', 'Free') : prog.name())}
       </div>
       <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? L('세트 접기', 'Collapse sets') : L('세트 펼치기', 'Expand sets')} style={{ borderRadius: 14, background: 'var(--fill2)', padding: open ? '4px 12px' : '10px 12px', display: 'flex', flexDirection: 'column', textAlign: 'left', width: '100%' }}>
         {!open ? (
