@@ -26,7 +26,7 @@ function weekStart() {
 /** 주 1회 종목인데 이번 주에 이미 프로그램 세션을 했으면 true → 오늘은 볼륨 세트 */
 export function volumeWeek(s: AppState, lift: LiftKey): boolean {
   const prog = progOf(s)
-  if (weekFreqOf(prog.id, lift) !== 1) return false
+  if (!s.settings.volWeek || weekFreqOf(prog.id, lift) !== 1) return false
   const ws = weekStart()
   return s.sessions.some((x) => x.lift === lift && !x.deload && !x.free && programOf(x.program).id === prog.id && x.date >= ws)
 }
