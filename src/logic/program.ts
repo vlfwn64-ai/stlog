@@ -5,10 +5,10 @@ export type Big3 = 'S' | 'B' | 'D'
 /** O: OHP. 프로그램에 OHP가 있을 때만 쓰는 상체 종목 (3대 자리 밖) */
 export type LiftKey = Big3 | 'O'
 export type Unit = 'kg' | 'lb'
-/** 사이클 안의 줄 번호 (Candito 6주가 6줄로 가장 길다) */
-export type Stage = 1 | 2 | 3 | 4 | 5 | 6
-/** N: 일반 세트 (칸에 1, 2, 3 번호) */
-export type SetType = 'N' | 'W' | 'T' | 'B' | 'A' | 'D' | 'S' | 'F'
+/** 사이클 안의 줄 번호 (Candito 6주가 6줄로 가장 길다). 0은 ST LOG 기본의 근비대 블록 (예전 기록의 1~4 뜻은 그대로) */
+export type Stage = 0 | 1 | 2 | 3 | 4 | 5 | 6
+/** N: 일반 세트 (칸에 1, 2, 3 번호), M: 메인세트 (백오프 없이 같은 무게로 하는 본 세트, RPE로 다음 무게) */
+export type SetType = 'N' | 'W' | 'T' | 'M' | 'B' | 'A' | 'D' | 'S' | 'F'
 /** RPE 값. 'fail'은 실패, 'skip'은 잘 모르겠음 (무게 계산에 안 씀) */
 export type Rpe = 6 | 7 | 8 | 9 | 9.5 | 10 | 'fail' | 'skip'
 
@@ -16,12 +16,18 @@ export const LIFTS: Big3[] = ['S', 'B', 'D']
 /** 프로그램 계산에서 OHP는 벤치처럼 상체로 본다 */
 export const asBig3 = (k: LiftKey): Big3 => (k === 'O' ? 'B' : k)
 
-/** 단계별 탑세트 횟수·비율, 백오프 비율·세트수×횟수 */
+/** 단계별 탑세트 횟수·비율, 백오프 비율·세트수×횟수 (0 = 근비대 블록) */
 export const STAGES = {
-  1: { topReps: 5, topPct: 0.84, boPct: 0.69, boSets: 3, boReps: { S: 8, B: 8, D: 6 } },
-  2: { topReps: 3, topPct: 0.89, boPct: 0.74, boSets: 3, boReps: { S: 6, B: 6, D: 5 } },
-  3: { topReps: 2, topPct: 0.92, boPct: 0.77, boSets: 3, boReps: { S: 5, B: 5, D: 4 } },
+  0: { topReps: { S: 8, B: 8, D: 8 }, topPct: 0.7, boPct: 0.7, boSets: 0, boReps: { S: 8, B: 8, D: 8 } },
+  1: { topReps: { S: 5, B: 5, D: 5 }, topPct: 0.84, boPct: 0.69, boSets: 3, boReps: { S: 8, B: 8, D: 6 } },
+  2: { topReps: { S: 3, B: 3, D: 3 }, topPct: 0.89, boPct: 0.74, boSets: 3, boReps: { S: 6, B: 6, D: 5 } },
+  3: { topReps: { S: 2, B: 2, D: 2 }, topPct: 0.92, boPct: 0.77, boSets: 3, boReps: { S: 5, B: 5, D: 4 } },
 } as const
+export type WorkStage = 0 | 1 | 2 | 3
+/** 근비대 블록 세션 수 (설정에서 바꿀 수 있고, 이 수가 차면 1단계로. RPE 8 유지는 정체로 세지 않는다) */
+export const HYP_DEFAULT = 4
+/** 근비대 블록은 백오프 없이 같은 무게 스트레이트 세트 (RPE는 마지막 세트로 판단) */
+export const HYP_SETS = 4
 
 /** 디로드 세트 (오늘 1RM의 65%) */
 export const DELOAD = { pct: 0.65, sets: 3, reps: { S: 5, B: 5, D: 5, O: 5 }, setsD: 2 }
@@ -41,25 +47,26 @@ export interface Prescription {
 }
 
 /** 단계 시작 시 처방 = 1RM × 단계 비율 (S 단위 내림) */
-export function stagePrescription(oneRM: number, stage: 1 | 2 | 3, step: number): Prescription {
+export function stagePrescription(oneRM: number, stage: WorkStage, step: number): Prescription {
   const s = STAGES[stage]
   return { top: roundDown(oneRM * s.topPct, step), backoff: roundDown(oneRM * s.boPct, step) }
 }
 
-/** 탑세트 RPE → 다음 세션 증감 (+1 / 0 / −1 단위 S) */
-export function topDelta(rpe: Rpe): -1 | 0 | 1 {
+/** 탑세트 RPE → 다음 세션 증감 (+1 / 0 / −1 단위 S). hyp: 근비대 블록은 RPE 7~8에 머문다 (7 이하 +, 8 유지, 9 이상 −) */
+export function topDelta(rpe: Rpe, hyp = false): -1 | 0 | 1 {
   if (rpe === 'skip') return 0
   if (rpe === 'fail') return -1
+  if (hyp) return rpe <= 7 ? 1 : rpe === 8 ? 0 : -1
   if (rpe <= 8) return 1
   if (rpe === 9) return 0
   return -1 // 9.5, 10
 }
 
 /** 백오프 마지막 세트 RPE → 다음 세션 증감 */
-export function backoffDelta(rpe: Rpe): -1 | 0 | 1 {
+export function backoffDelta(rpe: Rpe, hyp = false): -1 | 0 | 1 {
   if (rpe === 'skip') return 0
   if (rpe === 'fail') return -1
-  if (rpe <= 8) return 1
+  if (rpe <= (hyp ? 7 : 8)) return 1
   return 0
 }
 
@@ -98,7 +105,7 @@ export interface WarmSet {
 /**
  * 웜업 계산 (탑세트/1차 시도 무게 기준)
  * 빈 바×10 (데드는 60kg/135lb×5) → 40%×5(데드 제외) → 60%×3 → 75%×2 → 85%×1 → 92%×1(3단계·테스트)
- * S 단위 내림, 중복·이전보다 가볍거나 같은 단계·목표 이상은 생략
+ * 75%부터는 S 단위 가장 가까운 값(144.5 → 145), 중복·이전보다 가볍거나 같은 단계·목표 이상은 생략
  * 초반(40%·60%)은 원판 끼우기 편하게 한쪽 5kg(lb) 단위로 내림 (예: 65 → 60)
  */
 export function warmups(
@@ -119,7 +126,7 @@ export function warmups(
   for (const [pct, reps] of steps) {
     if (lift === 'D' && pct === 0.4) continue
     // 초반 웜업은 한쪽 원판이 5 단위 (20+2.5 대신 20)
-    const w = pct <= 0.6 ? +(bar + roundDown((target * pct - bar) / 2, 5) * 2).toFixed(2) : roundDown(target * pct, step)
+    const w = pct <= 0.6 ? +(bar + roundDown((target * pct - bar) / 2, 5) * 2).toFixed(2) : +(Math.round(target * pct / step + 1e-9) * step).toFixed(2)
     const last = out.length ? out[out.length - 1].weight : bar
     if (w <= last || w <= bar || w >= target) continue
     out.push({ weight: w, reps })
@@ -127,8 +134,18 @@ export function warmups(
   return out
 }
 
-/** 테스트 1차 시도 = 지금 1RM의 96% (S 단위 내림) */
-export const firstAttempt = (oneRM: number, step: number) => roundDown(oneRM * 0.96, step)
+/**
+ * 테스트 시도 무게. ok = 지금까지 성공한 시도 수, lastOk = 마지막 성공 무게.
+ * 1차 90% (확실한 싱글) → 2차 1RM − S → 3차 PR (1RM + S) → 이후 +S.
+ * 1RM 근처 싱글을 여러 번 해서 지친 뒤에 PR을 시도하지 않게 한다. 지난 성공 + S보다 가볍게는 안 준다
+ */
+export function attemptWeight(oneRM: number, step: number, ok: number, lastOk: number | null): number {
+  const rm = roundDown(oneRM, step)
+  const plan = ok === 0 ? roundDown(oneRM * 0.9, step) : ok === 1 ? rm - step : rm + step * (ok - 1)
+  return lastOk === null ? plan : Math.max(+(lastOk + step).toFixed(2), plan)
+}
+/** 테스트 1차 시도 = 지금 1RM의 90% (S 단위 내림) */
+export const firstAttempt = (oneRM: number, step: number) => attemptWeight(oneRM, step, 0, null)
 
 export interface SessionOutcome {
   /** 탑세트 실제 무게 */
@@ -164,31 +181,33 @@ export function nextAfterSession(
   p: LiftProgress,
   o: SessionOutcome,
   step: number,
+  hypMax = HYP_DEFAULT,
 ): { next: LiftProgress; topChange: number; boChange: number; advanced: boolean } {
-  const td = topDelta(o.topRpe)
-  const bd = backoffDelta(o.boRpe)
+  const hyp = p.stage === 0
+  const td = topDelta(o.topRpe, hyp)
+  const bd = backoffDelta(o.boRpe, hyp)
   const top = Math.max(step, +(o.topWeight + td * step).toFixed(2))
   const backoff = Math.max(step, +(o.boWeight + bd * step).toFixed(2))
   const stall = td > 0 ? 0 : p.stall + 1
-  let next: LiftProgress = { ...p, top, backoff, stall }
+  let next: LiftProgress = { ...p, top, backoff, stall, ...(hyp ? { count: (p.count ?? 0) + 1 } : {}) }
   let advanced = false
-  if (stall >= 2 && p.stage < 4) {
+  if ((hyp ? (next.count ?? 0) >= hypMax : stall >= 2) && p.stage < 4) {
     next = advanceStage(next, step)
     advanced = true
   }
   return { next, topChange: +(top - o.topWeight).toFixed(2), boChange: +(backoff - o.boWeight).toFixed(2), advanced }
 }
 
-/** 다음 단계로 (1→2→3→4 테스트) */
+/** 다음 단계로 (0 근비대→1→2→3→4 테스트) */
 export function advanceStage(p: LiftProgress, step: number): LiftProgress {
   if (p.stage >= 3) return { ...p, stage: 4, stall: 0 }
   const stage = (p.stage + 1) as 1 | 2 | 3
-  return { ...p, stage, stall: 0, ...stagePrescription(p.oneRM, stage, step) }
+  return { ...p, stage, stall: 0, count: 0, ...stagePrescription(p.oneRM, stage, step) }
 }
 
-/** 새 사이클 시작 (1단계) */
+/** 새 사이클 시작 (근비대 블록부터) */
 export function newCycle(oneRM: number, step: number): LiftProgress {
-  return { oneRM, stage: 1, stall: 0, ...stagePrescription(oneRM, 1, step) }
+  return { oneRM, stage: 0, stall: 0, count: 0, ...stagePrescription(oneRM, 0, step) }
 }
 
 /** 테스트 결과 → 새 1RM (최고 성공 중량, 기존보다 낮으면 유지) */

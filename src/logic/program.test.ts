@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   advanceStage,
+  attemptWeight,
+  newCycle,
   backoffDelta,
   deloadSets,
   e1rm,
@@ -71,7 +73,7 @@ describe('웜업', () => {
       { weight: 40, reps: 5 },
       { weight: 60, reps: 3 },
       { weight: 85, reps: 2 },
-      { weight: 95, reps: 1 },
+      { weight: 100, reps: 1 },
     ])
   })
   it('데드는 60kg×5로 시작, 40% 생략, 3단계면 92% 추가', () => {
@@ -79,7 +81,7 @@ describe('웜업', () => {
       { weight: 60, reps: 5 },
       { weight: 100, reps: 3 },
       { weight: 135, reps: 2 },
-      { weight: 150, reps: 1 },
+      { weight: 155, reps: 1 },
       { weight: 165, reps: 1 },
     ])
   })
@@ -92,7 +94,11 @@ describe('웜업', () => {
   })
   it('가벼운 무게는 겹치는 단계 생략', () => {
     const w = warmups(40, { lift: 'B', step: 5, bar: 20, unit: 'kg', heavy: false })
-    expect(w.map((s) => s.weight)).toEqual([20, 30])
+    expect(w.map((s) => s.weight)).toEqual([20, 30, 35])
+  })
+  it('75%부터는 가장 가까운 단위로 (170 데드: 85%=144.5 → 145)', () => {
+    const w = warmups(170, { lift: 'D', step: 5, bar: 20, unit: 'kg', heavy: false })
+    expect(w.slice(-2).map((s) => s.weight)).toEqual([130, 145])
   })
 })
 
@@ -119,8 +125,19 @@ describe('세션 후 다음 처방', () => {
 })
 
 describe('테스트·디로드', () => {
-  it('1차 시도 = 96%', () => {
-    expect(firstAttempt(140, 5)).toBe(130)
+  it('1차 시도 = 90%', () => {
+    expect(firstAttempt(140, 5)).toBe(125)
+  })
+  it('시도: 90% → 1RM − S → PR(1RM + S) → +S (데드 200: 180 → 195 → 205 → 210)', () => {
+    expect(attemptWeight(200, 5, 0, null)).toBe(180)
+    expect(attemptWeight(200, 5, 1, 180)).toBe(195)
+    expect(attemptWeight(200, 5, 2, 195)).toBe(205)
+    expect(attemptWeight(200, 5, 3, 205)).toBe(210)
+    // 1RM이 원판 단위에 안 맞으면 단위로 내려서 (202.5 → 195, PR 205)
+    expect(attemptWeight(202.5, 5, 1, 180)).toBe(195)
+    expect(attemptWeight(202.5, 5, 2, 195)).toBe(205)
+    // 지난 성공보다 가볍게는 안 준다 (1RM이 작을 때)
+    expect(attemptWeight(40, 5, 1, 35)).toBe(40)
   })
   it('최고 성공 중량, 낮으면 기존 유지', () => {
     expect(testResult(140, [{ weight: 135, ok: true }, { weight: 145, ok: true }, { weight: 150, ok: false }])).toBe(145)
@@ -129,5 +146,40 @@ describe('테스트·디로드', () => {
   it('디로드 65%, 데드는 2세트', () => {
     expect(deloadSets('B', 140, 5)).toEqual(Array(3).fill({ weight: 90, reps: 5 }))
     expect(deloadSets('D', 200, 5)).toHaveLength(2)
+  })
+})
+
+describe('근비대 블록 (0단계)', () => {
+  it('새 사이클은 근비대부터: 탑 70%, 백오프 62%', () => {
+    expect(newCycle(180, 5)).toMatchObject({ stage: 0, top: 125, backoff: 125, count: 0 })
+  })
+  it('RPE 7 이하 +S, 8 유지, 9 이상 −S / 백오프 7 이하 +S', () => {
+    expect([6, 7, 8, 9, 9.5, 'fail'].map((r) => topDelta(r as never, true))).toEqual([1, 1, 0, -1, -1, -1])
+    expect([7, 8, 9, 'fail'].map((r) => backoffDelta(r as never, true))).toEqual([1, 0, 0, -1])
+  })
+  it('RPE 8 유지는 정체로 안 세고, 정한 세션 수(기본 4)가 차면 1단계로', () => {
+    let p = newCycle(180, 5)
+    for (let i = 0; i < 3; i++) {
+      const r = nextAfterSession(p, { topWeight: p.top, topRpe: 8, boWeight: p.top, boRpe: 9 }, 5)
+      expect(r.advanced).toBe(false)
+      p = r.next
+    }
+    const r = nextAfterSession(p, { topWeight: p.top, topRpe: 8, boWeight: p.top, boRpe: 9 }, 5)
+    expect(r.advanced).toBe(true)
+    expect(r.next).toMatchObject({ stage: 1, top: 150, backoff: 120, stall: 0, count: 0 })
+  })
+  it('세션 수는 설정(6)대로, 마지막 세션 RPE와 상관없이 같은 규칙', () => {
+    let p = newCycle(180, 5)
+    for (let i = 0; i < 5; i++) {
+      const r = nextAfterSession(p, { topWeight: p.top, topRpe: 7, boWeight: p.top, boRpe: 9 }, 5, 6)
+      expect(r.advanced).toBe(false)
+      p = r.next
+    }
+    expect(nextAfterSession(p, { topWeight: p.top, topRpe: 9, boWeight: p.top, boRpe: 9 }, 5, 6).advanced).toBe(true)
+  })
+  it('이미 1단계인 사이클은 그대로 (근비대로 안 돌아감)', () => {
+    const p = { oneRM: 200, stage: 1 as const, stall: 1, top: 170, backoff: 145 }
+    const r = nextAfterSession(p, { topWeight: 170, topRpe: 9, boWeight: 145, boRpe: 8 }, 5)
+    expect(r.next).toMatchObject({ stage: 2, top: 175, backoff: 145 })
   })
 })

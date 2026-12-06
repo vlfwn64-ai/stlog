@@ -4,7 +4,8 @@
 // top·backoff는 화면에 보여줄 대표 무게(withMain으로 맞춘다), tm은 5/3/1 트레이닝 맥스, base는 프로그램별 기준 무게.
 import { L } from '../i18n'
 import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
-import { STAGES, asBig3, advanceStage, e1rm, nextAfterSession, pctAt, roundDown, stagePrescription } from './program'
+import type { WorkStage } from './program'
+import { HYP_SETS, STAGES, asBig3, advanceStage, e1rm, newCycle, nextAfterSession, pctAt, roundDown, stagePrescription } from './program'
 
 export type ProgramId = 'ss' | 'linear' | 'gzclp' | 'texas' | '531' | 'candito' | 'stlog' | 'sheiko' | 'conjugate' | 'rts'
 export type Level = 0 | 1 | 2
@@ -76,7 +77,8 @@ interface ProgramDef<K extends LiftKey> {
   /** 1RM을 직접 바꿨을 때 지금 줄 처방을 다시 계산 */
   rebase: (lift: K, p: LiftProgress, oneRM: number, step: number) => LiftProgress
   sets: (lift: K, p: LiftProgress, step: number) => WorkSet[]
-  after: (lift: K, p: LiftProgress, done: DoneSet[], step: number) => AfterResult
+  /** hypMax: ST LOG 기본 근비대 블록 세션 수 (설정) */
+  after: (lift: K, p: LiftProgress, done: DoneSet[], step: number, hypMax?: number) => AfterResult
   advance: (lift: K, p: LiftProgress, step: number) => AfterResult
   /** 웜업을 92%까지 하는지 */
   heavy: (p: LiftProgress) => boolean
@@ -104,7 +106,7 @@ function wrap(d: Def, ohp: boolean): Program {
     init: (l, rm, st) => d.init(k(l), rm, st),
     rebase: (l, p, rm, st) => d.rebase(k(l), p, rm, st),
     sets: (l, p, st) => d.sets(k(l), p, st),
-    after: (l, p, done, st) => d.after(k(l), p, done, st),
+    after: (l, p, done, st, hm) => d.after(k(l), p, done, st, hm),
     advance: (l, p, st) => d.advance(k(l), p, st),
     today: d.today && ((l, p) => (d.today as NonNullable<Def['today']>)(k(l), p)),
   }
@@ -434,8 +436,9 @@ const stlog: Def = {
   rec: true,
   name: () => L('ST LOG 기본', 'ST LOG Classic'),
   desc: () => L('탑세트 하나와 백오프. 세트가 끝나면 RPE만 고르면 다음 무게를 앱이 정해요.', 'One top set plus back-offs. Just pick an RPE and the app sets your next weights.'),
-  flow: () => L('5회 → 3회 → 2회 → 테스트', '5s → 3s → 2s → test'),
-  phases: () => [
+  flow: () => L('근비대 → 5회 → 3회 → 2회 → 테스트', 'Hypertrophy → 5s → 3s → 2s → test'),
+  phases: (lift) => [
+    { n: 0, label: L(`${STAGES[0].topReps[lift]}회`, `${STAGES[0].topReps[lift]}s`), sub: L('근비대', 'Hyp') },
     { n: 1, label: L('5회', '5s') },
     { n: 2, label: L('3회', '3s') },
     { n: 3, label: L('2회', '2s') },
@@ -444,17 +447,19 @@ const stlog: Def = {
   testStage: 4,
   canAdvance: true,
   advanceLabel: () => L('다음 단계로', 'Next stage'),
-  init: (_l, oneRM, step) => ({ oneRM, stage: 1, stall: 0, ...stagePrescription(oneRM, 1, step) }),
-  rebase: (_l, p, oneRM, step) => ({ ...p, oneRM, ...(p.stage < 4 ? stagePrescription(oneRM, p.stage as 1 | 2 | 3, step) : {}) }),
+  // 새 사이클(첫 시작·테스트 뒤)만 근비대부터. 이미 1~3단계인 사이클은 그대로 이어간다
+  init: (_l, oneRM, step) => newCycle(oneRM, step),
+  rebase: (_l, p, oneRM, step) => ({ ...p, oneRM, ...(p.stage < 4 ? stagePrescription(oneRM, p.stage as WorkStage, step) : {}) }),
   sets: (lift, p) => {
-    const c = STAGES[Math.min(3, p.stage) as 1 | 2 | 3]
-    return [{ type: 'T', weight: p.top, reps: c.topReps, rpe: true }, ...rep(c.boSets, { type: 'B', weight: p.backoff, reps: c.boReps[lift], rpe: true })]
+    const c = STAGES[Math.min(3, p.stage) as WorkStage]
+    if (p.stage === 0) return rep(HYP_SETS, { type: 'M', weight: p.top, reps: c.topReps[lift], rpe: true })
+    return [{ type: 'T', weight: p.top, reps: c.topReps[lift], rpe: true }, ...rep(c.boSets, { type: 'B', weight: p.backoff, reps: c.boReps[lift], rpe: true })]
   },
-  after: (_l, p, done, step) => {
-    const top = lastRpe(done, 'T')
+  after: (_l, p, done, step, hypMax) => {
+    const top = lastRpe(done, p.stage === 0 ? 'M' : 'T')
     if (!top || top.rpe === undefined) return same(p)
     const bo = lastRpe(done, 'B')
-    const r = nextAfterSession(p, { topWeight: top.weight, topRpe: top.rpe, boWeight: bo?.weight ?? p.backoff, boRpe: bo?.rpe ?? 9 }, step)
+    const r = nextAfterSession(p, { topWeight: top.weight, topRpe: top.rpe, boWeight: bo?.weight ?? p.backoff, boRpe: bo?.rpe ?? 9 }, step, hypMax)
     return { next: r.next, change: r.topChange, boChange: bo ? r.boChange : 0, advanced: r.advanced, newCycle: false }
   },
   advance: (_l, p, step) => moved(advanceStage(p, step)),
@@ -706,6 +711,15 @@ export const WEEK_FREQ: Record<ProgramId, [number, number, number, number | null
   rts: [3, 2, 3, null], // 볼륨·파워·근력일
 }
 
+/** 이 프로그램에서 종목의 주당 횟수 (OHP 처방 없으면 null) */
+export const weekFreqOf = (id: ProgramId, lift: LiftKey) => WEEK_FREQ[id][(['B', 'D', 'S', 'O'] as LiftKey[]).indexOf(lift)]
+
+/** 볼륨 세트: 지금 처방의 백오프만 (없으면 1RM 70% × 5 × 3). 주 1회 종목을 그 주에 한 번 더 할 때 */
+export function volumeSets(prog: Program, lift: LiftKey, p: LiftProgress, step: number): WorkSet[] {
+  const b = atTest(prog, p) ? [] : prog.sets(lift, p, step).filter((x) => x.type === 'B')
+  return b.length ? b.map((x) => ({ type: 'B', weight: x.weight, reps: x.reps, rpe: false })) : rep(3, { type: 'B', weight: pctOf(p.oneRM, 0.7, step), reps: 5, rpe: false })
+}
+
 /** 예전 프로그램 id → 지금 id (저장된 기록·설정용) */
 const OLD: Record<string, ProgramId> = { rpe1: 'rts', block6: 'candito' }
 export const normProgram = (id?: string): ProgramId | undefined => (id ? (OLD[id] ?? (PROGRAMS.some((x) => x.id === id) ? (id as ProgramId) : undefined)) : undefined)
@@ -763,7 +777,8 @@ export function phaseTitle(prog: Program, lift: LiftKey, stage: number): string 
   if (!ph) return ''
   if (ph.test) return L('1RM 테스트', '1RM test')
   if (prog.id === 'stlog') {
-    const reps = STAGES[Math.min(3, stage) as 1 | 2 | 3].topReps
+    const reps = STAGES[Math.min(3, stage) as WorkStage].topReps[asBig3(lift)]
+    if (stage === 0) return L(`근비대 · ${reps}회 탑`, `Hypertrophy · Top ${reps}`)
     return L(`${stage}단계 · ${reps}회 탑`, `Stage ${stage} · Top ${reps}`)
   }
   return ph.sub ? `${ph.label} ${ph.sub}` : ph.label
@@ -771,7 +786,7 @@ export function phaseTitle(prog: Program, lift: LiftKey, stage: number): string 
 
 /** 세션 추정 1RM: RPE 있는 탑세트, 없으면 암렙 세트 */
 export function sessionE1rm(sets: DoneSet[]): number | null {
-  const top = [...sets].reverse().find((r) => r.done && r.type === 'T' && r.rpe !== undefined && r.rpe !== 'skip')
+  const top = [...sets].reverse().find((r) => r.done && (r.type === 'T' || r.type === 'M') && r.rpe !== undefined && r.rpe !== 'skip')
   if (top && top.rpe === 'fail') {
     // 실패: 실제로 든 개수가 있으면 그 개수를 한계(RPE 10)로 본다
     if (top.got) return e1rm(top.weight, top.got, 10)
@@ -814,10 +829,10 @@ export function phaseChip(prog: Program, lift: LiftKey, stage: number): string {
   const ph = prog.phases(lift).find((x) => x.n === stage)
   if (!ph) return ''
   if (ph.test) return 'TEST'
-  if (prog.id === 'stlog') return L(`${stage}단계`, `Stage ${stage}`)
+  if (prog.id === 'stlog') return stage === 0 ? L('근비대', 'Hypertrophy') : L(`${stage}단계`, `Stage ${stage}`)
   return ph.sub ? `${ph.label} ${ph.sub}` : ph.label
 }
 
 /** 기록 한 줄 꼬리표: 디로드 / 자유 운동 / 프로그램 단계 */
-export const sessionTag = (x: { deload: boolean; free?: boolean; program?: ProgramId; lift: LiftKey; stage: number }) =>
-  x.deload ? L('디로드', 'Deload') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage)
+export const sessionTag = (x: { deload: boolean; free?: boolean; vol?: boolean; program?: ProgramId; lift: LiftKey; stage: number }) =>
+  x.deload ? L('디로드', 'Deload') : x.vol ? L('볼륨 세트', 'Volume sets') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage)

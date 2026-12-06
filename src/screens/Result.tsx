@@ -152,7 +152,7 @@ export default function Result({ id, go }: { id: string; go: Go }) {
           <div style={{ borderRadius: 16, background: th.tint, border: `2px solid ${th.line}`, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             {next.map((x, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ width: 28, height: 28, borderRadius: 7, background: x.k === 'T' ? th.acc : 'var(--surface)', color: x.k === 'T' ? th.on : th.deep, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{x.k}</span>
+                <span style={{ width: 28, height: 28, borderRadius: 7, background: x.k === 'T' || x.k === 'M' ? th.acc : 'var(--surface)', color: x.k === 'T' || x.k === 'M' ? th.on : th.deep, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{x.k}</span>
                 <span className="num" style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>
                   {x.what}
                 </span>
