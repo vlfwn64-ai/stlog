@@ -67,6 +67,12 @@ describe('StrongLifts 5×5', () => {
     p = pr.after('B', p, fail, S).next
     expect(p.top).toBe(60)
   })
+  it('보조세트는 혼자 든 개수로 판정 (도움받아 채운 5개는 성공이 아님)', () => {
+    const p = pr.init('B', 100, S)
+    const spotted = made(pr.sets('B', p, S)).map((x, i) => (i === 4 ? { ...x, type: 'S' as const, got: 3 } : x))
+    expect(pr.after('B', p, spotted, S).next.top).toBe(70)
+    expect(roughE1rm([{ type: 'S', weight: 100, reps: 8, got: 1, done: true }])).toBe(100)
+  })
 })
 
 describe('Starting Strength', () => {

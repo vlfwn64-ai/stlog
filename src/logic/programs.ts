@@ -28,9 +28,12 @@ export interface DoneSet {
   done: boolean
   rpe?: Rpe
   goal?: number
-  /** 실패한 세트에서 실제로 든 개수 */
+  /** 실패한 세트에서 실제로 든 개수, 보조세트에서 혼자 든 개수 */
   got?: number
 }
+
+/** 혼자 든 횟수: 보조세트(S)는 도움 없이 든 개수만 센다 */
+export const solo = (r: DoneSet) => (r.type === 'S' ? (r.got ?? 0) : r.reps)
 
 export interface Phase {
   n: Stage
@@ -122,7 +125,7 @@ const pctOf = (base: number, pct: number, step: number) => Math.max(step, roundD
 /** 정한 횟수를 다 했는지 (세트를 안 했거나, 횟수가 모자라거나, 실패면 false) */
 const allMade = (done: DoneSet[], goal: number) => {
   const w = work(done)
-  return w.length > 0 && w.every((r) => r.done && r.reps >= (r.goal ?? goal) && r.rpe !== 'fail')
+  return w.length > 0 && w.every((r) => r.done && solo(r) >= (r.goal ?? goal) && r.rpe !== 'fail')
 }
 const anyDone = (done: DoneSet[]) => work(done).some((r) => r.done)
 /** 추정 1RM에서 횟수·RPE로 무게 (앱의 추정 1RM 공식을 거꾸로) */
@@ -415,7 +418,7 @@ const candito: Def = {
     let base = base0
     const main = work(done).filter((r) => r.type !== 'N')
     if (!allMade(main, w.reps)) base = +(base0 * 0.975).toFixed(2)
-    else if (p.stage === 3 && main.every((r) => r.reps >= 6)) base = +(base0 * 1.025).toFixed(2)
+    else if (p.stage === 3 && main.every((r) => solo(r) >= 6)) base = +(base0 * 1.025).toFixed(2)
     const next = { ...p, base, stage: Math.min(6, p.stage + 1) as Stage }
     return { next, change: 0, boChange: 0, advanced: true, newCycle: false }
   },
@@ -782,7 +785,7 @@ export function roughE1rm(sets: DoneSet[]): number | null {
   let best: number | null = null
   for (const r of sets) {
     if (r.type === 'W' || !r.done) continue
-    const reps = r.rpe === 'fail' ? (r.got ?? 0) : r.reps
+    const reps = r.rpe === 'fail' ? (r.got ?? 0) : solo(r)
     const e = reps > 0 ? e1rm(r.weight, reps, 10) : null
     if (e !== null && (best === null || e > best)) best = e
   }

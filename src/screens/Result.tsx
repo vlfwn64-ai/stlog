@@ -1,5 +1,5 @@
 import { L, setsLabel } from '../i18n'
-import { atTest, groupSets, phaseChip, sessionTag } from '../logic/programs'
+import { atTest, groupSets, phaseChip, sessionTag, solo } from '../logic/programs'
 import { progOf, step as stepOf, useApp } from '../store'
 import { ETC_TH, TH, chipText, dropsText, chipColors, fmt, md, rpeText } from '../theme'
 import { startEtc } from '../actions'
@@ -13,7 +13,7 @@ function findPR(s: ReturnType<typeof useApp>, id: string) {
   const i = s.sessions.indexOf(log)
   const prevSets = s.sessions
     .filter((x, j) => x.lift === log.lift && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
-    .flatMap((x) => x.sets.filter((r) => r.done && r.type !== 'W' && r.rpe !== 'fail').map((r) => ({ w: r.weight, n: r.reps })))
+    .flatMap((x) => x.sets.filter((r) => r.done && r.type !== 'W' && r.rpe !== 'fail').map((r) => ({ w: r.weight, n: solo(r) })))
   const prevTests = s.tests.filter((t) => t.lift === log.lift && t.date <= log.date).flatMap((t) => t.attempts.filter((a) => a.ok).map((a) => ({ w: a.weight, n: 1 })))
   const prev = [...prevSets, ...prevTests]
   if (!prev.length) return null
@@ -22,7 +22,8 @@ function findPR(s: ReturnType<typeof useApp>, id: string) {
     if (!r.done || r.type === 'W' || r.rpe === 'fail') continue
     const before = prev.filter((p) => p.w >= r.weight)
     const most = Math.max(0, ...before.map((p) => p.n))
-    if (r.reps > most && (!pr || r.weight > pr.w || (r.weight === pr.w && r.reps > pr.n))) pr = { w: r.weight, n: r.reps, kind: before.length ? 'reps' : 'weight' }
+    const n = solo(r)
+    if (n > 0 && n > most && (!pr || r.weight > pr.w || (r.weight === pr.w && n > pr.n))) pr = { w: r.weight, n, kind: before.length ? 'reps' : 'weight' }
   }
   return pr
 }
