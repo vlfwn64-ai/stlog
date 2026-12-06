@@ -132,6 +132,11 @@ export function finishWorkout(): string | null {
   return log.id
 }
 
+/** 요일 템플릿: 오늘 할 날을 다음 날로 넘긴다 */
+export function skipDay() {
+  setState((x) => ({ ...x, dayShift: (x.dayShift ?? 0) + 1 }))
+}
+
 /** 다음 단계(주)로 */
 export function goNextStage(lift: LiftKey) {
   const s = getState()

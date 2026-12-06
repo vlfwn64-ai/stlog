@@ -15,6 +15,8 @@ import { PREVIEW } from '../config'
 import type { Go, Tab, Route } from '../App'
 import { FriendsTab } from './Friends'
 import { pendingInvite } from '../friends'
+import { todaySlot } from '../logic/week'
+import { skipDay } from '../actions'
 import { GrowthTiers, HomeTierBig, TierSheet, liftTier, overallTier } from './Tier'
 import DaySheet from './DaySheet'
 import Menu from './Menu'
@@ -376,6 +378,9 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     setCardPh('edge')
   }
 
+  const plan = todaySlot(s.sessions, progOf(s).id, s.dayShift ?? 0, today())
+  /** 오늘 날에 없는 종목 칸은 흐리게 (지금 기록 중이면 그대로) */
+  const dim = (k: LiftKey) => !plan.slot.lifts.includes(k) && s.active?.lift !== k
   /** 종목 칸: 누른 칸과 상관없이 카드가 아래에서 올라온다 */
   const open = (k: LiftKey | 'E') => {
     if (k !== 'E' && s.active?.lift === k) return go({ name: 'workout' })
@@ -566,12 +571,27 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
             {PREVIEW && <PreviewTag />}
           </h2>
+          {/* 요일 템플릿: 오늘 할 날의 종목만 진하게 */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontSize: 14, fontWeight: 600 }}>
+            <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('다음', 'Next')}</span>
+            <span>{plan.slot.name()}</span>
+            <span style={{ display: 'flex', gap: 4 }}>
+              {plan.slot.lifts.map((k) => (
+                <span key={k} style={{ padding: '2px 8px', borderRadius: 999, background: TH[k].acc, color: TH[k].on, fontSize: 12, fontWeight: 700 }}>
+                  {k === 'O' ? 'OHP' : k}
+                </span>
+              ))}
+            </span>
+            <button onClick={skipDay} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px' }}>
+              {L('다음 날로', 'Next day')} ›
+            </button>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {CARD_ORDER.map((k) => (
               <button
                 key={k}
                 onClick={() => open(k)}
-                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140 }}
+                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140, opacity: dim(k) ? 0.4 : 1 }}
               >
                 <CardFace k={k} est={cardEst(s, k)} live={s.active?.lift === k} main={mainText(s, k)} />
               </button>
@@ -587,6 +607,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               big={ohp.big}
               height={fit >= 2 ? 56 : 64}
               label={L('OHP 훈련', 'OHP workout')}
+              dim={dim('O')}
               onClick={() => open('O')}
             />
             <HalfCard
@@ -778,9 +799,9 @@ function ohpCard(s: AppState): { small: string; big: string } {
 }
 
 /** 홈 반쪽 칸 (OHP · ETC): 이름 | 작은 글씨 / 큰 글씨 */
-function HalfCard({ bg, fg, name, small, big, height, label, arrow, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; onClick: () => void }) {
+function HalfCard({ bg, fg, name, small, big, height, label, arrow, dim, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; dim?: boolean; onClick: () => void }) {
   return (
-    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
+    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0, opacity: dim ? 0.4 : 1 }}>
       <HalfFace name={name} small={small} big={big} fg={fg} arrow={arrow} />
     </button>
   )
