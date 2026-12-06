@@ -54,8 +54,7 @@ export function todaySlot(sessions: { date: string; program?: string; free?: boo
   return { i, slot: days[i], started }
 }
 
-/** 달력에 계획을 그릴 때 훈련하는 요일 (0 일 ~ 6 토) */
-// shortcut: 요일은 프로그램별 기본값 고정. 사람마다 요일이 다르다는 요청이 오면 설정에 훈련 요일 추가
+/** 프로그램별 기본 훈련 요일 (0 일 ~ 6 토). 설정에서 바꾸면 settings.trainDays */
 export const TRAIN_DAYS: Record<ProgramId, number[]> = {
   ss: [1, 3, 5],
   linear: [1, 3, 5],
@@ -75,14 +74,14 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
  * 앞으로의 계획: 오늘(오늘 이미 했으면 내일)부터 until까지 훈련 요일마다 다음 날 종목.
  * 기록·'다음 날로'가 바뀌면 다시 계산되므로 늘 지금 상태 기준.
  */
-export function planDates(sessions: { date: string; program?: string; free?: boolean }[], prog: ProgramId, shift: number, today: string, until: string): Map<string, LiftKey[]> {
+export function planDates(sessions: { date: string; program?: string; free?: boolean }[], prog: ProgramId, shift: number, today: string, until: string, trainDays = TRAIN_DAYS[prog]): Map<string, LiftKey[]> {
   const { i, started } = todaySlot(sessions, prog, shift, today)
   const days = WEEK[prog]
   const out = new Map<string, LiftKey[]>()
   const [y, m, dd] = today.split('-').map(Number)
   const d = new Date(y, m - 1, dd + (started ? 1 : 0))
   for (let j = started ? i + 1 : i; ymd(d) <= until; d.setDate(d.getDate() + 1)) {
-    if (!TRAIN_DAYS[prog].includes(d.getDay())) continue
+    if (!trainDays.includes(d.getDay())) continue
     out.set(ymd(d), days[j++ % days.length].lifts)
   }
   return out

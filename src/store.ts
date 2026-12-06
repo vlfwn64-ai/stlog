@@ -3,7 +3,7 @@ import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/pr
 import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
 import { normProgram, programOf, recalcE1rm, withMain } from './logic/programs'
-import { alignLifts } from './logic/week'
+import { TRAIN_DAYS, alignLifts } from './logic/week'
 import type { Exercise, ExerciseRef } from './exercises'
 import { PREVIEW } from './config'
 
@@ -34,6 +34,8 @@ export interface Settings {
   hypSessions?: number
   /** 훈련 프로그램 (없으면 ST LOG 기본). 예전 id는 normProgram으로 바꿔 읽는다 */
   program?: ProgramId
+  /** 훈련 요일 (0 일 ~ 6 토). 없으면 프로그램 기본 (TRAIN_DAYS) */
+  trainDays?: number[]
   /** 성별·키(cm)·몸무게(설정 단위) */
   body?: Body
   /** OHP 1RM을 직접 정했는지 (안 정했으면 OHP 화면에 처음 들어갈 때 묻는다) */
@@ -279,6 +281,8 @@ export const tabLifts = (_s?: AppState): LiftKey[] => ['B', 'D', 'S', 'O']
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)
+/** 훈련 요일 (직접 정한 것, 없으면 프로그램 기본) */
+export const trainDaysOf = (s: AppState) => s.settings.trainDays ?? TRAIN_DAYS[progOf(s).id]
 
 function defaults(): AppState {
   const now = { S: 140, B: 100, D: 180 }

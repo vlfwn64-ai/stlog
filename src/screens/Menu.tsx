@@ -14,15 +14,18 @@ import { platesOf } from '../plates'
 import { OhpRmSheet } from './Ohp'
 import { PreviewTag } from './Home'
 import type { Body } from '../store'
-import { LevelTabs, ProgramCards } from './ProgramPicker'
-import { GEAR, allGear, progOf, setState, useApp } from '../store'
+import { DayChips, LevelTabs, ProgramCards } from './ProgramPicker'
+import { GEAR, allGear, progOf, setState, trainDaysOf, useApp } from '../store'
+import type { AppState } from '../store'
+import { TRAIN_DAYS } from '../logic/week'
+import { weekHead } from '../i18n'
 import { CARD_ORDER, TH, fmt, gearName } from '../theme'
 import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
 import { PREVIEW } from '../config'
 import { downloadCsv } from '../export'
 import type { Go } from '../App'
 
-type Pop = null | 'plates' | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest' | 'unit'
+type Pop = null | 'days' | 'plates' | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest' | 'unit'
 
 /** 피드백을 받을 인스타그램 계정 */
 const FEEDBACK_IG = 'pharmaco_lifting_stlog'
@@ -50,6 +53,33 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const saveBtn = { height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 } as const
 
 /** embedded: 하단 탭 안에 들어간 설정 (닫기 버튼 없음, 위·아래 여백은 홈 화면이 맡음) */
+/** 월요일부터 '월·수·금' */
+export const daysText = (days: number[]) => [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d)).map((d) => weekHead()[d]).join('·')
+
+/** 훈련 요일 바꾸기 (설정 · 홈의 오늘 할 날 줄). 바꾸면 기록 탭 계획에 바로 반영 */
+export function TrainDaysSheet({ onClose }: { onClose: () => void }) {
+  const s = useApp()
+  const [days, setDays] = useState(() => trainDaysOf(s))
+  const def = TRAIN_DAYS[progOf(s).id]
+  return (
+    <Sheet onClose={onClose} title={L('훈련 요일', 'Training days')}>
+      <DayChips value={days} onChange={setDays} />
+      <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--mute)', padding: '0 4px' }}>
+        {L(`${progOf(s).name()} 기본은 ${daysText(def)}이에요. 고른 요일마다 프로그램의 다음 날을 해요.`, `${progOf(s).name()} default: ${daysText(def)}. Each picked day runs the program's next day.`)}
+      </span>
+      <button
+        onClick={() => {
+          setState((x: AppState) => ({ ...x, settings: { ...x.settings, trainDays: days.join() === def.join() ? undefined : days } }))
+          onClose()
+        }}
+        style={saveBtn}
+      >
+        {L('저장', 'Save')}
+      </button>
+    </Sheet>
+  )
+}
+
 export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   const s = useApp()
   const st = s.settings
@@ -80,12 +110,14 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
     setDeleting(false)
     setLv(prog.level)
     setPick(prog.id)
+    setPickDays(trainDaysOf(s))
     setBodyDraft(bodyOf())
     setPop(p)
   }
   const prog = progOf(s)
   const [lv, setLv] = useState<Level>(prog.level)
   const [pick, setPick] = useState<ProgramId>(prog.id)
+  const [pickDays, setPickDays] = useState<number[]>(() => trainDaysOf(s))
   const bodyOf = (): Body => st.body ?? { sex: 'm', height: BODY_DEFAULT.m.height, weight: u === 'kg' ? BODY_DEFAULT.m.kg : Math.round(BODY_DEFAULT.m.kg * 2.2046) }
   const [body, setBodyDraft] = useState<Body>(bodyOf)
   /** 새 원판 단위로 바꿀 때 달라지는 처방 무게 [종목, 대표 무게 전→후, 백오프 전→후] */
@@ -125,6 +157,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         </Section>
         <Section title={L('운동 환경', 'Training')}>
           <Row label={L('프로그램', 'Program')} value={`${levelName(prog.level)} · ${prog.name()} ›`} onClick={() => open('program')} />
+          <Row label={L('훈련 요일', 'Training days')} value={`${daysText(trainDaysOf(s))} ›`} onClick={() => open('days')} />
           {prog.id === 'stlog' && (
             <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <span style={{ fontSize: 15 }}>{L('근비대 블록', 'Hypertrophy block')}</span>
@@ -411,10 +444,26 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
           </div>
         </Sheet>
       )}
+      {pop === 'days' && <TrainDaysSheet onClose={() => setPop(null)} />}
       {pop === 'program' && (
         <Sheet onClose={() => setPop(null)} title={L('프로그램', 'Program')}>
           <LevelTabs value={lv} onChange={setLv} />
-          <ProgramCards level={lv} value={pick} current={prog.id} compact onChange={setPick} />
+          <ProgramCards
+            level={lv}
+            value={pick}
+            current={prog.id}
+            compact
+            onChange={(id) => {
+              setPick(id)
+              setPickDays(TRAIN_DAYS[id])
+            }}
+          />
+          {pick !== prog.id && !s.active && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={{ fontSize: 14, fontWeight: 700, padding: '0 4px' }}>{L('훈련 요일', 'Training days')}</span>
+              <DayChips value={pickDays} onChange={setPickDays} />
+            </div>
+          )}
           {/* 설명은 카드의 '자세히'에서. 여기는 꼭 알아야 할 한 줄만 */}
           {s.active ? (
             <span style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--sub)', padding: '0 4px' }}>{L('기록 중인 훈련이 있어요. 기록을 끝내거나 취소한 뒤에 바꿀 수 있어요.', 'A workout is in progress. Finish or discard it first.')}</span>
@@ -432,7 +481,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             <button
               disabled={pick === prog.id || !!s.active}
               onClick={() => {
-                setProgram(pick)
+                setProgram(pick, pickDays.join() === TRAIN_DAYS[pick].join() ? undefined : pickDays)
                 setPop(null)
               }}
               style={{ ...saveBtn, flex: 1, ...(pick === prog.id || s.active ? { background: 'var(--line)', color: 'var(--faint)' } : {}) }}

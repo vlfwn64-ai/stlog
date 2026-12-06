@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Big3, LiftKey } from '../logic/program'
 import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState, SetRow } from '../store'
-import { hasOhp, progOf, step as stepOf, today, useApp } from '../store'
+import { hasOhp, progOf, step as stepOf, today, trainDaysOf, useApp } from '../store'
 import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
 import { Elapsed } from './Etc'
 import { HomeChart, PillTabs, RangeTabs, Sheet, ts } from '../ui'
@@ -19,7 +19,7 @@ import { planDates, todaySlot } from '../logic/week'
 import { prevDay, skipDay } from '../actions'
 import { GrowthTiers, HomeTierBig, TierSheet, liftTier, overallTier } from './Tier'
 import DaySheet from './DaySheet'
-import Menu from './Menu'
+import Menu, { TrainDaysSheet } from './Menu'
 
 /** 종목 색: 3대 또는 ETC */
 const col = (k: LiftKey | 'E') => (k === 'E' ? ETC_TH : TH[k])
@@ -93,7 +93,7 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
   const key = (d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
   const todayKey = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`
   // 앞으로의 계획 (보고 있는 달 끝까지). 기록이 바뀌면 다시 그려져 바로 반영
-  const plan = todayKey <= key(days) ? planDates(s.sessions, progOf(s).id, s.dayShift ?? 0, todayKey, key(days)) : new Map<string, LiftKey[]>()
+  const plan = todayKey <= key(days) ? planDates(s.sessions, progOf(s).id, s.dayShift ?? 0, todayKey, key(days), trainDaysOf(s)) : new Map<string, LiftKey[]>()
   const [picking, setPicking] = useState(false)
   return (
     <>
@@ -389,6 +389,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     setCardPh('edge')
   }
 
+  const [daysOpen, setDaysOpen] = useState(false)
   const plan = todaySlot(s.sessions, progOf(s).id, s.dayShift ?? 0, today())
   /** 오늘 날에 없는 종목 칸은 흐리게 (지금 기록 중이면 그대로) */
   const dim = (k: LiftKey) => !plan.slot.lifts.includes(k) && s.active?.lift !== k
@@ -584,15 +585,19 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           </h2>
           {/* 요일 템플릿: 오늘 할 날의 종목만 진하게 */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontSize: 14, fontWeight: 600 }}>
-            <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('다음', 'Next')}</span>
-            <span>{plan.slot.name()}</span>
-            <span style={{ display: 'flex', gap: 4 }}>
-              {plan.slot.lifts.map((k) => (
-                <span key={k} style={{ padding: '2px 8px', borderRadius: 999, background: TH[k].acc, color: TH[k].on, fontSize: 12, fontWeight: 700 }}>
-                  {k === 'O' ? 'OHP' : k}
-                </span>
-              ))}
-            </span>
+            {/* 누르면 훈련 요일 바꾸기 */}
+            <button onClick={() => setDaysOpen(true)} aria-label={L('훈련 요일 바꾸기', 'Change training days')} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, padding: '4px 0' }}>
+              <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('다음', 'Next')}</span>
+              <span>{plan.slot.name()}</span>
+              <span style={{ display: 'flex', gap: 4 }}>
+                {plan.slot.lifts.map((k) => (
+                  <span key={k} style={{ padding: '2px 8px', borderRadius: 999, background: TH[k].acc, color: TH[k].on, fontSize: 12, fontWeight: 700 }}>
+                    {k === 'O' ? 'OHP' : k}
+                  </span>
+                ))}
+              </span>
+            </button>
+            {daysOpen && <TrainDaysSheet onClose={() => setDaysOpen(false)} />}
             {!!s.daySkip && (
               <button onClick={prevDay} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 8px' }}>
                 ‹ {L('이전 날로', 'Back')}

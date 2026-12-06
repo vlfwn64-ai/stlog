@@ -222,7 +222,8 @@ export function setOneRM(lift: LiftKey, rm: number) {
 }
 
 /** 프로그램 바꾸기: 세 종목 모두 지금 1RM으로 새 사이클 */
-export function setProgram(id: ProgramId) {
+/** 프로그램 바꾸기. days: 프로그램 고를 때 정한 훈련 요일 (없으면 그 프로그램 기본) */
+export function setProgram(id: ProgramId, days?: number[]) {
   const s = getState()
   const st = step(s)
   const lifts = Object.fromEntries(
@@ -231,7 +232,7 @@ export function setProgram(id: ProgramId) {
       return [k, { ...initLift(id, k, p.oneRM, st), cycleStart: today(), cycle: (p.cycle ?? 1) + 1 }]
     }),
   ) as typeof s.lifts
-  setState((x) => aligned({ ...x, settings: { ...x.settings, program: id }, lifts }))
+  setState((x) => aligned({ ...x, settings: { ...x.settings, program: id, trainDays: days }, lifts }))
 }
 
 /** 성별·키·몸무게 */
