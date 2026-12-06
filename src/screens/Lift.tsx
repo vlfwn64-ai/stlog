@@ -174,7 +174,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
       <LiftTabs cur={lift} go={go} />
 
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 20px 0', animation: enter ? 'liftIn 420ms cubic-bezier(0.2,0.8,0.2,1) both' : slide ? `${slide === 'right' ? 'fromRight' : 'fromLeft'} 260ms cubic-bezier(0.2,0.8,0.2,1) both` : undefined }}>
-        <h1 className="num" style={{ fontSize: 21, fontWeight: 800 }}>
+        <h1 className="num" style={{ fontSize: 20, fontWeight: 700 }}>
           {test || !main ? (
             <>
               1RM <span style={{ color: th.text }}>TEST</span>
@@ -193,7 +193,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         {/* 1RM 추이: 제목 · 버튼 · 그래프 · 추정 1RM/1RM/목표를 한 칸으로 */}
         <section style={{ display: 'flex', flexDirection: 'column', gap: 4, background: 'var(--fill2)', borderRadius: 14, padding: '10px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            <h2 style={{ fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('1RM 추이', '1RM trend')}
             </h2>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -232,7 +232,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            <h2 style={{ fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: 8 }}>
               {L('이번 사이클', 'This cycle')}
             </h2>
             <button onClick={() => setPop('prev')} style={{ height: 30, padding: '0 12px', borderRadius: 999, background: 'var(--fill2)', display: 'flex', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: 600, color: 'var(--sub)' }}>
@@ -267,7 +267,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             return (
               <div key={r.n} style={cur ? { display: 'flex', alignItems: 'center', gap: 14, margin: '-6px -10px', padding: '6px 10px', borderRadius: 14, background: th.rowBg } : { display: 'flex', alignItems: 'center', gap: 14 }}>
                 <span style={{ width: prog.id === 'stlog' ? 34 : 44, flexShrink: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
-                  <span style={{ fontSize: 14, fontWeight: cur ? 800 : 700, color: cur ? th.deep : 'var(--sub)' }}>{r.label}</span>
+                  <span style={{ fontSize: 14, fontWeight: cur ? 700 : 700, color: cur ? th.deep : 'var(--sub)' }}>{r.label}</span>
                   {r.sub && <span style={{ fontSize: 11, fontWeight: 600, color: cur ? th.deep : 'var(--mute)' }}>{r.sub}</span>}
                 </span>
                 <div
@@ -288,17 +288,17 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
                       <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2, color: b.deload ? 'var(--sub)' : 'var(--ink)' }}>
                         {b.w}
                       </span>
-                      <span className="num" style={{ fontSize: 10, color: 'var(--mute)' }}>
+                      <span className="num" style={{ fontSize: 11, color: 'var(--mute)' }}>
                         {b.d}
                       </span>
                     </button>
                   ))}
                   {todayW && (
                     <div style={{ width: 46, height: 44, flexShrink: 0, borderRadius: 10, background: th.acc, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                      <span className="num" style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2, color: th.on }}>
+                      <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2, color: th.on }}>
                         {todayW}
                       </span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: th.on }}>{L('이번', 'Next')}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: th.on }}>{L('이번', 'Next')}</span>
                     </div>
                   )}
                   {!r.boxes.length && !todayW && (
@@ -317,7 +317,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
       {(!test || live) && (
         <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 8 }}>
           {!test && (
-            <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 800, color: th.deep }}>
+            <button onClick={() => setPop('test')} style={{ height: 40, borderRadius: 12, border: `1.5px solid ${th.line}`, background: 'var(--surface)', fontSize: 14, fontWeight: 700, color: th.deep }}>
               {L('TEST하기', 'Test now')}
             </button>
           )}
@@ -342,7 +342,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         <Sheet onClose={() => setPop(null)} gap={18}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>Now</span>
-            <span className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1 }}>
+            <span className="num" style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>
               {mainW}
             </span>
             <span style={{ fontSize: 14, color: 'var(--sub)' }}>
@@ -374,7 +374,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         <Sheet onClose={() => setPop(null)} gap={18}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>Now</span>
-            <span className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1 }}>
+            <span className="num" style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>
               {fmt(dl[0].weight)}
               {u} × {dl[0].reps}
             </span>
@@ -424,7 +424,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         <Sheet onClose={() => setPop(null)} gap={18}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>1RM TEST</span>
-            <span className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1 }}>
+            <span className="num" style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>
               {fmt(fa)}
               {u}
             </span>
@@ -472,7 +472,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
       {pop === 'prev' && (
         <Sheet onClose={() => setPop(null)} tall>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: 20, fontWeight: 800 }}>{L('이전 사이클', 'Past cycles')}</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 700 }}>{L('이전 사이클', 'Past cycles')}</h2>
             <button aria-label={L('닫기', 'Close')} onClick={() => setPop(null)} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#191F28" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
@@ -483,7 +483,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             <article key={c.id} style={{ border: '1px solid var(--line)', borderRadius: 16, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span className="num" style={{ fontSize: 17, fontWeight: 800 }}>
+                  <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>
                     {c.range}
                   </span>
                   <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: 'var(--fill)', fontSize: 12, fontWeight: 700, color: 'var(--ink2)', lineHeight: '22px', whiteSpace: 'nowrap' }}>{c.program}</span>
@@ -491,7 +491,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
                 <span className="num" style={{ fontSize: 13, color: 'var(--sub)' }}>
                   {c.from !== undefined && c.to !== undefined && (
                     <>
-                      <span style={{ fontWeight: 800, color: th.deep }}>{c.to > c.from ? L(`+${fmt(c.to - c.from)}${u} 상승`, `+${fmt(c.to - c.from)}${u}`) : L('유지', 'Same')}</span> · 1RM {fmt(c.from)} → {fmt(c.to)}
+                      <span style={{ fontWeight: 700, color: th.deep }}>{c.to > c.from ? L(`+${fmt(c.to - c.from)}${u} 상승`, `+${fmt(c.to - c.from)}${u}`) : L('유지', 'Same')}</span> · 1RM {fmt(c.from)} → {fmt(c.to)}
                       {u} ·{' '}
                     </>
                   )}

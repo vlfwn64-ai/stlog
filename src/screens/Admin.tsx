@@ -80,7 +80,7 @@ export default function Admin({ go }: { go: Go }) {
   const card = (label: string, value: string) => (
     <div style={{ padding: '14px 16px', borderRadius: 16, background: 'var(--fill2)', display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span style={{ fontSize: 13, color: 'var(--sub)' }}>{label}</span>
-      <span className="num" style={{ fontSize: 24, fontWeight: 800 }}>
+      <span className="num" style={{ fontSize: 24, fontWeight: 700 }}>
         {value}
       </span>
     </div>
@@ -94,14 +94,14 @@ export default function Admin({ go }: { go: Go }) {
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        <h1 style={{ fontSize: 22, fontWeight: 800 }}>{L('관리자', 'Admin')}</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 700 }}>{L('관리자', 'Admin')}</h1>
       </header>
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '4px 20px var(--safe-bot)' }}>
         <NoticeWriter />
         {/* 내 미라클 티어: 아직 없으면 나에게 주기, 있으면 켬/끔 */}
         {cloud.session && (
           <section style={{ minHeight: 64, padding: '0 16px', borderRadius: 16, background: 'var(--fill2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>
               <Badge tier={MIRACLE} size={26} inner={false} />
               {L('내 미라클 티어', 'My Miracle tier')}
             </span>
@@ -111,7 +111,7 @@ export default function Admin({ go }: { go: Go }) {
               <button
                 disabled={!me || busy !== null}
                 onClick={() => me && void toggleMiracle(me)}
-                style={{ height: 38, padding: '0 14px', borderRadius: 10, background: PEARL_BG, boxShadow: `inset 0 0 0 1.5px ${PEARL_LINE}`, color: '#5E5672', fontSize: 14, fontWeight: 800, opacity: !me || busy !== null ? 0.5 : 1 }}
+                style={{ height: 38, padding: '0 14px', borderRadius: 10, background: PEARL_BG, boxShadow: `inset 0 0 0 1.5px ${PEARL_LINE}`, color: '#5E5672', fontSize: 14, fontWeight: 700, opacity: !me || busy !== null ? 0.5 : 1 }}
               >
                 {L('나에게 주기', 'Grant to me')}
               </button>
@@ -136,7 +136,7 @@ export default function Admin({ go }: { go: Go }) {
             </section>
 
             <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L('티어 분포', 'Tiers')}</h2>
+              <h2 style={{ fontSize: 17, fontWeight: 700 }}>{L('티어 분포', 'Tiers')}</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 16px', borderRadius: 16, background: 'var(--fill2)' }}>
                 {[...ALL].reverse().map((t) => {
                   const n = tierCount[t.i]
@@ -157,7 +157,7 @@ export default function Admin({ go }: { go: Go }) {
             </section>
 
             <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L('많이 고른 프로그램', 'Top programs')}</h2>
+              <h2 style={{ fontSize: 17, fontWeight: 700 }}>{L('많이 고른 프로그램', 'Top programs')}</h2>
               <div className="num" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 16px', borderRadius: 16, background: 'var(--fill2)', fontSize: 14 }}>
                 {progCount.slice(0, 5).map(([id, n]) => (
                   <span key={id} style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -170,7 +170,7 @@ export default function Admin({ go }: { go: Go }) {
 
             {/* 사용자별 기록은 보지 않는다 (통계만). 미라클 티어 주기만 이름으로 */}
             <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <button onClick={() => setGrant(!grant)} style={{ minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 18, fontWeight: 800, textAlign: 'left' }}>
+              <button onClick={() => setGrant(!grant)} style={{ minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 17, fontWeight: 700, textAlign: 'left' }}>
                 {L('미라클 티어 주기', 'Grant Miracle tier')}
                 <span style={{ fontSize: 15, color: 'var(--sub)' }}>{grant ? '▲' : '▼'}</span>
               </button>
@@ -183,7 +183,7 @@ export default function Admin({ go }: { go: Go }) {
                       <button
                         disabled={busy === r.user_id}
                         onClick={() => void toggleMiracle(r)}
-                        style={{ height: 34, padding: '0 12px', borderRadius: 10, background: r.miracle ? 'var(--fill)' : PEARL_BG, boxShadow: r.miracle ? undefined : `inset 0 0 0 1.5px ${PEARL_LINE}`, color: r.miracle ? 'var(--ink2)' : '#5E5672', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap', opacity: busy === r.user_id ? 0.5 : 1 }}
+                        style={{ height: 34, padding: '0 12px', borderRadius: 10, background: r.miracle ? 'var(--fill)' : PEARL_BG, boxShadow: r.miracle ? undefined : `inset 0 0 0 1.5px ${PEARL_LINE}`, color: r.miracle ? 'var(--ink2)' : '#5E5672', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', opacity: busy === r.user_id ? 0.5 : 1 }}
                       >
                         {r.miracle ? L('미라클 빼기', 'Remove') : L('미라클 주기', 'Grant')}
                       </button>
@@ -212,13 +212,13 @@ function NoticeWriter() {
     void loadNotices(true)
   }, [])
   const ok = title.trim().length > 0 && !busy
-  const field = { borderRadius: 12, background: 'var(--fill)', border: 'none', padding: '13px 14px', fontSize: 16, color: 'var(--ink)', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' } as const
+  const field = { borderRadius: 12, background: 'var(--fill)', border: 'none', padding: '13px 14px', fontSize: 15, color: 'var(--ink)', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' } as const
   const lab = (t: string) => <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--sub)' }}>{t}</span>
   const fail = (e: unknown) => setMsg(`${L('실패했어요. Supabase에 notices.sql을 실행했는지 확인해 주세요.', 'Failed. Did you run notices.sql?')} (${e instanceof Error ? e.message : String(e)})`)
   return (
     <>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 18, border: '1.5px solid var(--line)', padding: 16 }}>
-        <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L('공지 보내기', 'Send a notice')}</h2>
+        <h2 style={{ fontSize: 17, fontWeight: 700 }}>{L('공지 보내기', 'Send a notice')}</h2>
         <div role="group" style={{ display: 'flex', background: 'var(--fill)', borderRadius: 10, padding: 3 }}>
           {(['update', 'notice'] as const).map((k) => {
             const on = k === kind
@@ -253,20 +253,20 @@ function NoticeWriter() {
             }
             setBusy(false)
           }}
-          style={{ height: 56, borderRadius: 14, background: ok ? 'var(--ink)' : 'var(--fill)', color: ok ? 'var(--onInk)' : 'var(--mute)', fontSize: 17, fontWeight: 800 }}
+          style={{ height: 56, borderRadius: 14, background: ok ? 'var(--ink)' : 'var(--fill)', color: ok ? 'var(--onInk)' : 'var(--mute)', fontSize: 17, fontWeight: 700 }}
         >
           {busy ? L('보내는 중…', 'Sending…') : L('모든 사용자에게 보내기', 'Send to everyone')}
         </button>
       </section>
       {list.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column' }}>
-          <h2 style={{ fontSize: 16, fontWeight: 800, paddingBottom: 4 }}>{L('보낸 공지', 'Sent')}</h2>
+          <h2 style={{ fontSize: 15, fontWeight: 700, paddingBottom: 4 }}>{L('보낸 공지', 'Sent')}</h2>
           {list.map((n) => {
             const c = KIND_COLOR[n.kind] ?? KIND_COLOR.notice
             const asking = delAsk === n.id
             return (
               <div key={n.id} style={{ minHeight: 56, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
-                <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: c.bg, color: c.fg, fontSize: 12, fontWeight: 800, lineHeight: '22px', flexShrink: 0 }}>{kindName(n.kind)}</span>
+                <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: c.bg, color: c.fg, fontSize: 12, fontWeight: 700, lineHeight: '22px', flexShrink: 0 }}>{kindName(n.kind)}</span>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.title}</span>
                 <span className="num" style={{ fontSize: 13, color: 'var(--mute)' }}>
                   {md(n.created_at.slice(0, 10))}

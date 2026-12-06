@@ -85,7 +85,7 @@ export default function Notices({ go }: { go: Go }) {
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        <h1 style={{ fontSize: 22, fontWeight: 800 }}>{L('알림', 'Notifications')}</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 700 }}>{L('알림', 'Notifications')}</h1>
       </header>
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 20px var(--safe-bot)' }}>
         {list.length === 0 && <p style={{ padding: '32px 0', textAlign: 'center', fontSize: 14, color: 'var(--mute)' }}>{L('아직 알림이 없어요', 'No notifications yet')}</p>}
@@ -94,13 +94,13 @@ export default function Notices({ go }: { go: Go }) {
           return (
             <article key={n.id} style={{ borderRadius: 16, background: 'var(--fill2)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: c.bg, color: c.fg, fontSize: 12, fontWeight: 800, lineHeight: '22px' }}>{kindName(n.kind)}</span>
+                <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: c.bg, color: c.fg, fontSize: 12, fontWeight: 700, lineHeight: '22px' }}>{kindName(n.kind)}</span>
                 {n.created_at > was && <span aria-label={L('새 글', 'New')} style={{ width: 8, height: 8, borderRadius: 4, background: '#F04452' }} />}
                 <span className="num" style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--mute)' }}>
                   {noticeDate(n.created_at)}
                 </span>
               </div>
-              <h2 style={{ fontSize: 17, fontWeight: 800 }}>{n.title}</h2>
+              <h2 style={{ fontSize: 17, fontWeight: 700 }}>{n.title}</h2>
               {n.body && <p style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--ink2)', whiteSpace: 'pre-line' }}>{n.body}</p>}
             </article>
           )

@@ -62,7 +62,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     onDone()
   }
 
-  const h1 = { fontSize: 24, lineHeight: 1.35, fontWeight: 800 } as const
+  const h1 = { fontSize: 24, lineHeight: 1.35, fontWeight: 700 } as const
   const sub = { fontSize: 14, color: 'var(--sub)' } as const
 
   return (
@@ -74,7 +74,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               <path d="M15 6l-6 6 6 6" />
             </svg>
           </button>
-          <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.3 }}>ST LOG</span>
+          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: -0.3 }}>ST LOG</span>
           <span className="num" style={{ width: 44, textAlign: 'right', fontSize: 13, color: 'var(--mute)' }}>
             {step + 1} / {LAST + 1}
           </span>
@@ -113,7 +113,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <h1 style={h1}>{L('이 프로그램으로 시작할게요', 'Start with this program')}</h1>
             <LevelTabs value={lv} rec={rec} onChange={(v) => (setLevel(v), setAll(false))} />
-            <span className="num" style={{ alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 8, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 13, fontWeight: 800 }}>
+            <span className="num" style={{ alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 8, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 13, fontWeight: 700 }}>
               {L(`3대 ${total}${unit} · 체중의 ${(total / body.weight).toFixed(1)}배 → ${levelName(rec)}`, `Total ${total}${unit} · ${(total / body.weight).toFixed(1)}× BW → ${levelName(rec)}`)}
             </span>
             {/* 수준별 추천 하나만 크게, 나머지는 접어 둔다 */}
@@ -163,7 +163,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <span style={{ fontSize: 16, fontWeight: 800 }}>{L('헬스장에 있는 원판', 'Plates at your gym')}</span>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>{L('헬스장에 있는 원판', 'Plates at your gym')}</span>
               <PlateSet value={plates ?? defaultPlates(unit, plate)} unit={unit} min={plate} onChange={setPlates} />
             </div>
           </div>

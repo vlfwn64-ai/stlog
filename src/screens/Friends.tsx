@@ -30,19 +30,19 @@ const daysAgo = (d: string | null) => {
 }
 const times = (n: number) => L(`${n}회`, `${n}×`)
 
-const field: CSSProperties = { borderRadius: 12, background: 'var(--fill)', border: 'none', padding: '14px', fontSize: 16, color: 'var(--ink)', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
+const field: CSSProperties = { borderRadius: 12, background: 'var(--fill)', border: 'none', padding: '14px', fontSize: 15, color: 'var(--ink)', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
 const big: CSSProperties = { height: 56, borderRadius: 14, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 17, fontWeight: 700 }
 
 function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   return (
-    <span style={{ width: size, height: size, borderRadius: size / 2, flexShrink: 0, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.4, fontWeight: 800, color: 'var(--ink2)' }}>
+    <span style={{ width: size, height: size, borderRadius: size / 2, flexShrink: 0, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.4, fontWeight: 700, color: 'var(--ink2)' }}>
       {(name || '?').slice(0, 1)}
     </span>
   )
 }
 
 function GymTag() {
-  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#E8F3FF', color: '#1B64DA', fontSize: 11, fontWeight: 800, lineHeight: '20px', flexShrink: 0 }}>{L('같은 헬스장', 'Same gym')}</span>
+  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#E8F3FF', color: '#1B64DA', fontSize: 11, fontWeight: 700, lineHeight: '20px', flexShrink: 0 }}>{L('같은 헬스장', 'Same gym')}</span>
 }
 
 /** 닉네임·헬스장 입력 (처음 + 고치기) */
@@ -107,7 +107,7 @@ function AddSheet({ me, onClose }: { me: Me; onClose: () => void }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 18px', borderRadius: 16, background: 'var(--fill2)' }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--sub)' }}>{L('내 코드', 'My code')}</span>
-          <span className="num" style={{ fontSize: 28, fontWeight: 900, letterSpacing: 2 }}>
+          <span className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: 2 }}>
             {me.code}
           </span>
         </span>
@@ -124,7 +124,7 @@ function AddSheet({ me, onClose }: { me: Me; onClose: () => void }) {
             setMsg(null)
           }}
           placeholder={L('친구 코드 6자리', '6-digit friend code')}
-          style={{ ...field, flex: 1, fontWeight: 800, letterSpacing: 2 }}
+          style={{ ...field, flex: 1, fontWeight: 700, letterSpacing: 2 }}
         />
         <button
           disabled={code.length !== 6}
@@ -133,7 +133,7 @@ function AddSheet({ me, onClose }: { me: Me; onClose: () => void }) {
             setMsg(MSG[r])
             if (r === 'sent' || r === 'accepted') setCode('')
           }}
-          style={{ width: 88, flexShrink: 0, height: 52, borderRadius: 12, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 16, fontWeight: 700, opacity: code.length === 6 ? 1 : 0.4 }}
+          style={{ width: 88, flexShrink: 0, height: 52, borderRadius: 12, background: 'var(--ink)', color: 'var(--onInk)', fontSize: 15, fontWeight: 700, opacity: code.length === 6 ? 1 : 0.4 }}
         >
           {L('신청', 'Send')}
         </button>
@@ -151,7 +151,7 @@ function FriendRow({ name, gym, sum, u, onClick, me }: { name: string; gym: bool
       {t ? <Badge tier={t} size={44} /> : <Avatar name={name} />}
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          <b style={{ fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</b>
+          <b style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</b>
           {gym && <GymTag />}
         </span>
         {sum && t && (
@@ -163,7 +163,7 @@ function FriendRow({ name, gym, sum, u, onClick, me }: { name: string; gym: bool
       </span>
       {sum && (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
-          <b className="num" style={{ fontSize: 16 }}>
+          <b className="num" style={{ fontSize: 15 }}>
             {times(sum.week)}
           </b>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--sub)' }}>{daysAgo(sum.last)}</span>
@@ -196,10 +196,10 @@ export function FriendsTab({ go }: { go: Go }) {
 
   const head = (right?: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-      <h1 style={{ fontSize: 24, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+      <h1 style={{ fontSize: 24, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
         {L('친구', 'Friends')}
         {/* 아직 베타 */}
-        <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 12, fontWeight: 800, lineHeight: '22px' }}>{L('베타', 'Beta')}</span>
+        <span style={{ height: 22, padding: '0 8px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 12, fontWeight: 700, lineHeight: '22px' }}>{L('베타', 'Beta')}</span>
       </h1>
       {right}
     </div>
@@ -210,7 +210,7 @@ export function FriendsTab({ go }: { go: Go }) {
       <>
         {head()}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '20px 18px', borderRadius: 20, background: 'var(--fill2)' }}>
-          <b style={{ fontSize: 18, lineHeight: 1.5 }}>{L('로그인하면 친구와 티어·이번 주 운동을 비교할 수 있어요', 'Sign in to compare tiers and this week with friends')}</b>
+          <b style={{ fontSize: 17, lineHeight: 1.5 }}>{L('로그인하면 친구와 티어·이번 주 운동을 비교할 수 있어요', 'Sign in to compare tiers and this week with friends')}</b>
           {cloudReady && (
             <LoginButtons
               busy={busy}
@@ -229,7 +229,7 @@ export function FriendsTab({ go }: { go: Go }) {
     return (
       <>
         {head()}
-        <div style={{ padding: '20px 18px', borderRadius: 20, background: 'var(--fill2)', fontSize: 16, fontWeight: 700, lineHeight: 1.5 }}>{L('친구 기능을 준비하고 있어요', 'Friends is coming soon')}</div>
+        <div style={{ padding: '20px 18px', borderRadius: 20, background: 'var(--fill2)', fontSize: 15, fontWeight: 700, lineHeight: 1.5 }}>{L('친구 기능을 준비하고 있어요', 'Friends is coming soon')}</div>
       </>
     )
 
@@ -240,7 +240,7 @@ export function FriendsTab({ go }: { go: Go }) {
       <>
         {head()}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '20px 18px', borderRadius: 20, background: 'var(--fill2)' }}>
-          <b style={{ fontSize: 18, lineHeight: 1.5 }}>{L('친구에게 보일 이름을 정해 주세요', 'Pick a name friends will see')}</b>
+          <b style={{ fontSize: 17, lineHeight: 1.5 }}>{L('친구에게 보일 이름을 정해 주세요', 'Pick a name friends will see')}</b>
           <ProfileForm me={null} />
         </div>
       </>
@@ -269,12 +269,12 @@ export function FriendsTab({ go }: { go: Go }) {
 
       {incoming.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h2 style={{ fontSize: 17, fontWeight: 800 }}>{L(`받은 신청 ${incoming.length}`, `Requests ${incoming.length}`)}</h2>
+          <h2 style={{ fontSize: 17, fontWeight: 700 }}>{L(`받은 신청 ${incoming.length}`, `Requests ${incoming.length}`)}</h2>
           {incoming.map((x) => (
             <div key={x.user_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 16, background: 'var(--fill2)' }}>
               <Avatar name={x.nickname} size={40} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <b style={{ fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.nickname}</b>
+                <b style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.nickname}</b>
                 {sameGym(me.gym, x.gym) && <GymTag />}
               </span>
               <button onClick={() => void respondFriend(x.user_id, false)} style={{ height: 38, padding: '0 12px', borderRadius: 10, background: 'var(--fill)', fontSize: 14, fontWeight: 700, color: 'var(--ink2)' }}>
@@ -291,8 +291,8 @@ export function FriendsTab({ go }: { go: Go }) {
       {/* 이번 주: 나와 가장 많이 한 친구 */}
       {top?.summary && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '16px 18px', borderRadius: 20, background: TH.B.tint }}>
-          <span style={{ fontSize: 13, fontWeight: 800, color: TH.B.deep }}>{L('이번 주', 'This week')}</span>
-          <b className="num" style={{ fontSize: 18, lineHeight: 1.45 }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: TH.B.deep }}>{L('이번 주', 'This week')}</span>
+          <b className="num" style={{ fontSize: 17, lineHeight: 1.45 }}>
             {L(`나 ${myWeek}회 · ${top.nickname} ${top.summary.week}회`, `Me ${myWeek} · ${top.nickname} ${top.summary.week}`)}
             {top.summary.week > myWeek
               ? top.summary.week - myWeek === 1
@@ -310,9 +310,9 @@ export function FriendsTab({ go }: { go: Go }) {
       </div>
 
       <section style={{ display: 'flex', flexDirection: 'column' }}>
-        <h2 style={{ fontSize: 17, fontWeight: 800, paddingBottom: 4 }}>{L(`친구 ${friends.length}명`, `${friends.length} friends`)}</h2>
+        <h2 style={{ fontSize: 17, fontWeight: 700, paddingBottom: 4 }}>{L(`친구 ${friends.length}명`, `${friends.length} friends`)}</h2>
         {friends.length === 0 && (
-          <button onClick={() => setAdd(true)} style={{ marginTop: 8, padding: '20px 18px', borderRadius: 16, border: '1.5px dashed var(--line2)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+          <button onClick={() => setAdd(true)} style={{ marginTop: 8, padding: '20px 18px', borderRadius: 16, border: '1.5px dashed var(--line2)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
             {L('초대 링크로 첫 친구를 불러보세요', 'Invite your first friend')}
           </button>
         )}
@@ -323,7 +323,7 @@ export function FriendsTab({ go }: { go: Go }) {
 
       {sent.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h2 style={{ fontSize: 17, fontWeight: 800 }}>{L('보낸 신청', 'Sent')}</h2>
+          <h2 style={{ fontSize: 17, fontWeight: 700 }}>{L('보낸 신청', 'Sent')}</h2>
           {sent.map((x) => (
             <div key={x.user_id} style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 10 }}>
               <Avatar name={x.nickname} size={32} />
@@ -359,7 +359,7 @@ export function FriendCompare({ id, go }: { id: string; go: Go }) {
     return (
       <div className="screen">
         <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 8px' }}>
-          <button onClick={back} aria-label={L('뒤로', 'Back')} style={{ width: 44, height: 44, fontSize: 22 }}>
+          <button onClick={back} aria-label={L('뒤로', 'Back')} style={{ width: 44, height: 44, fontSize: 20 }}>
             ‹
           </button>
         </header>
@@ -389,11 +389,11 @@ export function FriendCompare({ id, go }: { id: string; go: Go }) {
   const col = (name: string, t: typeof mt, color: string) => (
     <span style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
       <Badge tier={t} size={64} />
-      <b style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
+      <b style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
         <span style={{ width: 8, height: 8, borderRadius: 4, background: color }} />
         {name}
       </b>
-      <span style={{ fontSize: 13, fontWeight: 800, color: t.text }}>{t.name()}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: t.text }}>{t.name()}</span>
     </span>
   )
   return (
@@ -404,7 +404,7 @@ export function FriendCompare({ id, go }: { id: string; go: Go }) {
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </button>
-        <h1 style={{ fontSize: 18, fontWeight: 800 }}>{L(`나 vs ${fr.nickname}`, `Me vs ${fr.nickname}`)}</h1>
+        <h1 style={{ fontSize: 17, fontWeight: 700 }}>{L(`나 vs ${fr.nickname}`, `Me vs ${fr.nickname}`)}</h1>
       </header>
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '8px 20px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '20px 8px', borderRadius: 20, background: 'var(--fill2)' }}>
@@ -419,9 +419,9 @@ export function FriendCompare({ id, go }: { id: string; go: Go }) {
             const show = (v: number) => `${sign && v > 0 ? '+' : ''}${fmt(v)}${unit}`
             return (
               <div key={k} className="num" style={{ minHeight: 52, display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
-                <b style={{ fontSize: 18, fontWeight: win > 0 ? 900 : 600, color: win > 0 ? 'var(--ink)' : 'var(--sub)' }}>{show(a)}</b>
+                <b style={{ fontSize: 17, fontWeight: win > 0 ? 700 : 600, color: win > 0 ? 'var(--ink)' : 'var(--sub)' }}>{show(a)}</b>
                 <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--sub)', textAlign: 'center', minWidth: 76 }}>{k}</span>
-                <b style={{ fontSize: 18, fontWeight: win < 0 ? 900 : 600, color: win < 0 ? 'var(--ink)' : 'var(--sub)', textAlign: 'right' }}>{show(b)}</b>
+                <b style={{ fontSize: 17, fontWeight: win < 0 ? 700 : 600, color: win < 0 ? 'var(--ink)' : 'var(--sub)', textAlign: 'right' }}>{show(b)}</b>
               </div>
             )
           })}
@@ -447,7 +447,7 @@ export function FriendCompare({ id, go }: { id: string; go: Go }) {
       {ask && (
         <Sheet onClose={() => setAsk(false)} eyebrow={L('친구', 'Friend')} title={L(`${fr.nickname}님과 친구를 끊을까요?`, `Remove ${fr.nickname}?`)}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setAsk(false)} style={{ width: 110, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 16, fontWeight: 700, color: 'var(--ink2)' }}>
+            <button onClick={() => setAsk(false)} style={{ width: 110, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
               {L('취소', 'Cancel')}
             </button>
             <button

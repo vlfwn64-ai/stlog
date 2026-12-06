@@ -81,17 +81,17 @@ export default function Result({ id, go }: { id: string; go: Go }) {
               <path d="M5 12l5 5 9-10" />
             </svg>
           </span>
-          <h1 style={{ fontSize: 24, fontWeight: 800 }}>{L('훈련 완료!', 'Workout done!')}</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 700 }}>{L('훈련 완료', 'Workout done')}</h1>
           <span className="num" style={{ fontSize: 14, color: 'var(--sub)' }}>
             {meta}
           </span>
         </div>
         {pr && (
           <section aria-label={L('신기록', 'Personal record')} style={{ borderRadius: 18, background: 'linear-gradient(135deg, #FFF6DB, #FDECEE)', border: '2px solid #F0CF7A', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
-            <span style={{ width: 48, height: 48, borderRadius: 24, background: '#D99A00', color: '#fff', fontSize: 15, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>PR</span>
+            <span style={{ width: 48, height: 48, borderRadius: 24, background: '#D99A00', color: '#fff', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>PR</span>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: '#9A6B00' }}>{pr.kind === 'weight' ? L('무게 신기록', 'Weight PR') : L('횟수 신기록', 'Rep PR')}</span>
-              <span className="num" style={{ fontSize: 20, fontWeight: 900, color: '#191F28' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: '#9A6B00' }}>{pr.kind === 'weight' ? L('무게 신기록', 'Weight PR') : L('횟수 신기록', 'Rep PR')}</span>
+              <span className="num" style={{ fontSize: 20, fontWeight: 700, color: '#191F28' }}>
                 {fmt(pr.w)}
                 {u} × {pr.n}
               </span>
@@ -116,7 +116,7 @@ export default function Result({ id, go }: { id: string; go: Go }) {
               return (
                 <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36, borderTop: warm.length || i ? '1px solid var(--line)' : undefined }}>
                   <span style={{ width: 28, height: 28, borderRadius: 7, background: c.bg, color: c.fg, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{chipText(r, work)}</span>
-                  <span className="num" style={{ flex: 1, fontSize: 16, fontWeight: 700 }}>
+                  <span className="num" style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>
                     {fmt(r.weight)}
                     <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--sub)' }}>{u}</span> × {r.reps}
                       {dropsText(r)}
@@ -133,7 +133,7 @@ export default function Result({ id, go }: { id: string; go: Go }) {
           {log.e1rm !== null && (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px' }}>
               <span style={{ fontSize: 14, color: 'var(--sub)' }}>{L('오늘 추정 1RM', 'Est. 1RM today')}</span>
-              <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>
+              <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>
                 {fmt(log.e1rm)}
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{u}</span>{' '}
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--sub)' }}>
@@ -153,11 +153,11 @@ export default function Result({ id, go }: { id: string; go: Go }) {
             {next.map((x, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ width: 28, height: 28, borderRadius: 7, background: x.k === 'T' ? th.acc : 'var(--surface)', color: x.k === 'T' ? th.on : th.deep, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{x.k}</span>
-                <span className="num" style={{ flex: 1, fontSize: 18, fontWeight: 800 }}>
+                <span className="num" style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>
                   {x.what}
                 </span>
                 {x.chip && (
-                  <span className="num" style={{ fontSize: 13, fontWeight: 800, padding: '4px 10px', borderRadius: 999, background: th.acc, color: th.on }}>
+                  <span className="num" style={{ fontSize: 13, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: th.acc, color: th.on }}>
                     {x.chip}
                   </span>
                 )}

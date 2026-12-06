@@ -128,7 +128,7 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         {/* 누르면 몇 년 몇 월로 갈지 고르는 팝업 */}
         <button onClick={() => setPicking(true)} aria-label={L(`${monthTitle(y, m)}, 다른 달 고르기`, `${monthTitle(y, m)}, pick a month`)} style={{ display: 'flex', alignItems: 'center', gap: 4, height: 44 }}>
-          <h2 className="num" style={{ fontSize: 18, fontWeight: 800 }}>
+          <h2 className="num" style={{ fontSize: 17, fontWeight: 700 }}>
             {monthTitle(y, m)}
           </h2>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--mute)' }}>
@@ -188,7 +188,7 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 14,
-                fontWeight: k === todayKey || lifts.length ? 800 : 500,
+                fontWeight: k === todayKey || lifts.length ? 700 : 500,
                 background: bg,
                 color: fg,
                 boxShadow: k === todayKey && !lifts.length ? 'inset 0 0 0 2px var(--ink)' : undefined,
@@ -217,7 +217,7 @@ function MonthPicker({ y, m, has, onPick, onClose }: { y: number; m: number; has
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        <span className="num" style={{ fontSize: 20, fontWeight: 800, minWidth: 90, textAlign: 'center' }}>
+        <span className="num" style={{ fontSize: 20, fontWeight: 700, minWidth: 90, textAlign: 'center' }}>
           {L(`${yy}년`, String(yy))}
         </span>
         <button style={arrowBtn} aria-label={L('다음 해', 'Next year')} onClick={() => setYy(yy + 1)}>
@@ -235,7 +235,7 @@ function MonthPicker({ y, m, has, onPick, onClose }: { y: number; m: number; has
               key={i}
               onClick={() => onPick(yy, i)}
               aria-current={on ? 'true' : undefined}
-              style={{ height: 56, borderRadius: 12, background: on ? 'var(--ink)' : 'var(--fill2)', color: on ? 'var(--onInk)' : 'var(--ink)', fontSize: 15, fontWeight: on || isNow ? 800 : 600, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, boxShadow: isNow && !on ? 'inset 0 0 0 2px var(--ink)' : undefined }}
+              style={{ height: 56, borderRadius: 12, background: on ? 'var(--ink)' : 'var(--fill2)', color: on ? 'var(--onInk)' : 'var(--ink)', fontSize: 15, fontWeight: on || isNow ? 700 : 600, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, boxShadow: isNow && !on ? 'inset 0 0 0 2px var(--ink)' : undefined }}
             >
               {L(`${i + 1}월`, monthTitle(yy, i).split(' ')[0].slice(0, 3))}
               <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: 3, background: has(yy, i) ? (on ? 'var(--onInk)' : 'var(--ink2)') : 'transparent' }} />
@@ -260,7 +260,7 @@ const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
 
 /** 미리보기 빌드 표시 */
 export function PreviewTag() {
-  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 800, lineHeight: '20px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>
+  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 700, lineHeight: '20px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>
 }
 
 /** 시트·팝업·새 페이지(프로그램 자세히 등) 안에서 민 건 탭 넘기기로 안 본다 */
@@ -561,7 +561,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               </div>
             </div>
         <section>
-          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'baseline', gap: 8 }}>
             {L('훈련 기록하기', 'Log a workout')}
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
             {PREVIEW && <PreviewTag />}
@@ -593,7 +593,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               bg={ETC_TH.acc}
               fg={ETC_TH.on}
               name="ETC"
-              small={s.etcActive ? L('진행 중', 'Live') : lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Free training')}
+              small={s.etcActive ? L('진행 중', 'Live') : lastEtc ? L(`지난번 ${md(lastEtc.date)}`, `Last ${md(lastEtc.date)}`) : L('자유 훈련', 'Freestyle')}
               big={s.etcActive ? <Elapsed start={s.etcActive.start} size={15} /> : lastEtc ? L(`${lastEtc.items.length}종목`, `${lastEtc.items.length} exercises`) : L('시작하기', 'Start')}
               height={fit >= 2 ? 56 : 64}
               label={L('자유 훈련', 'Free training')}
@@ -608,19 +608,19 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           <>
             <Calendar s={s} onPick={setDay} off={calOff} setOff={setCalOff} />
             <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 800 }}>{L(`${cal.m + 1}월 기록`, `${monthTitle(cal.y, cal.m)}`)}</h2>
+              <h2 style={{ fontSize: 17, fontWeight: 700 }}>{L(`${cal.m + 1}월 기록`, `${monthTitle(cal.y, cal.m)}`)}</h2>
               {history.length === 0 && <p style={{ fontSize: 14, color: 'var(--mute)', padding: '8px 4px' }}>{L('이 달에는 기록이 없어요.', 'Nothing logged this month.')}</p>}
               {days.map((d) => (
                 <button key={d.date} onClick={() => setDay(d.date)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 14, background: 'var(--fill2)', textAlign: 'left' }}>
                   <span className="num" style={{ width: 40, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', alignSelf: 'flex-start', paddingTop: 2 }}>
-                    <span style={{ fontSize: 15, fontWeight: 800 }}>{L(`${+d.date.slice(8, 10)}일`, `${+d.date.slice(8, 10)}`)}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700 }}>{L(`${+d.date.slice(8, 10)}일`, `${+d.date.slice(8, 10)}`)}</span>
                     <span style={{ fontSize: 11, color: 'var(--mute)' }}>{weekHead()[new Date(d.date + 'T12:00:00').getDay()]}</span>
                   </span>
                   {/* 그날 한 운동들 (먼저 한 것 위로) */}
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {d.items.map((h) => (
                       <span key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <span style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 8, background: col(h.lift).acc, color: col(h.lift).on, fontSize: h.lift === 'E' ? 10 : 14, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{h.lift === 'E' ? 'ETC' : h.lift}</span>
+                        <span style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 8, background: col(h.lift).acc, color: col(h.lift).on, fontSize: h.lift === 'E' ? 11 : 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{h.lift === 'E' ? 'ETC' : h.lift}</span>
                         <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                           <span style={{ fontSize: 14, fontWeight: 700 }}>
                             {col(h.lift).name}{' '}
@@ -790,11 +790,11 @@ const HALF_PAD = '8px 12px 8px 14px'
 function HalfFace({ name, small, big, fg, arrow }: { name: string; small: string; big: ReactNode; fg: string; arrow?: boolean }) {
   return (
     <>
-      <span className="half-name" style={{ fontSize: 20, fontWeight: 900, letterSpacing: -0.5, flexShrink: 0 }}>{name}</span>
+      <span className="half-name" style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.5, flexShrink: 0 }}>{name}</span>
       <span className="half-div" aria-hidden="true" style={{ width: 1, height: 30, background: 'currentColor', opacity: 0.3, flexShrink: 0 }} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{small}</span>
-        <span className="num" style={{ fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: fg }}>
+        <span className="num" style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: fg }}>
           {big}
         </span>
       </span>
@@ -811,7 +811,7 @@ export function CardFace({ k, est, live, main }: { k: LiftKey; est: number; live
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span style={{ fontSize: 28, fontWeight: 900 }}>{k}</span>
+        <span style={{ fontSize: 28, fontWeight: 700 }}>{k}</span>
         <span className="num" style={{ fontSize: 15, fontWeight: 700 }}>
           {fmt(est)}
         </span>
@@ -819,9 +819,9 @@ export function CardFace({ k, est, live, main }: { k: LiftKey; est: number; live
       <span style={{ height: 1, background: 'currentColor', opacity: 0.35 }} />
       <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.85 }}>{live ? L('기록 중', 'In progress') : L('이번 훈련', 'Next')}</span>
       {main === null ? (
-        <span style={{ fontSize: 17, fontWeight: 800 }}>{L('1RM 테스트', '1RM test')}</span>
+        <span style={{ fontSize: 17, fontWeight: 700 }}>{L('1RM 테스트', '1RM test')}</span>
       ) : (
-        <span className="num" style={{ fontSize: 17, fontWeight: 800 }}>
+        <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>
           {main}
         </span>
       )}
