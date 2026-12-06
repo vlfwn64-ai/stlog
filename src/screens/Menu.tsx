@@ -19,6 +19,7 @@ import { GEAR, allGear, progOf, setState, useApp } from '../store'
 import { CARD_ORDER, TH, fmt, gearName } from '../theme'
 import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
 import { PREVIEW } from '../config'
+import { downloadCsv } from '../export'
 import type { Go } from '../App'
 
 type Pop = null | 'plates' | 'rm' | 'ohp' | 'goal' | 'plate' | 'bar' | 'gear' | 'addGear' | 'reset' | 'account' | 'plateAdjust' | 'program' | 'body' | 'login' | 'endGuest' | 'unit'
@@ -168,6 +169,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             <span style={{ fontSize: 15 }}>{L('언어', 'Language')}</span>
             <SegToggle options={['한국어', 'English']} value={getLang() === 'en' ? 'English' : '한국어'} onChange={(v) => set({ lang: v === 'English' ? 'en' : 'ko' })} minWidth={52} height={38} />
           </div>
+          <Row label={L('기록 내보내기', 'Export log')} value="CSV ›" onClick={() => downloadCsv(s)} />
           <Row label={L('사용법 보기', 'How to use')} value="›" onClick={() => go({ name: 'tutorial', back: 'menu' })} />
           <Row label={L('제작자에게 피드백', 'Send feedback')} value={`@${FEEDBACK_IG} ›`} onClick={() => window.open(`https://ig.me/m/${FEEDBACK_IG}`, '_blank')} />
           <Row label={L('개인정보처리방침', 'Privacy policy')} value="›" onClick={() => window.open(`${import.meta.env.BASE_URL}privacy.html${isEn() ? '#en' : ''}`, '_blank')} />
