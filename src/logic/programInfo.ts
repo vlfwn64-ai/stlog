@@ -128,7 +128,7 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
         title: ['종목별 처방', 'Per lift'],
         items: [
           ['{S} 볼륨 → 회복 → 강도, 주 3회', '{S} volume → recovery → intensity, 3×/week'],
-          ['{B}와 {O} 같은 흐름, 둘이 번갈아 주 1.5회씩', '{B} and {O} same flow, alternating, about 1.5×/week each'],
+          ['{B}와 {O} 주마다 번갈아: 월 볼륨 → 금 강도 → 다음 주 수 회복 (2주 한 바퀴)', '{B} and {O} alternate weekly: Mon volume → Fri intensity → next Wed recovery (2-week loop)'],
           ['{D} 강도일처럼 1×5 한 세트, 주 1회', '{D} one set of 5 like an intensity day, once a week'],
         ],
       },
@@ -339,7 +339,7 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
         title: ['종목별 · 무게', 'Per lift · loads'],
         items: [
           ['{S} {B} 주 3회 (볼륨·파워·근력일 한 번씩)', '{S} {B} 3×/week (one of each day)'],
-          ['{D} 주 2회, 백오프 한 세트 적게', '{D} 2×/week, one fewer back-off set'],
+          ['{D} 주 2회 (볼륨·근력일, 파워일 없음), 백오프 한 세트 적게', '{D} 2×/week (volume and strength days, no power day), one fewer back-off set'],
           ['무게 = 추정 1RM ÷ RPE 표. 탑세트 RPE로 추정 1RM을 고치고, 실패하면 −2.5%', 'Load = est. max via the RPE chart. Each top set updates the est. max; a miss drops it 2.5%'],
         ],
       },

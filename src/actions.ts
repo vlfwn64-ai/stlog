@@ -5,7 +5,7 @@ import { accNext, accessoriesOf } from './logic/accessory'
 import { atTest, programOf, volumeSets, weekFreqOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
-import { getState, initLift, progOf, setState, step, today, uid } from './store'
+import { aligned, getState, initLift, progOf, setState, step, today, uid } from './store'
 
 const row = (type: SetRow['type'], weight: number, reps: number, extra?: Partial<SetRow>): SetRow => ({
   id: uid(),
@@ -128,13 +128,13 @@ export function finishWorkout(): string | null {
     }
     lifts = { ...lifts, [a.lift]: np }
   }
-  setState((x) => ({ ...x, lifts, sessions: [...x.sessions, log], active: undefined }))
+  setState((x) => aligned({ ...x, lifts, sessions: [...x.sessions, log], active: undefined }))
   return log.id
 }
 
 /** 요일 템플릿: 오늘 할 날을 다음 날로 넘긴다 */
 export function skipDay() {
-  setState((x) => ({ ...x, dayShift: (x.dayShift ?? 0) + 1 }))
+  setState((x) => aligned({ ...x, dayShift: (x.dayShift ?? 0) + 1 }))
 }
 
 /** 다음 단계(주)로 */
@@ -224,7 +224,7 @@ export function setProgram(id: ProgramId) {
       return [k, { ...initLift(id, k, p.oneRM, st), cycleStart: today(), cycle: (p.cycle ?? 1) + 1 }]
     }),
   ) as typeof s.lifts
-  setState((x) => ({ ...x, settings: { ...x.settings, program: id }, lifts }))
+  setState((x) => aligned({ ...x, settings: { ...x.settings, program: id }, lifts }))
 }
 
 /** 성별·키·몸무게 */

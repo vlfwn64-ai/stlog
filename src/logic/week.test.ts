@@ -13,3 +13,48 @@ describe('요일 템플릿', () => {
     expect(todaySlot([{ date: '2026-12-01', program: 'ss', free: true }], 'ss', 0, '2026-12-07').i).toBe(0) // 자유 기록은 안 셈
   })
 })
+
+import type { LiftKey, LiftProgress } from './program'
+import { alignLifts } from './week'
+import { programOf } from './programs'
+
+/** 템플릿대로 날마다 그 날 종목을 하고, 종목마다 그 날 처방 종류를 모은다 */
+function run(prog: 'texas' | 'rts', days: number, kindOf: (p: LiftProgress) => string) {
+  const pr = programOf(prog)
+  let lifts = Object.fromEntries((['S', 'B', 'D', 'O'] as LiftKey[]).map((k) => [k, pr.init(k, 100, 2.5)])) as Record<LiftKey, LiftProgress>
+  const sessions: { date: string; program: string; lift: LiftKey }[] = []
+  const seen: Record<string, string[]> = { S: [], B: [], D: [], O: [] }
+  for (let n = 0; n < days; n++) {
+    const date = `2026-01-${String(n + 1).padStart(2, '0')}`
+    lifts = alignLifts(lifts, sessions, prog, 0, date, 2.5)
+    for (const k of WEEK[prog][n % WEEK[prog].length].lifts) {
+      seen[k].push(kindOf(lifts[k]))
+      const done = pr.sets(k, lifts[k], 2.5).map((x) => ({ ...x, done: true, rpe: 8 as const }))
+      lifts = { ...lifts, [k]: pr.after(k, lifts[k], done, 2.5).next }
+      sessions.push({ date, program: prog, lift: k })
+      lifts = alignLifts(lifts, sessions, prog, 0, date, 2.5)
+    }
+  }
+  return seen
+}
+
+describe('Texas·RTS 처방을 날에 맞춤', () => {
+  it('Texas: 벤치·OHP는 주마다 번갈아 볼륨 → 강도 → 회복', () => {
+    const seen = run('texas', 6, (p) => String(p.stage))
+    expect(seen.S).toEqual(['1', '2', '3', '1', '2', '3'])
+    expect(seen.B).toEqual(['1', '3', '2'])
+    expect(seen.O).toEqual(['2', '1', '3'])
+  })
+  it('RTS: 데드는 파워일 없이 볼륨 · 근력만', () => {
+    const day = (p: LiftProgress) => `${p.stage}:${(p.count ?? 0) % 3}`
+    const seen = run('rts', 6, day)
+    expect(seen.S).toEqual(['1:0', '1:1', '1:2', '1:0', '1:1', '1:2'])
+    expect(seen.D).toEqual(['1:0', '1:2', '1:0', '1:2'])
+  })
+})
+
+it('RTS: 데드도 스쿼트와 같은 주에 다음 블록으로', () => {
+  const seen = run('rts', 9, (p) => String(p.stage))
+  expect(seen.S.slice(6)).toEqual(['2', '2', '2'])
+  expect(seen.D.slice(4)).toEqual(['2', '2'])
+})

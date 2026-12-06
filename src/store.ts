@@ -3,6 +3,7 @@ import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/pr
 import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
 import { normProgram, programOf, recalcE1rm, withMain } from './logic/programs'
+import { alignLifts } from './logic/week'
 import type { Exercise, ExerciseRef } from './exercises'
 import { PREVIEW } from './config'
 
@@ -257,7 +258,13 @@ export function normEtcActive(a: EtcActive | undefined): EtcActive | undefined {
 /** 불러온 기록 정리: OHP 상태 채우기 + 세션 추정 1RM을 지금 공식으로 다시 계산 */
 export function prepare(s: AppState): AppState {
   const o = withOhp(s)
-  return { ...o, sessions: o.sessions.map(recalcE1rm), etcActive: normEtcActive(o.etcActive) }
+  return aligned({ ...o, sessions: o.sessions.map(recalcE1rm), etcActive: normEtcActive(o.etcActive) })
+}
+
+/** 날마다 처방이 다른 프로그램(Texas·RTS)은 종목 처방을 요일 템플릿의 다음 날에 맞춘다 */
+export function aligned(s: AppState): AppState {
+  const lifts = alignLifts(s.lifts, s.sessions, programOf(s.settings.program).id, s.dayShift ?? 0, today(), stepOf(s.settings.minPlate))
+  return lifts === s.lifts ? s : { ...s, lifts }
 }
 
 /** 지금 프로그램이 OHP를 처방하는지 (아니면 OHP는 자유 기록 + 1RM 추이만) */
