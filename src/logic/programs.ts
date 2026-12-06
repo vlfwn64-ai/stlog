@@ -1,6 +1,6 @@
 // 프로그램 10종 (초급 3 · 중급 4 · 고급 3). 화면과 무관한 순수 함수만 둔다.
 // 모든 프로그램은 같은 LiftProgress를 쓰고, stage = 이번 사이클의 몇 번째 줄인지.
-// 앱은 스쿼트·벤치·데드만 자동 계산하므로, 원래 프로그램의 다른 종목(OHP·파워클린·로우·변형 종목)은 빼고 3대 부분만 옮겼다.
+// 앱은 3대와 OHP(원래 메인 종목일 때, 벤치처럼 계산)만 자동 계산하고, 다른 종목(파워클린·로우·변형 종목)은 뺐다.
 // top·backoff는 화면에 보여줄 대표 무게(withMain으로 맞춘다), tm은 5/3/1 트레이닝 맥스, base는 프로그램별 기준 무게.
 import { L } from '../i18n'
 import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
@@ -176,7 +176,7 @@ const ss = linearLP({
   sets: 3,
   start: 0.75,
   name: () => 'Starting Strength',
-  desc: () => L('스쿼트·벤치 3×5, 데드 1×5. 성공하면 매 훈련 무게를 올려요. 원래 프로그램의 OHP·파워클린은 보조 운동으로 기록하세요.', 'Squat and bench 3×5, deadlift 1×5. Add weight every session you make it. Log the press and power clean as extra exercises.'),
+  desc: () => L('스쿼트·벤치·OHP 3×5, 데드 1×5. 성공하면 매 훈련 무게를 올려요. 원래 프로그램의 파워클린은 보조 운동으로 기록하세요.', 'Squat, bench and press 3×5, deadlift 1×5. Add weight every session you make it. Log the power clean as an extra exercise.'),
   flow: () => L('3×5 · 매번 증량', '3×5 · add weight each time'),
 })
 
@@ -186,7 +186,7 @@ const linear = linearLP({
   sets: 5,
   start: 0.7,
   name: () => 'StrongLifts 5×5',
-  desc: () => L('스쿼트·벤치 5×5, 데드 1×5. 성공하면 매 훈련 무게를 올리고, 같은 무게에서 3번 실패하면 10% 내려요.', 'Squat and bench 5×5, deadlift 1×5. Add weight each session; after 3 misses at a weight, drop 10%.'),
+  desc: () => L('스쿼트·벤치·OHP 5×5, 데드 1×5. 성공하면 매 훈련 무게를 올리고, 같은 무게에서 3번 실패하면 10% 내려요.', 'Squat, bench and press 5×5, deadlift 1×5. Add weight each session; after 3 misses at a weight, drop 10%.'),
   flow: () => L('5×5 · 매번 증량', '5×5 · add weight each time'),
 })
 
