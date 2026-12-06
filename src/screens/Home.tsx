@@ -15,8 +15,8 @@ import { PREVIEW } from '../config'
 import type { Go, Tab, Route } from '../App'
 import { FriendsTab } from './Friends'
 import { pendingInvite } from '../friends'
-import { todaySlot } from '../logic/week'
-import { skipDay } from '../actions'
+import { planDates, todaySlot } from '../logic/week'
+import { prevDay, skipDay } from '../actions'
 import { GrowthTiers, HomeTierBig, TierSheet, liftTier, overallTier } from './Tier'
 import DaySheet from './DaySheet'
 import Menu from './Menu'
@@ -92,6 +92,8 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
   ;(s.etcLogs ?? []).forEach((x) => x.items.length && add(x.date, 'E'))
   const key = (d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
   const todayKey = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`
+  // 앞으로의 계획 (보고 있는 달 끝까지). 기록이 바뀌면 다시 그려져 바로 반영
+  const plan = todayKey <= key(days) ? planDates(s.sessions, progOf(s).id, s.dayShift ?? 0, todayKey, key(days)) : new Map<string, LiftKey[]>()
   const [picking, setPicking] = useState(false)
   return (
     <>
@@ -187,8 +189,10 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
                 height: 36,
                 borderRadius: 10,
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
+                gap: 2,
                 fontSize: 14,
                 fontWeight: k === todayKey || lifts.length ? 700 : 500,
                 background: bg,
@@ -197,6 +201,13 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
               }}
             >
               {i + 1}
+              {!lifts.length && plan.has(k) && (
+                <span aria-label={L('계획', 'Plan')} style={{ display: 'flex', gap: 2 }}>
+                  {(plan.get(k) as LiftKey[]).map((l) => (
+                    <span key={l} style={{ width: 5, height: 5, borderRadius: 999, background: col(l).acc }} />
+                  ))}
+                </span>
+              )}
             </span>
           )
         })}
@@ -582,7 +593,12 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 </span>
               ))}
             </span>
-            <button onClick={skipDay} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px' }}>
+            {!!s.daySkip && (
+              <button onClick={prevDay} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 8px' }}>
+                ‹ {L('이전 날로', 'Back')}
+              </button>
+            )}
+            <button onClick={skipDay} style={{ marginLeft: s.daySkip ? 0 : 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px' }}>
               {L('다음 날로', 'Next day')} ›
             </button>
           </div>

@@ -58,3 +58,19 @@ it('RTS: 데드도 스쿼트와 같은 주에 다음 블록으로', () => {
   expect(seen.S.slice(6)).toEqual(['2', '2', '2'])
   expect(seen.D.slice(4)).toEqual(['2', '2'])
 })
+
+import { planDates } from './week'
+it('계획: 훈련 요일마다 다음 날, 오늘 했으면 내일부터', () => {
+  // 2026-12-07 월요일, 기록 없음 → 월 A · 수 B · 금 A
+  const p = planDates([], 'ss', 0, '2026-12-07', '2026-12-13')
+  expect([...p.entries()]).toEqual([
+    ['2026-12-07', ['S', 'B', 'D']],
+    ['2026-12-09', ['S', 'O']],
+    ['2026-12-11', ['S', 'B', 'D']],
+  ])
+  // 오늘 A날을 했으면 수요일부터 B날
+  const q = planDates([{ date: '2026-12-07', program: 'ss' }], 'ss', 0, '2026-12-07', '2026-12-10')
+  expect([...q.entries()]).toEqual([['2026-12-09', ['S', 'O']]])
+  // 다음 날로 1번 → 첫 계획이 B날
+  expect(planDates([], 'ss', 1, '2026-12-07', '2026-12-07').get('2026-12-07')).toEqual(['S', 'O'])
+})

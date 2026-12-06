@@ -203,6 +203,8 @@ export interface AppState {
   etcActive?: EtcActive
   /** 요일 템플릿에서 '다음 날로'를 누른 수 (오늘 할 날 = 훈련한 날 수 + 이것) */
   dayShift?: number
+  /** 마지막 훈련 뒤로 '다음 날로'를 누른 수 ('이전 날로'로 되돌릴 수 있는 만큼). 훈련하면 0 */
+  daySkip?: number
   /** 직접 추가한 운동 */
   customExercises?: Exercise[]
   /** 체중 기록 (설정 단위). 마지막 값이 내 정보 몸무게 */

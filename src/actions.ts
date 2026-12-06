@@ -129,13 +129,19 @@ export function finishWorkout(): string | null {
     }
     lifts = { ...lifts, [a.lift]: np }
   }
-  setState((x) => aligned({ ...x, lifts, sessions: [...x.sessions, log], active: undefined }))
+  // 넘긴 날에서 훈련하면 그 날이 기준이 된다 (더는 이전 날로 못 감)
+  setState((x) => aligned({ ...x, lifts, sessions: [...x.sessions, log], active: undefined, daySkip: 0 }))
   return log.id
 }
 
 /** 요일 템플릿: 오늘 할 날을 다음 날로 넘긴다 */
 export function skipDay() {
-  setState((x) => aligned({ ...x, dayShift: (x.dayShift ?? 0) + 1 }))
+  setState((x) => aligned({ ...x, dayShift: (x.dayShift ?? 0) + 1, daySkip: (x.daySkip ?? 0) + 1 }))
+}
+
+/** '다음 날로'를 되돌린다 (훈련하기 전까지만) */
+export function prevDay() {
+  setState((x) => (x.daySkip ? aligned({ ...x, dayShift: (x.dayShift ?? 0) - 1, daySkip: x.daySkip - 1 }) : x))
 }
 
 /** 다음 단계(주)로 */
