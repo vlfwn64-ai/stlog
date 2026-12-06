@@ -45,7 +45,7 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       {
         title: ['원래 프로그램과 다른 점', 'Versus the original'],
         items: [
-          ['원래는 A/B 날에 파워클린이 들어가요. 앱은 스/벤/데/OHP만 계산하고, 파워클린은 ETC에 기록하세요.', 'The original adds power cleans on A/B days. The app only calculates the main lifts; log cleans in ETC.'],
+          ['파워클린 5×3은 OHP 날 훈련 뒤 "이어서 자유 훈련하기"에 자동으로 들어가요 (처음 데드 1RM의 40%, 다 하면 +S).', 'Power cleans 5×3 are added after OHP days under “Continue with free training” (start at 40% of deadlift 1RM, +S when made).'],
           ['원래는 첫 무게를 바 속도로 정해요. 앱은 1RM 비율로 시작해요.', 'The original picks the first weight by bar speed; the app starts from a % of 1RM.'],
         ],
       },
@@ -74,7 +74,8 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       },
       {
         title: ['원래 프로그램과 다른 점', 'Versus the original'],
-        items: [['원래의 바벨 로우는 ETC에 기록하세요. 원래는 빈 바부터 시작하지만 앱은 1RM 비율로 시작해요.', 'Log barbell rows in ETC. The original starts with an empty bar; the app starts from a % of 1RM.']],
+        items: [['바벨 로우 5×5는 벤치 날 훈련 뒤 "이어서 자유 훈련하기"에 자동으로 들어가요 (처음 벤치 1RM의 50%, 다 하면 +S).', 'Barbell rows 5×5 are added after bench days under “Continue with free training” (start at 50% of bench 1RM, +S when made).'],
+          ['원래는 빈 바부터 시작하지만 앱은 1RM 비율로 시작해요.', 'The original starts with an empty bar; the app starts from a % of 1RM.']],
       },
     ],
   },
@@ -104,7 +105,8 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       {
         title: ['원래 프로그램과 다른 점', 'Versus the original'],
         items: [
-          ['T2(3×10)·T3(3×15+)는 ETC에 기록하세요. 앱은 T1만 계산해요.', 'Log T2 (3×10) and T3 (3×15+) in ETC; the app only runs T1.'],
+          ['T2·T3는 T1 훈련 뒤 "이어서 자유 훈련하기"에 자동으로 들어가요. T2: {S}→{B}, {B}→{S}, {O}→{D}, {D}→{O} 3×10 (처음 1RM의 50%), 성공하면 증량, 막히면 3×8 → 3×6 → 85%로 3×10.', 'T2 and T3 are added after T1 under “Continue with free training”. T2 pairs {S}→{B}, {B}→{S}, {O}→{D}, {D}→{O} at 3×10 (start 50% of 1RM); add weight when made, else 3×8 → 3×6 → 85% at 3×10.'],
+          ['T3 3×15+: {S}·{B} 날 랫풀다운, {O}·{D} 날 덤벨 로우. 무게는 처음에 직접 넣고, 마지막 세트 25회 이상이면 +S.', 'T3 3×15+: lat pulldown on {S}/{B} days, dumbbell row on {O}/{D} days. Enter the first weight; +S once the last set hits 25.'],
           ['원래는 10×1 이후 5RM을 다시 재요. 앱은 1RM 테스트로 대신해요.', 'The original retests a 5RM after 10×1; the app uses a 1RM test.'],
         ],
       },

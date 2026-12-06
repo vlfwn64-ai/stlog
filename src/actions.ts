@@ -1,6 +1,7 @@
 import type { LiftKey, Rpe, Unit } from './logic/program'
 import { deloadSets, roundDown, stepOf, testResult, warmups } from './logic/program'
 import type { AfterResult, ProgramId } from './logic/programs'
+import { accNext, accessoriesOf } from './logic/accessory'
 import { atTest, programOf, volumeSets, weekFreqOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
@@ -400,6 +401,24 @@ export function pickEtcMany(es: Exercise[]) {
   if (!s.etcActive || !es.length) return
   const add = es.map((e) => prefill(s, e))
   setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, list: [...x.etcActive.list, ...add], open: x.etcActive.list.length } } : x))
+}
+
+/** 원래 프로그램의 보조 종목을 자유 훈련 목록 뒤에 처방대로 채운다 (지난 기록으로 무게를 정함) */
+// shortcut: 지난 기록이 다른 단위(kg/lb)여도 증량은 설정 단위의 S로 한다. 섞어 쓰는 사람이 많으면 단위 변환 추가
+export function pickEtcPlan(lift: LiftKey, prog: ProgramId | undefined, all: Exercise[]) {
+  const s = getState()
+  if (!s.etcActive) return
+  const st = step(s)
+  const add = accessoriesOf(prog, lift).flatMap((spec) => {
+    const e = all.find((x) => x.id === spec.ex)
+    // 이미 목록에 있으면 (다시 눌렀을 때) 또 넣지 않는다
+    if (!e || s.etcActive?.list.some((it) => it.ex.id === e.id)) return []
+    const last = lastEtcItem(s, e.id)?.item.sets.filter((r) => r.type !== 'W') ?? null
+    const n = accNext(spec, last, (l) => s.lifts[l].oneRM, st)
+    const sets: SetRow[] = Array.from({ length: n.sets }, () => ({ id: uid(), type: 'N', weight: n.weight, reps: n.reps, goal: n.reps, done: false, gear: [] }))
+    return [{ ...prefill(s, e), sets }]
+  })
+  if (add.length) setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, list: [...x.etcActive.list, ...add] } } : x))
 }
 
 /** 로비에서 운동 하나 열기 */

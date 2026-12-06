@@ -2,7 +2,8 @@ import { L, setsLabel } from '../i18n'
 import { atTest, groupSets, phaseChip, sessionTag } from '../logic/programs'
 import { progOf, step as stepOf, useApp } from '../store'
 import { ETC_TH, TH, chipText, dropsText, chipColors, fmt, md, rpeText } from '../theme'
-import { startEtc } from '../actions'
+import { pickEtcPlan, startEtc } from '../actions'
+import { loadExercises } from '../exercises'
 import type { Go } from '../App'
 
 /** 이 세션의 신기록: 그 무게 이상으로 전에 든 가장 많은 횟수보다 많이 들었으면.
@@ -171,6 +172,8 @@ export default function Result({ id, go }: { id: string; go: Go }) {
           onClick={() => {
             // 운동 시간은 3대 훈련 시작부터 이어서
             startEtc(log.start, log.id)
+            // 원래 프로그램의 보조 종목(T2·T3·로우·파워클린)을 처방대로 채운다
+            void loadExercises().then((all) => pickEtcPlan(log.lift, log.program, all))
             go({ name: 'etcLobby' })
           }}
           style={{ width: '100%', height: 56, borderRadius: 14, background: ETC_TH.acc, color: ETC_TH.on, fontSize: 17, fontWeight: 700 }}

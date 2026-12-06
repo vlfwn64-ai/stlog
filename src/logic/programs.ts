@@ -1,6 +1,6 @@
 // 프로그램 10종 (초급 3 · 중급 4 · 고급 3). 화면과 무관한 순수 함수만 둔다.
 // 모든 프로그램은 같은 LiftProgress를 쓰고, stage = 이번 사이클의 몇 번째 줄인지.
-// 앱은 3대와 OHP(원래 메인 종목일 때, 벤치처럼 계산)만 자동 계산하고, 다른 종목(파워클린·로우·변형 종목)은 뺐다.
+// 앱은 3대와 OHP(원래 메인 종목일 때, 벤치처럼 계산)를 자동 계산한다. 보조 종목(파워클린·로우·GZCLP T2/T3)은 accessory.ts, 변형 종목은 뺐다.
 // top·backoff는 화면에 보여줄 대표 무게(withMain으로 맞춘다), tm은 5/3/1 트레이닝 맥스, base는 프로그램별 기준 무게.
 import { L } from '../i18n'
 import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program'
@@ -176,7 +176,7 @@ const ss = linearLP({
   sets: 3,
   start: 0.75,
   name: () => 'Starting Strength',
-  desc: () => L('스쿼트·벤치·OHP 3×5, 데드 1×5. 성공하면 매 훈련 무게를 올려요. 원래 프로그램의 파워클린은 보조 운동으로 기록하세요.', 'Squat, bench and press 3×5, deadlift 1×5. Add weight every session you make it. Log the power clean as an extra exercise.'),
+  desc: () => L('스쿼트·벤치·OHP 3×5, 데드 1×5. 성공하면 매 훈련 무게를 올려요. 파워클린은 이어서 하는 자유 훈련에 자동으로 들어가요.', 'Squat, bench and press 3×5, deadlift 1×5. Add weight every session you make it. Power cleans are added to the follow-up free training.'),
   flow: () => L('3×5 · 매번 증량', '3×5 · add weight each time'),
 })
 
@@ -197,7 +197,7 @@ const gzclp: Def = {
   level: 0,
   rec: false,
   name: () => 'GZCLP',
-  desc: () => L('T1(고중량) 3대를 5×3+로 시작해 성공하면 증량하고, 막히면 같은 무게로 6×2+, 10×1+로 바꿔요. T2·T3는 보조 운동으로 기록하세요.', 'T1 lifts start at 5×3+. Add weight when you make it; when you stall, switch to 6×2+ then 10×1+ at the same weight. Log T2/T3 as extras.'),
+  desc: () => L('T1(고중량) 3대를 5×3+로 시작해 성공하면 증량하고, 막히면 같은 무게로 6×2+, 10×1+로 바꿔요. T2·T3는 이어서 하는 자유 훈련에 자동으로 들어가요.', 'T1 lifts start at 5×3+. Add weight when you make it; when you stall, switch to 6×2+ then 10×1+ at the same weight. T2/T3 are added to the follow-up free training.'),
   flow: () => '5×3+ → 6×2+ → 10×1+ → TEST',
   phases: () => [
     { n: 1, label: '5×3', sub: '3+' },
