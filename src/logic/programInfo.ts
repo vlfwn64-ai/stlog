@@ -285,7 +285,8 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
         items: [
           ['탑 싱글 하나. 시작은 1RM의 90%', 'One top single, starting at 90% of 1RM'],
           ['다음 ME: RPE 8 이하 +2S · 9 +S · 9.5~10 유지 · 실패 −S', 'Next ME: RPE ≤8 +2S · 9 +S · 9.5–10 same · fail −S'],
-          ['원래는 매주 변형 종목(박스 스쿼트, 플로어 프레스 등)을 바꿔요. 변형은 ETC에, 앱은 본 종목으로 계산해요.', 'The original rotates variations weekly; log those in ETC, the app tracks the main lift.'],
+          ['ME 날마다 변형 종목이 바뀌어요 (3주 한 바퀴). {S} 박스 스쿼트 → 프론트 스쿼트 → 굿모닝, {B} 플로어 프레스 → 보드 프레스 → 클로즈그립 벤치, {D} 랙 풀 → 디피싯 데드 → 스모 데드', 'The ME lift changes every ME day (3-week loop). {S} box squat → front squat → good morning, {B} floor press → board press → close-grip bench, {D} rack pull → deficit deadlift → sumo deadlift'],
+          ['변형마다 목표를 따로 기억해요. 처음엔 1RM의 90% × 변형 비율 (예: 프론트 스쿼트 80%). 변형 기록은 본 종목 추정 1RM·PR에 안 들어가요.', 'Each variation keeps its own target, starting at 90% of 1RM × a ratio (e.g. front squat 80%). Variation sessions don’t count toward the main lift’s est. 1RM or PRs.'],
         ],
       },
       {

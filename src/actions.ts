@@ -117,7 +117,8 @@ export function finishWorkout(): string | null {
   const p = s.lifts[a.lift]
   const prog = programOf(a.program)
   const est = sessionE1rm(a.sets)
-  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: a.free ? (est ?? roughE1rm(a.sets)) : est, cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.vol ? { vol: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
+  const vr = !a.deload && !a.free ? prog.variant?.(a.lift, p) : null
+  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: vr ? null : a.free ? (est ?? roughE1rm(a.sets)) : est, ...(vr ? { variant: vr.id } : {}), cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.vol ? { vol: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
   let lifts = s.lifts
   // 자유 기록은 처방을 안 바꾼다
   if (!a.deload && !a.free) {

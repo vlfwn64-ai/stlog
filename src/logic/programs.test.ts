@@ -185,19 +185,28 @@ describe('Sheiko', () => {
 
 describe('Conjugate', () => {
   const pr = programOf('conjugate')
-  it('ME 싱글은 RPE로 조정, DE는 3주 파동', () => {
+  it('ME는 매주 변형 종목, 변형마다 목표를 따로 기억, DE는 3주 파동', () => {
     let p = pr.init('S', 200, S)
-    expect(pr.sets('S', p, S)).toEqual([{ type: 'T', weight: 180, reps: 1, rpe: true }])
+    // 박스 스쿼트: 200 × 90% × 0.95 = 171 → 170
+    expect(pr.variant?.('S', p)?.id).toBe('Box_Squat')
+    expect(pr.sets('S', p, S)).toEqual([{ type: 'T', weight: 170, reps: 1, rpe: true }])
     const r = pr.after('S', p, made(pr.sets('S', p, S), { rpe: 9 }), S)
-    expect(r.next.base).toBe(185)
+    expect(r.change).toBe(5)
     p = r.next
+    expect(p.me?.Box_Squat).toBe(175)
     expect(p.stage).toBe(2)
+    expect(pr.variant?.('S', p)).toBeNull()
     const de = pr.sets('S', p, S)
     expect(de).toHaveLength(10)
     expect(de[0].weight).toBe(100)
     p = pr.after('S', p, made(de), S).next
-    p = pr.after('S', p, made(pr.sets('S', p, S), { rpe: 9.5 }), S).next
-    expect(pr.sets('S', p, S)[0].weight).toBe(110)
+    // 다음 주는 프론트 스쿼트: 200 × 90% × 0.8 = 144 → 140 (S=5)
+    expect(pr.variant?.('S', p)?.id).toBe('Front_Barbell_Squat')
+    expect(pr.sets('S', p, S)[0].weight).toBe(140)
+    // 3주 뒤 박스 스쿼트로 돌아오면 지난번 목표 그대로
+    for (let i = 0; i < 4; i++) p = pr.after('S', p, made(pr.sets('S', p, S), { rpe: 9.5 }), S).next
+    expect(pr.variant?.('S', p)?.id).toBe('Box_Squat')
+    expect(pr.sets('S', p, S)[0].weight).toBe(175)
   })
 })
 

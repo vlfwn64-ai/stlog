@@ -171,6 +171,8 @@ export interface LiftProgress {
   count?: number
   /** 3주차 암렙 실패 (5/3/1) */
   fail?: boolean
+  /** 변형 종목별 다음 ME 목표 (Conjugate, 변형 id → 무게) */
+  me?: Record<string, number>
 }
 
 /**

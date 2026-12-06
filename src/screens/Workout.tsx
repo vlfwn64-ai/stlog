@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { Rpe, SetType } from '../logic/program'
 import { roundDown } from '../logic/program'
-import { phaseTitle, programOf } from '../logic/programs'
+import { programOf, sessionTag } from '../logic/programs'
 import { addSession, applyTopRpe, cancelWorkout, convW, finishEtcItem, finishWorkout, lastEtcItem, patchEtcItem, saveEtcItem, saveSession, setEtcRest, setRest, updateEtcSets, updateSets } from '../actions'
 import { EtcInfo } from './EtcInfo'
 import { PlateLoad } from '../dial'
@@ -128,7 +128,7 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
   const warmDone = warm.length > 0 && warm.every((r) => r.done)
   const collapsed = warmDone && !warmOpen && !warm.some((r) => r.id === edit?.id)
   const nextId = a.sets.find((r) => !r.done)?.id
-  const sub = `${'vol' in a && a.vol ? L('볼륨 세트', 'Volume sets') : 'free' in a && a.free ? L('자유 운동', 'Free workout') : a.deload ? L('디로드', 'Deload') : phaseTitle(programOf(a.program), a.lift, a.stage)} · ${md(a.date)}`
+  const sub = `${'vol' in a && a.vol ? L('볼륨 세트', 'Volume sets') : 'free' in a && a.free ? L('자유 운동', 'Free workout') : a.deload ? L('디로드', 'Deload') : sessionTag({ ...a, variant: programOf(a.program).variant?.(a.lift, s.lifts[a.lift])?.id })} · ${md(a.date)}`
 
   const patch = (id: string, p: Partial<SetRow>) => upd((sets) => sets.map((r) => (r.id === id ? { ...r, ...p } : r)))
   const needsRpe = (r: SetRow) => !etc && !a.deload && !r.noRpe && (r.type === 'T' || r.type === 'M' || r.type === 'B')

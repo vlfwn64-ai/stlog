@@ -106,6 +106,8 @@ export interface SessionLog {
   free?: boolean
   /** 볼륨 세트 (free와 같이) */
   vol?: boolean
+  /** 본 종목 대신 한 변형 종목 id (Conjugate ME) */
+  variant?: string
   /** 훈련 시작·끝 시각 (ms) */
   start?: number
   end?: number

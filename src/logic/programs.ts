@@ -87,6 +87,8 @@ interface ProgramDef<K extends LiftKey> {
   today?: (lift: K, p: LiftProgress) => string
   /** base 값을 화면에 보여줄 이름 */
   baseLabel?: () => string
+  /** 오늘 본 종목 대신 하는 변형 종목 (Conjugate ME). 기록은 본 종목 추정 1RM·PR에 안 넣는다 */
+  variant?: (lift: K, p: LiftProgress) => Variant | null
 }
 /** 앱이 쓰는 프로그램: OHP('O')는 벤치처럼 상체로 계산 */
 export type Program = ProgramDef<LiftKey> & {
@@ -106,6 +108,7 @@ function wrap(d: Def, ohp: boolean): Program {
     after: (l, p, done, st, hm) => d.after(k(l), p, done, st, hm),
     advance: (l, p, st) => d.advance(k(l), p, st),
     today: d.today && ((l, p) => (d.today as NonNullable<Def['today']>)(k(l), p)),
+    variant: d.variant && ((l, p) => (d.variant as NonNullable<Def['variant']>)(k(l), p)),
   }
 }
 
@@ -560,6 +563,26 @@ const DE: Record<Big3, { sets: number; reps: number; wave: number[] }> = {
   D: { sets: 8, reps: 1, wave: [0.6, 0.65, 0.7] },
 }
 const ME_STEP: Record<string, number> = { 6: 2, 7: 2, 8: 2, 9: 1, 9.5: 0, 10: 0, fail: -1 }
+/** ME 변형 종목 (id는 exercises.json). ratio: 본 종목 1RM 대비 처음 목표 */
+export interface Variant {
+  id: string
+  ko: string
+  en: string
+  ratio: number
+}
+const v = (id: string, ko: string, en: string, ratio: number): Variant => ({ id, ko, en, ratio })
+/** ME 날마다 다음 변형으로 (DE 3주 파동과 같이 3주에 한 바퀴) */
+export const VARIANTS: Record<Big3, Variant[]> = {
+  S: [v('Box_Squat', '박스 스쿼트', 'Box squat', 0.95), v('Front_Barbell_Squat', '프론트 스쿼트', 'Front squat', 0.8), v('Good_Morning', '굿모닝', 'Good morning', 0.55)],
+  B: [v('Floor_Press', '플로어 프레스', 'Floor press', 0.9), v('Board_Press', '보드 프레스', 'Board press', 0.95), v('Close-Grip_Barbell_Bench_Press', '클로즈그립 벤치', 'Close-grip bench', 0.9)],
+  D: [v('Rack_Pulls', '랙 풀', 'Rack pull', 1), v('Deficit_Deadlift', '디피싯 데드', 'Deficit deadlift', 0.9), v('Sumo_Deadlift', '스모 데드', 'Sumo deadlift', 0.95)],
+}
+const varAt = (lift: Big3, n: number) => VARIANTS[lift][n % VARIANTS[lift].length]
+/** n번째 ME 변형의 목표 싱글: 지난번 그 변형 결과, 처음이면 1RM 90% × 비율 */
+const meTarget = (lift: Big3, p: LiftProgress, n: number, step: number) => {
+  const x = varAt(lift, n)
+  return p.me?.[x.id] ?? pctOf(p.oneRM, 0.9 * x.ratio, step)
+}
 const conjugate: Def = {
   id: 'conjugate',
   level: 2,
@@ -567,8 +590,8 @@ const conjugate: Def = {
   name: () => 'Conjugate (Westside)',
   desc: () =>
     L(
-      'ME 날은 그날 최고 싱글까지, DE 날은 50~60%로 빠르게 여러 세트. DE 무게는 3주 파동으로 올라가요. 원래는 ME에서 매주 변형 종목을 바꾸고 DE에 밴드·체인을 걸어요.',
-      'Max-effort days work up to a top single; dynamic-effort days do fast sets at 50–60% in a 3-week wave. The original rotates ME variations weekly and adds bands/chains on DE.',
+      'ME 날은 매주 바뀌는 변형 종목(박스 스쿼트·플로어 프레스·랙 풀 등)으로 그날 최고 싱글까지, DE 날은 50~60%로 빠르게 여러 세트. DE 무게는 3주 파동으로 올라가요. 원래는 DE에 밴드·체인을 걸어요.',
+      'Max-effort days work up to a top single on a variation that changes weekly (box squat, floor press, rack pull…); dynamic-effort days do fast sets at 50–60% in a 3-week wave. The original adds bands/chains on DE.',
     ),
   flow: () => L('ME 싱글 ↔ DE 스피드 세트', 'ME single ↔ DE speed sets'),
   phases: (lift) => [
@@ -579,30 +602,35 @@ const conjugate: Def = {
   canAdvance: true,
   advanceLabel: () => L('다음 날로', 'Next day'),
   nextWord: () => L('다음 날', 'Next day'),
-  init: (_l, oneRM, step) => {
-    const base = pctOf(oneRM, 0.9, step)
+  init: (l, oneRM, step) => {
+    const base = meTarget(l, { oneRM } as LiftProgress, 0, step)
     return { oneRM, stage: 1, stall: 0, count: 0, base, top: base, backoff: base }
   },
-  rebase: (l, p, oneRM, step) => ({ ...p, oneRM, base: conjugate.init(l, oneRM, step).base }),
+  // 1RM을 직접 바꾸면 변형 목표도 새 1RM 기준으로
+  rebase: (l, p, oneRM, step) => ({ ...p, oneRM, me: undefined, base: meTarget(l, { ...p, oneRM, me: undefined }, p.count ?? 0, step) }),
   sets: (lift, p, step) => {
-    if (p.stage === 1) return [{ type: 'T', weight: p.base ?? pctOf(p.oneRM, 0.9, step), reps: 1, rpe: true }]
+    if (p.stage === 1) return [{ type: 'T', weight: meTarget(lift, p, p.count ?? 0, step), reps: 1, rpe: true }]
     const d = DE[lift]
     return rep(d.sets, { type: 'N', weight: pctOf(p.oneRM, d.wave[(p.count ?? 0) % 3], step), reps: d.reps, rpe: false })
   },
-  after: (_l, p, done, step) => {
+  after: (lift, p, done, step) => {
     if (!anyDone(done)) return same(p)
+    const n = p.count ?? 0
     if (p.stage === 1) {
+      // 오늘 변형의 다음 목표를 기억하고, ME 목표(base)는 다음 ME 변형 것으로
       const t = lastRpe(done, 'T')
-      const base0 = p.base ?? p.top
-      const base = t && t.rpe !== undefined ? add(t.weight, (ME_STEP[String(t.rpe)] ?? 0) * step, step) : base0
-      return { next: { ...p, base, stage: 2 }, change: +(base - base0).toFixed(2), boChange: 0, advanced: true, newCycle: false }
+      const w0 = meTarget(lift, p, n, step)
+      const w = t && t.rpe !== undefined ? add(t.weight, (ME_STEP[String(t.rpe)] ?? 0) * step, step) : w0
+      const me = { ...p.me, [varAt(lift, n).id]: w }
+      return { next: { ...p, me, base: meTarget(lift, { ...p, me }, n + 1, step), stage: 2 }, change: +(w - w0).toFixed(2), boChange: 0, advanced: true, newCycle: false }
     }
-    return moved({ ...p, stage: 1, count: (p.count ?? 0) + 1 })
+    return moved({ ...p, stage: 1, count: n + 1 })
   },
   advance: (_l, p) => moved(p.stage === 1 ? { ...p, stage: 2 } : { ...p, stage: 1, count: (p.count ?? 0) + 1 }),
   heavy: (p) => p.stage === 1,
   topSet: true,
-  today: (lift, p) => (p.stage === 2 ? L(`파동 ${((p.count ?? 0) % 3) + 1}주 · ${Math.round(DE[lift].wave[(p.count ?? 0) % 3] * 100)}%`, `Wave wk ${((p.count ?? 0) % 3) + 1} · ${Math.round(DE[lift].wave[(p.count ?? 0) % 3] * 100)}%`) : ''),
+  variant: (lift, p) => (p.stage === 1 ? varAt(lift, p.count ?? 0) : null),
+  today: (lift, p) => (p.stage === 1 ? L(varAt(lift, p.count ?? 0).ko, varAt(lift, p.count ?? 0).en) : p.stage === 2 ? L(`파동 ${((p.count ?? 0) % 3) + 1}주 · ${Math.round(DE[lift].wave[(p.count ?? 0) % 3] * 100)}%`, `Wave wk ${((p.count ?? 0) % 3) + 1} · ${Math.round(DE[lift].wave[(p.count ?? 0) % 3] * 100)}%`) : ''),
   baseLabel: () => L('ME 목표', 'ME target'),
 }
 
@@ -805,7 +833,9 @@ export function roughE1rm(sets: DoneSet[]): number | null {
 }
 
 /** 저장된 세션 추정 1RM을 지금 공식으로 다시 계산 (예전 공식으로 저장된 기록·다른 기기 기록 맞춤) */
-export function recalcE1rm<T extends { sets: DoneSet[]; e1rm: number | null }>(ss: T): T {
+export function recalcE1rm<T extends { sets: DoneSet[]; e1rm: number | null; variant?: string }>(ss: T): T {
+  // 변형 종목 기록은 본 종목 추정 1RM에 안 넣는다
+  if (ss.variant) return ss.e1rm === null ? ss : { ...ss, e1rm: null }
   const e = sessionE1rm(ss.sets) ?? (ss.e1rm !== null ? roughE1rm(ss.sets) : null)
   return e === ss.e1rm ? ss : { ...ss, e1rm: e }
 }
@@ -831,5 +861,10 @@ export function phaseChip(prog: Program, lift: LiftKey, stage: number): string {
 }
 
 /** 기록 한 줄 꼬리표: 디로드 / 자유 운동 / 프로그램 단계 */
-export const sessionTag = (x: { deload: boolean; free?: boolean; vol?: boolean; program?: ProgramId; lift: LiftKey; stage: number }) =>
-  x.deload ? L('디로드', 'Deload') : x.vol ? L('볼륨 세트', 'Volume sets') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage)
+export const sessionTag = (x: { deload: boolean; free?: boolean; vol?: boolean; program?: ProgramId; lift: LiftKey; stage: number; variant?: string }) =>
+  x.deload ? L('디로드', 'Deload') : x.vol ? L('볼륨 세트', 'Volume sets') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage) + variantName(x)
+/** 기록에 남은 변형 종목 이름 (' · 박스 스쿼트') */
+const variantName = (x: { lift: LiftKey; variant?: string }) => {
+  const f = x.variant ? VARIANTS[asBig3(x.lift)].find((y) => y.id === x.variant) : undefined
+  return f ? ` · ${L(f.ko, f.en)}` : ''
+}

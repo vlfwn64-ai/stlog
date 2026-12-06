@@ -10,10 +10,11 @@ import type { Go } from '../App'
  * 전에 그 무게 이상을 든 적이 없으면 무게 신기록. 처음 하는 종목이면 없음 */
 function findPR(s: ReturnType<typeof useApp>, id: string) {
   const log = s.sessions.find((x) => x.id === id)
-  if (!log) return null
+  // 변형 종목은 본 종목 PR과 비교하지 않는다
+  if (!log || log.variant) return null
   const i = s.sessions.indexOf(log)
   const prevSets = s.sessions
-    .filter((x, j) => x.lift === log.lift && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
+    .filter((x, j) => x.lift === log.lift && !x.variant && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
     .flatMap((x) => x.sets.filter((r) => r.done && r.type !== 'W' && r.rpe !== 'fail').map((r) => ({ w: r.weight, n: r.reps })))
   const prevTests = s.tests.filter((t) => t.lift === log.lift && t.date <= log.date).flatMap((t) => t.attempts.filter((a) => a.ok).map((a) => ({ w: a.weight, n: 1 })))
   const prev = [...prevSets, ...prevTests]
