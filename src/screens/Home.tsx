@@ -5,7 +5,7 @@ import type { Big3, LiftKey } from '../logic/program'
 import { atTest, groupSets, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState, SetRow } from '../store'
 import { daySlotOf, hasOhp, planOf, progOf, step as stepOf, today, useApp } from '../store'
-import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
+import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText, typeName } from '../theme'
 import { Elapsed } from './Etc'
 import { Confirm, HomeChart, PillTabs, RangeTabs, Sheet, ts } from '../ui'
 import { createPortal } from 'react-dom'
@@ -621,8 +621,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 rows={plan.slot.lifts.map((k) => [L(TH[k].name, TH[k].title), planText(s, k)])}
                 warn={
                   s.settings.weekPlan
-                    ? L(`하면 이번 주 다음 계획에서 ${TH[offPlan].name}를 빼요.`, `If you do, ${TH[offPlan].title} comes off its next planned day this week.`)
-                    : L(`하면 ${TH[offPlan].name}가 있는 날로 계획을 다시 맞춰요.`, `If you do, the plan moves to the day with ${TH[offPlan].title}.`)
+                    ? L(`이번 주 다음 계획에서 ${TH[offPlan].name}를 빼요.`, `${TH[offPlan].title} comes off its next planned day this week.`)
+                    : L(`${TH[offPlan].name}가 있는 날로 계획을 다시 맞춰요.`, `The plan moves to the day with ${TH[offPlan].title}.`)
                 }
                 cta={L('그래도 하기', 'Do it anyway')}
                 onCancel={() => setOffPlan(null)}
@@ -830,15 +830,25 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
 }
 
 /** 카드에 보일 이번 훈련 (테스트 날이면 null) */
-/** 계획 경고창 한 줄: 그 종목 오늘 처방 전체 (예: 70kg × 5 × 3) */
-function planText(s: AppState, k: LiftKey): string {
+/** 계획 경고창 값: 그 종목 오늘 처방을 세트 종류마다 한 줄씩 (예: 탑세트 95kg × 5 / 백오프 80kg × 5 × 3) */
+function planText(s: AppState, k: LiftKey): ReactNode {
   const prog = progOf(s)
   const p = s.lifts[k]
   if (atTest(prog, p)) return L('1RM 테스트', '1RM test')
   const u = s.settings.unit
-  return groupSets(prog.sets(k, p, stepOf(s)))
-    .map((x) => `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}`)
-    .join(', ')
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 0' }}>
+      {groupSets(prog.sets(k, p, stepOf(s))).map((x, i) => (
+        <span key={i}>
+          {x.type !== 'N' && <span style={{ color: 'var(--sub)', fontWeight: 600, marginRight: 6 }}>{typeName(x.type)}</span>}
+          {fmt(x.weight)}
+          {u} × {x.reps}
+          {x.type === 'A' ? '+' : ''}
+          {x.count > 1 ? ` × ${x.count}` : ''}
+        </span>
+      ))}
+    </span>
+  )
 }
 
 export function mainText(s: AppState, k: LiftKey): string | null {
