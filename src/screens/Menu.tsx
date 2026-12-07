@@ -234,20 +234,6 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.sound === false ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ sound: v === L('켬', 'On') })} minWidth={52} height={38} />
           </div>
         </Section>
-        <Section title={L('데이터·계정', 'Data & account')}>
-          <Row label={L('기록 내보내기', 'Export log')} value="CSV ›" onClick={() => downloadCsv(s)} />
-          {cloudReady && cloud.session && (
-            <Row label={L('계정', 'Account')} value={`${providerOf(cloud.session) === 'kakao' ? L('카카오로 로그인됨', 'Signed in with Kakao') : L('Google로 로그인됨', 'Signed in with Google')} ›`} onClick={() => setPop('account')} />
-          )}
-          {cloudReady && cloud.session && <Row label={L('로그아웃', 'Sign out')} value="›" onClick={() => setPop('reset')} color="#D92B3A" />}
-          {cloudReady && !cloud.session && cloud.guest && (
-            <>
-              <Row label={L('계정', 'Account')} value={`${L('게스트 · 로그인하기', 'Guest · Sign in')} ›`} onClick={() => setPop('login')} />
-              <Row label={L('게스트 끝내기', 'Leave guest mode')} value="›" onClick={() => setPop('endGuest')} color="#D92B3A" />
-            </>
-          )}
-          {admin && <Row label={L('관리자', 'Admin')} value={`${L('사용자 기록', 'User data')} ›`} onClick={() => go({ name: 'admin' })} />}
-        </Section>
         <Section title={L('도움', 'Help')}>
           <Row label={L('도움말·정보', 'Help & info')} value="›" onClick={() => setHub('help')} />
         </Section>
@@ -273,6 +259,20 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             </span>
             <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.friendsOff ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ friendsOff: v === L('끔', 'Off') })} minWidth={52} height={38} />
           </div>
+        </Section>
+        <Section title={L('데이터·계정', 'Data & account')}>
+          <Row label={L('기록 내보내기', 'Export log')} value="CSV ›" onClick={() => downloadCsv(s)} />
+          {cloudReady && cloud.session && (
+            <Row label={L('계정', 'Account')} value={`${providerOf(cloud.session) === 'kakao' ? L('카카오로 로그인됨', 'Signed in with Kakao') : L('Google로 로그인됨', 'Signed in with Google')} ›`} onClick={() => setPop('account')} />
+          )}
+          {cloudReady && cloud.session && <Row label={L('로그아웃', 'Sign out')} value="›" onClick={() => setPop('reset')} color="#D92B3A" />}
+          {cloudReady && !cloud.session && cloud.guest && (
+            <>
+              <Row label={L('계정', 'Account')} value={`${L('게스트 · 로그인하기', 'Guest · Sign in')} ›`} onClick={() => setPop('login')} />
+              <Row label={L('게스트 끝내기', 'Leave guest mode')} value="›" onClick={() => setPop('endGuest')} color="#D92B3A" />
+            </>
+          )}
+          {admin && <Row label={L('관리자', 'Admin')} value={`${L('사용자 기록', 'User data')} ›`} onClick={() => go({ name: 'admin' })} />}
         </Section>
         <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.6{PREVIEW ? L(' · 미리보기 (서버에 저장 안 됨)', ' · Preview (not saved to server)') : ''}</div>
       </main>
