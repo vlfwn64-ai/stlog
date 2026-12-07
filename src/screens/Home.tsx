@@ -617,7 +617,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               <Confirm
                 lift={offPlan}
                 eyebrow={plan.slot.name()}
-                title={L(`${TH[offPlan].name}는 ${plan.started ? '오늘' : '다음'} 계획에 없어요`, `${TH[offPlan].title} isn't in ${plan.started ? "today's" : 'the next'} plan`)}
+                title={L(`${TH[offPlan].name}는 ${plan.started ? '오늘' : '이번'} 계획에 없어요`, `${TH[offPlan].title} isn't in ${plan.started ? "today's" : 'this'} plan`)}
                 rows={plan.slot.lifts.map((k) => [L(TH[k].name, TH[k].title), planText(s, k)])}
                 warn={
                   s.settings.weekPlan
