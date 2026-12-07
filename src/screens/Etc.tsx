@@ -169,7 +169,7 @@ export function EtcLift({ go, enter, slide }: { go: Go; enter?: boolean; slide?:
         if (dx > 60 && Math.abs(dx) > Math.abs(dy) * 1.5)
           go({
             name: "lift",
-            lift: tabLifts()[tabLifts().length - 1],
+            lift: tabLifts(s, 'E').slice(-1)[0],
             from: "left",
           });
       }}
@@ -268,7 +268,7 @@ let swipeStart: { x: number; y: number } | null = null;
 /** 종목 카드 위쪽 탭: Bench · Deadlift · Squat · OHP · ETC.
  * 탭 줄 전체를 지금 종목 색으로 채우고, 지금 종목만 흰 탭(아래 카드와 이어짐), 나머지는 흰 글씨. 뒤로가기 없음: 카드를 아래로 내려 닫는다 */
 export function LiftTabs({ cur, go }: { cur: LiftKey | "E"; go: Go }) {
-  const order = [...tabLifts(), "E" as const];
+  const order = [...tabLifts(useApp(), cur), "E" as const];
   const band = cur === "E" ? ETC_TH : TH[cur];
   return (
     <header style={{ padding: "2px 14px 0", background: band.acc }}>

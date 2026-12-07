@@ -103,7 +103,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const otherLive = !!s.active && !live
   const prog = progOf(s)
   /** 위쪽 탭: OHP를 처방하는 프로그램이면 B · D · S · OHP */
-  const tabs = tabLifts()
+  const tabs = tabLifts(s, lift)
   // OHP 1RM을 아직 안 정했으면 처음 들어올 때 다이얼로 묻는다
   const [askRm, setAskRm] = useState(lift === 'O' && !s.settings.ohpRmSet)
   /** 주 1회 종목을 이번 주에 이미 했으면 오늘은 볼륨 세트 (처방은 그대로 다음 주로) */

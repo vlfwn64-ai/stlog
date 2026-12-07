@@ -285,7 +285,12 @@ export function aligned(s: AppState): AppState {
 export const hasOhp = (s: AppState) => programOf(s.settings.program).ohp
 
 /** 종목 화면 위쪽 탭 순서: Bench · Deadlift · Squat · OHP (OHP는 프로그램과 상관없이 늘 탭에) */
-export const tabLifts = (): LiftKey[] => ['B', 'D', 'S', 'O']
+export function tabLifts(s?: AppState, cur?: LiftKey | 'E'): LiftKey[] {
+  const all: LiftKey[] = ['B', 'D', 'S', 'O']
+  // 오늘 계획이 있으면 계획 종목(과 지금 보는·기록 중인 종목)만 탭에 남긴다
+  const plan = s ? daySlotOf(s).slot.lifts : []
+  return s && plan.length ? all.filter((k) => plan.includes(k) || k === cur || s.active?.lift === k) : all
+}
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)
