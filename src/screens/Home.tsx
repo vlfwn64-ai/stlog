@@ -402,7 +402,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
 
   const [daysOpen, setDaysOpen] = useState(false)
   const plan = daySlotOf(s)
-  /** 오늘 날에 없는 종목 칸은 흐리게 (지금 기록 중이면 그대로) */
+  /** 오늘 날에 없는 종목 칸 (지금 기록 중이면 그대로) */
   const dim = (k: LiftKey) => !plan.slot.lifts.includes(k) && s.active?.lift !== k
   /** 종목 칸: 누른 칸과 상관없이 카드가 아래에서 올라온다 */
   /** 오늘 계획에 없는 종목을 누르면 먼저 묻는다 */
@@ -597,7 +597,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
             {PREVIEW && <PreviewTag />}
           </h2>
-          {/* 요일 템플릿: 오늘 할 날의 종목만 진하게 */}
+          {/* 요일 템플릿: 오늘 할 날에 없는 종목 칸은 회색 바탕 + 종목색 글씨 */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontSize: 14, fontWeight: 600 }}>
             {/* 누르면 훈련 요일 바꾸기 */}
             <button onClick={() => setDaysOpen(true)} aria-label={L('훈련 요일 바꾸기', 'Change training days')} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, padding: '4px 0' }}>
@@ -645,7 +645,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               <button
                 key={k}
                 onClick={() => tryOpen(k)}
-                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140, opacity: dim(k) ? 0.4 : 1 }}
+                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140, ...(dim(k) ? { background: 'var(--fill2)', color: TH[k].text } : {}) }}
               >
                 <CardFace k={k} est={cardEst(s, k)} live={s.active?.lift === k} main={mainText(s, k)} />
               </button>
@@ -654,14 +654,13 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           {/* OHP는 늘 있다: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄) */}
           <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
             <HalfCard
-              bg={TH.O.acc}
-              fg={TH.O.on}
+              bg={dim('O') ? 'var(--fill2)' : TH.O.acc}
+              fg={dim('O') ? TH.O.text : TH.O.on}
               name="OHP"
               small={s.active?.lift === 'O' ? L('기록 중', 'In progress') : ohp.small}
               big={ohp.big}
               height={fit >= 2 ? 56 : 64}
               label={L('OHP 훈련', 'OHP workout')}
-              dim={dim('O')}
               onClick={() => tryOpen('O')}
             />
             <HalfCard
@@ -853,9 +852,9 @@ function ohpCard(s: AppState): { small: string; big: string } {
 }
 
 /** 홈 반쪽 칸 (OHP · ETC): 이름 | 작은 글씨 / 큰 글씨 */
-function HalfCard({ bg, fg, name, small, big, height, label, arrow, dim, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; dim?: boolean; onClick: () => void }) {
+function HalfCard({ bg, fg, name, small, big, height, label, arrow, onClick }: { bg: string; fg: string; name: string; small: string; big: ReactNode; height: number; label: string; arrow?: boolean; onClick: () => void }) {
   return (
-    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0, opacity: dim ? 0.4 : 1 }}>
+    <button className="half" aria-label={label} onClick={onClick} style={{ minHeight: height, borderRadius: 16, background: bg, color: fg, padding: HALF_PAD, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', minWidth: 0 }}>
       <HalfFace name={name} small={small} big={big} fg={fg} arrow={arrow} />
     </button>
   )
