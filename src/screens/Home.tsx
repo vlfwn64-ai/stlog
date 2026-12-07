@@ -2,7 +2,7 @@ import { L, dayTitle, monthTitle, setsLabel, weekHead } from '../i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Big3, LiftKey } from '../logic/program'
-import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
+import { atTest, groupSets, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState, SetRow } from '../store'
 import { daySlotOf, hasOhp, planOf, progOf, step as stepOf, today, useApp } from '../store'
 import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
@@ -617,11 +617,13 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               <Confirm
                 lift={offPlan}
                 eyebrow={plan.slot.name()}
-                title={L(`${offPlan === 'O' ? 'OHP' : offPlan}는 ${plan.started ? '오늘' : '다음'} 계획에 없어요`, `${offPlan === 'O' ? 'OHP' : offPlan} isn't in ${plan.started ? "today's" : 'the next'} plan`)}
-                rows={[
-                  [L('계획', 'Plan'), plan.slot.lifts.map((k) => (k === 'O' ? 'OHP' : k)).join(' · ') || '–'],
-                  [L('하면', 'If you do'), s.settings.weekPlan ? L('이번 주 다음 계획에서 이 종목을 빼요', 'It comes off its next planned day this week') : L('이 종목이 있는 날로 계획을 다시 맞춰요', 'The plan moves to the day with this lift')],
-                ]}
+                title={L(`${TH[offPlan].name}는 ${plan.started ? '오늘' : '다음'} 계획에 없어요`, `${TH[offPlan].title} isn't in ${plan.started ? "today's" : 'the next'} plan`)}
+                rows={plan.slot.lifts.map((k) => [L(TH[k].name, TH[k].title), planText(s, k)])}
+                warn={
+                  s.settings.weekPlan
+                    ? L(`하면 이번 주 다음 계획에서 ${TH[offPlan].name}를 빼요.`, `If you do, ${TH[offPlan].title} comes off its next planned day this week.`)
+                    : L(`하면 ${TH[offPlan].name}가 있는 날로 계획을 다시 맞춰요.`, `If you do, the plan moves to the day with ${TH[offPlan].title}.`)
+                }
                 cta={L('그래도 하기', 'Do it anyway')}
                 onCancel={() => setOffPlan(null)}
                 onOk={() => {
@@ -828,6 +830,17 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
 }
 
 /** 카드에 보일 이번 훈련 (테스트 날이면 null) */
+/** 계획 경고창 한 줄: 그 종목 오늘 처방 전체 (예: 70kg × 5 × 3) */
+function planText(s: AppState, k: LiftKey): string {
+  const prog = progOf(s)
+  const p = s.lifts[k]
+  if (atTest(prog, p)) return L('1RM 테스트', '1RM test')
+  const u = s.settings.unit
+  return groupSets(prog.sets(k, p, stepOf(s)))
+    .map((x) => `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}`)
+    .join(', ')
+}
+
 export function mainText(s: AppState, k: LiftKey): string | null {
   const prog = progOf(s)
   const p = s.lifts[k]
