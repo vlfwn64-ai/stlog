@@ -140,7 +140,8 @@ export function finishWorkout(): string | null {
 
 /** 요일 템플릿: 오늘 할 날을 다음 날로 넘긴다 */
 export function skipDay() {
-  setState((x) => aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) + 1 } : { dayShift: (x.dayShift ?? 0) + 1 }), daySkip: (x.daySkip ?? 0) + 1 }))
+  // 이미 넘긴 상태에선 더 넘기지 않는다 (오늘/이전 날로로 되돌린 뒤에)
+  setState((x) => x.daySkip ? x : aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) + 1 } : { dayShift: (x.dayShift ?? 0) + 1 }), daySkip: (x.daySkip ?? 0) + 1 }))
 }
 
 /** '다음 날로'를 되돌린다 (훈련하기 전까지만) */
@@ -578,4 +579,9 @@ export function logWeight(w: number) {
     const body = x.settings.body ?? { sex: 'm' as const, height: 175, weight: w }
     return { ...x, weightLog: log, settings: { ...x.settings, body: { ...body, weight: w } } }
   })
+}
+
+/** 넘긴 걸 모두 되돌려 오늘 계획으로 */
+export function backToday() {
+  setState((x) => (x.daySkip ? aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) - x.daySkip } : { dayShift: (x.dayShift ?? 0) - x.daySkip }), daySkip: 0 }) : x))
 }

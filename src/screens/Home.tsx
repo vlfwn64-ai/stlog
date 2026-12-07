@@ -15,7 +15,7 @@ import { PREVIEW } from '../config'
 import type { Go, Tab, Route } from '../App'
 import { FriendsTab } from './Friends'
 import { pendingInvite } from '../friends'
-import { prevDay, skipDay } from '../actions'
+import { backToday, prevDay, skipDay } from '../actions'
 import { GrowthTiers, HomeTierBig, TierSheet, liftTier, overallTier } from './Tier'
 import DaySheet from './DaySheet'
 import Menu, { TrainDaysSheet } from './Menu'
@@ -642,7 +642,12 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 ‹ {L('이전 날로', 'Back')}
               </button>
             )}
-            <button onClick={skipDay} style={{ marginLeft: s.daySkip ? 0 : 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px' }}>
+            {!!s.daySkip && (
+              <button onClick={backToday} style={{ fontSize: 13, fontWeight: 700, padding: '4px 8px' }}>
+                {L('오늘', 'Today')}
+              </button>
+            )}
+            <button onClick={skipDay} disabled={!!s.daySkip} style={{ marginLeft: s.daySkip ? 0 : 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px', opacity: s.daySkip ? 0.35 : 1 }}>
               {L('다음 날로', 'Next day')} ›
             </button>
           </div>
