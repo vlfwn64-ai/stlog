@@ -647,9 +647,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             </button>
           </div>
           )}
-          {/* 계획에 없는 종목은 숨기고 오늘 할 종목과 ETC만 남긴다 */}
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${CARD_ORDER.filter((k) => !dim(k)).length || 1}, 1fr)`, gap: 8 }}>
-            {CARD_ORDER.filter((k) => !dim(k)).map((k) => (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            {CARD_ORDER.map((k) => (
               <button
                 key={k}
                 onClick={() => tryOpen(k)}
@@ -660,8 +659,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             ))}
           </div>
           {/* OHP는 늘 있다: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄) */}
-          <div style={{ marginTop: CARD_ORDER.every(dim) ? 0 : 8, display: 'grid', gridTemplateColumns: `repeat(${dim('O') ? 1 : 2}, minmax(0, 1fr))`, gap: 8 }}>
-            {!dim('O') && <HalfCard
+          <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            <HalfCard
               bg={dim('O') ? 'var(--fill2)' : TH.O.acc}
               fg={dim('O') ? TH.O.text : TH.O.on}
               name="OHP"
@@ -670,7 +669,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               height={fit >= 2 ? 56 : 64}
               label={L('OHP 훈련', 'OHP workout')}
               onClick={() => tryOpen('O')}
-            />}
+            />
             <HalfCard
               bg={ETC_TH.acc}
               fg={ETC_TH.on}
