@@ -99,6 +99,9 @@ describe('내 주간 표', () => {
     // 비워 둔 화요일에 한 건 아무것도 안 뺌
     const q = planDates([{ date: '2026-12-08', program: 'ss', lift: 'D' as const }], 'ss', 0, '2026-12-08', '2026-12-13', undefined, W)
     expect(q.get('2026-12-09')).toEqual(['D'])
+    // 토요일에 S를 해도 다음 주 월요일 S는 그대로
+    const r = planDates([{ date: '2026-12-12', program: 'ss', lift: 'S' as const }], 'ss', 0, '2026-12-12', '2026-12-20', undefined, W)
+    expect(r.get('2026-12-14')).toEqual(['S', 'B'])
   })
   it('템플릿으로 한 주 시작 표', () => {
     expect(weekOf([], 'ss', 0, '2026-12-07')).toEqual([[], ['S', 'B', 'D'], [], ['S', 'O'], [], ['S', 'B', 'D'], []])

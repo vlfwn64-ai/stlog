@@ -102,14 +102,14 @@ export function planDates(
     out.set(ymd(d), days[j++ % days.length].lifts)
   }
   if (custom) {
-    // 계획에 없는 요일에 미리 한 종목은 그 뒤 한 주 안의 첫 계획에서 뺀다
+    // 계획에 없는 요일에 미리 한 종목은 같은 주(일요일까지) 남은 첫 계획에서만 뺀다
     const from = plusDays(today, -6)
     for (const x of sessions) {
       if (!x.lift || x.free || x.program !== prog || x.date < from || x.date > today) continue
       // 계획 없는 요일(모든 종목 열림)에 한 건 계획에서 안 뺀다
       const c = contentAt(custom, new Date(x.date + 'T12:00:00').getDay(), shift)
       if (!c.length || c.includes(x.lift)) continue
-      const hit = [...out.keys()].find((k) => k > x.date && k <= plusDays(x.date, 6) && out.get(k)?.includes(x.lift as LiftKey))
+      const hit = [...out.keys()].find((k) => k > x.date && k <= plusDays(x.date, (7 - new Date(x.date + 'T12:00:00').getDay()) % 7) && out.get(k)?.includes(x.lift as LiftKey))
       if (!hit) continue
       const rest = (out.get(hit) as LiftKey[]).filter((k) => k !== x.lift)
       if (rest.length) out.set(hit, rest)

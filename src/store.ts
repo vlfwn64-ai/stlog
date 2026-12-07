@@ -301,7 +301,11 @@ export function daySlotOf(s: AppState) {
   const prog = progOf(s).id
   const t = today()
   const w = s.settings.weekPlan
-  return w ? customSlot(w, t, s.sessions.some((x) => x.date === t && x.program === prog && !x.free), s.weekShift ?? 0) : todaySlot(s.sessions, prog, s.dayShift ?? 0, t)
+  if (!w) return todaySlot(s.sessions, prog, s.dayShift ?? 0, t)
+  const c = customSlot(w, t, s.sessions.some((x) => x.date === t && x.program === prog && !x.free), s.weekShift ?? 0)
+  // 이번 주에 이미 미리 한 종목이라 오늘 계획에서 빠졌으면 오늘은 모든 칸 열림
+  if (!c.started) c.slot.lifts = planDates(s.sessions, prog, s.weekShift ?? 0, t, t, trainDaysOf(s), w).get(t) ?? []
+  return c
 }
 /** 앞으로의 계획 (오늘부터 until까지 날짜 → 종목) */
 export const planOf = (s: AppState, until: string) => planDates(s.sessions, progOf(s).id, (s.settings.weekPlan ? s.weekShift : s.dayShift) ?? 0, today(), until, trainDaysOf(s), s.settings.weekPlan)
