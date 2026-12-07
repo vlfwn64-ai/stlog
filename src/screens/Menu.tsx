@@ -234,9 +234,6 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.sound === false ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ sound: v === L('켬', 'On') })} minWidth={52} height={38} />
           </div>
         </Section>
-        <Section title={L('도움', 'Help')}>
-          <Row label={L('도움말·정보', 'Help & info')} value="›" onClick={() => setHub('help')} />
-        </Section>
         {/* 아직 다듬는 중인 기능: 켜 두어도 처방은 안 바뀌고, 언제든 끌 수 있다 */}
         <Section title={L('실험실', 'Labs')}>
           <div style={{ minHeight: 48, padding: '6px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -259,6 +256,9 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             </span>
             <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.friendsOff ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ friendsOff: v === L('끔', 'Off') })} minWidth={52} height={38} />
           </div>
+        </Section>
+        <Section title={L('도움', 'Help')}>
+          <Row label={L('도움말·정보', 'Help & info')} value="›" onClick={() => setHub('help')} />
         </Section>
         <Section title={L('데이터·계정', 'Data & account')}>
           <Row label={L('기록 내보내기', 'Export log')} value="CSV ›" onClick={() => downloadCsv(s)} />
