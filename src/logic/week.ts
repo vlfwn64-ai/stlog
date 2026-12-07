@@ -162,7 +162,8 @@ export function contentAt(plan: WeekPlan, wd: number, shift: number): LiftKey[] 
 export function customSlot(plan: WeekPlan, today: string, started: boolean, shift = 0): { i: number; slot: DaySlot; started: boolean } {
   const wd = new Date(today + 'T12:00:00').getDay()
   const from = (((wd + shift) % 7) + 7) % 7
-  return { i: wd, slot: { name: () => WEEKDAY()[from], lifts: plan[from] ?? [] }, started }
+  // 훈련을 마친 뒤엔 옮겨 했더라도 이름은 오늘 요일
+  return { i: wd, slot: { name: () => WEEKDAY()[started ? wd : from], lifts: plan[from] ?? [] }, started }
 }
 
 /** 처방 상태를 그 날 종류에 맞춘다. Texas는 줄(stage), RTS는 블록 안 날(count, 앞으로만 넘겨 블록이 끝나지 않게 되돌리지 않음) */
