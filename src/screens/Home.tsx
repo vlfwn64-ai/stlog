@@ -271,8 +271,20 @@ const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
 ]
 
 /** 미리보기 빌드 표시 */
+/** 미리보기(베타) 표시. 누르면 캐시를 건너뛰고 최신 버전으로 새로고침 (Pages가 index.html을 몇 분 캐시해서) */
 export function PreviewTag() {
-  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 700, lineHeight: '20px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>
+  const build = import.meta.env.VITE_BUILD as string | undefined
+  return (
+    <button
+      onClick={() => location.replace(`${import.meta.env.BASE_URL}?v=${Date.now()}`)}
+      aria-label={L('미리보기 최신 버전으로 새로고침', 'Reload the latest preview')}
+      style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 700, lineHeight: '20px', alignSelf: 'center', display: 'inline-flex', gap: 4 }}
+    >
+      {L('미리보기', 'Preview')}
+      {build && <span style={{ fontWeight: 500 }}>{build}</span>}
+      <span aria-hidden="true">↻</span>
+    </button>
+  )
 }
 
 /** 시트·팝업·새 페이지(프로그램 자세히 등) 안에서 민 건 탭 넘기기로 안 본다 */
