@@ -166,7 +166,7 @@ export function customSlot(plan: WeekPlan, today: string, started: boolean, shif
     if (!plan[i]?.length) continue
     // 이름은 지금 할 내용이 원래 있던 요일 (넘겼으면 '수요일 것'을 월요일에)
     const from = days[(((days.indexOf(i) + shift) % days.length) + days.length) % days.length]
-    return { i, slot: { name: () => (from === i ? WEEKDAY()[i] : L(`${WEEKDAY()[from]} 것`, `${WEEKDAY()[from]}'s`)), lifts: contentAt(plan, i, shift) }, started: started && n === 0 }
+    return { i, slot: { name: () => WEEKDAY()[from], lifts: contentAt(plan, i, shift) }, started: started && n === 0 }
   }
   return { i: wd, slot: { name: () => L('쉬는 주', 'Rest week'), lifts: [] }, started: false }
 }

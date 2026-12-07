@@ -116,7 +116,7 @@ it('내 주간 표도 다음 날로: 다음 훈련 요일 것을 당겨 오고 �
   expect(contentAt(W, 5, 1)).toEqual(['S', 'B'])
   const s = customSlot(W, '2026-12-07', false, 1)
   expect(s.slot.lifts).toEqual(['D'])
-  expect(s.slot.name()).toBe('수요일 것')
+  expect(s.slot.name()).toBe('수요일')
   const p = planDates([], 'ss', 1, '2026-12-07', '2026-12-11', undefined, W)
   expect([...p.values()]).toEqual([['D'], ['S', 'O'], ['S', 'B']])
 })

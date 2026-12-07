@@ -602,7 +602,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontSize: 14, fontWeight: 600 }}>
             {/* 누르면 훈련 요일 바꾸기 */}
             <button onClick={() => setDaysOpen(true)} aria-label={L('훈련 요일 바꾸기', 'Change training days')} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, padding: '4px 0' }}>
-              <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('다음', 'Next')}</span>
+              <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('이번', 'This')}</span>
               <span>{plan.slot.name()}</span>
               <span style={{ display: 'flex', gap: 4 }}>
                 {plan.slot.lifts.map((k) => (
