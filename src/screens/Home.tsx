@@ -597,7 +597,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
             {PREVIEW && <PreviewTag />}
           </h2>
-          {/* 요일 템플릿: 오늘 할 날에 없는 종목 칸은 회색 바탕 + 종목색 글씨 */}
+          {/* 요일 템플릿: 오늘 할 날에 없는 종목 칸은 회색 바탕 + 종목색 글씨. 자유 기록은 내 주간 표가 있을 때만 */}
+          {(progOf(s).id !== 'free' || !!s.settings.weekPlan) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontSize: 14, fontWeight: 600 }}>
             {/* 누르면 훈련 요일 바꾸기 */}
             <button onClick={() => setDaysOpen(true)} aria-label={L('훈련 요일 바꾸기', 'Change training days')} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, padding: '4px 0' }}>
@@ -630,16 +631,16 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 }}
               />
             )}
-            {!!s.daySkip && !s.settings.weekPlan && (
+            {!!s.daySkip && (
               <button onClick={prevDay} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 8px' }}>
                 ‹ {L('이전 날로', 'Back')}
               </button>
             )}
-            {/* 내 주간 표는 요일로 정해져서 건너뛰기 없음 */}
-            {!s.settings.weekPlan && <button onClick={skipDay} style={{ marginLeft: s.daySkip ? 0 : 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px' }}>
+            <button onClick={skipDay} style={{ marginLeft: s.daySkip ? 0 : 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px' }}>
               {L('다음 날로', 'Next day')} ›
-            </button>}
+            </button>
           </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {CARD_ORDER.map((k) => (
               <button

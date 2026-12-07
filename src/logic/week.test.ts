@@ -108,3 +108,15 @@ it('템플릿: 오늘 날에 없는 종목을 하면 그 종목이 있는 날로
   expect(shiftFor('stlog', 0, 'O')).toBe(0) // 어느 날에도 없으면 그대로
   expect(shiftFor('531', 0, 'S')).toBe(3)
 })
+
+import { contentAt } from './week'
+it('내 주간 표도 다음 날로: 다음 훈련 요일 것을 당겨 오고 계획이 한 칸씩 밀림', () => {
+  const W = [[], ['S', 'B'], [], ['D'], [], ['S', 'O'], []] as ('S' | 'B' | 'D' | 'O')[][]
+  expect(contentAt(W, 1, 1)).toEqual(['D'])
+  expect(contentAt(W, 5, 1)).toEqual(['S', 'B'])
+  const s = customSlot(W, '2026-12-07', false, 1)
+  expect(s.slot.lifts).toEqual(['D'])
+  expect(s.slot.name()).toBe('수요일 것')
+  const p = planDates([], 'ss', 1, '2026-12-07', '2026-12-11', undefined, W)
+  expect([...p.values()]).toEqual([['D'], ['S', 'O'], ['S', 'B']])
+})

@@ -14,7 +14,7 @@ import { platesOf } from '../plates'
 import { OhpRmSheet } from './Ohp'
 import { PreviewTag } from './Home'
 import type { Body } from '../store'
-import { DayChips, LevelTabs, ProgramCards } from './ProgramPicker'
+import { DayChips, FreeStart, LevelTabs, ProgramCards } from './ProgramPicker'
 import { GEAR, aligned, allGear, progOf, setState, today, trainDaysOf, useApp } from '../store'
 import type { AppState } from '../store'
 import { TRAIN_DAYS, weekOf } from '../logic/week'
@@ -111,7 +111,7 @@ export function TrainDaysSheet({ onClose }: { onClose: () => void }) {
         )}
         <button
           onClick={() => {
-            setState((x: AppState) => aligned({ ...x, settings: { ...x.settings, weekPlan: mine ? plan : undefined } }))
+            setState((x: AppState) => aligned({ ...x, settings: { ...x.settings, weekPlan: mine ? plan : undefined }, weekShift: 0, daySkip: 0 }))
             onClose()
           }}
           style={{ ...saveBtn, flex: 1 }}
@@ -200,7 +200,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
           <Row label={L('내 정보', 'About me')} value={st.body ? `${st.body.height}cm · ${fmt(st.body.weight)}${u} ›` : `${L('입력', 'Add')} ›`} onClick={() => open('body')} />
         </Section>
         <Section title={L('운동 환경', 'Training')}>
-          <Row label={L('프로그램', 'Program')} value={`${levelName(prog.level)} · ${prog.name()} ›`} onClick={() => open('program')} />
+          <Row label={L('프로그램', 'Program')} value={`${prog.id === 'free' ? prog.name() : `${levelName(prog.level)} · ${prog.name()}`} ›`} onClick={() => open('program')} />
           <Row label={L('주간 계획', 'Weekly plan')} value={`${st.weekPlan ? L('내 표', 'Custom') + ' · ' + daysText(st.weekPlan.flatMap((ls, i) => (ls.length ? [i] : []))) : daysText(trainDaysOf(s))} ›`} onClick={() => open('days')} />
           {prog.id === 'stlog' && (
             <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -500,6 +500,13 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             onChange={(id) => {
               setPick(id)
               setPickDays(TRAIN_DAYS[id])
+            }}
+          />
+          <FreeStart
+            disabled={prog.id === 'free' || !!s.active}
+            onClick={() => {
+              setProgram('free')
+              setPop(null)
             }}
           />
           {pick !== prog.id && !s.active && (

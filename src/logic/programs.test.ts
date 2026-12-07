@@ -18,8 +18,15 @@ describe('추천 수준', () => {
 })
 
 describe('프로그램 목록', () => {
+  it('자유 기록: 지난번 가장 무거운 본세트 무게를 기억', () => {
+    const pr = programOf('free')
+    const p = pr.init('S', 100, 2.5)
+    expect(pr.sets('S', p, 2.5).map((x) => `${x.weight}x${x.reps}`)).toEqual(['70x5', '70x5', '70x5'])
+    const r = pr.after('S', p, [{ type: 'N', weight: 80, reps: 3, done: true }, { type: 'N', weight: 90, reps: 1, done: true }, { type: 'N', weight: 100, reps: 1, done: false }], 2.5)
+    expect(r.next.top).toBe(90)
+  })
   it('초급 3 · 중급 4 · 고급 3, 수준마다 추천 하나', () => {
-    expect(PROGRAMS).toHaveLength(10)
+    expect(PROGRAMS).toHaveLength(11) // + 자유 기록 (수준 목록에는 없음)
     expect([0, 1, 2].map((lv) => byLevel(lv as 0 | 1 | 2).length)).toEqual([3, 4, 3])
     for (const lv of [0, 1, 2] as const) expect(byLevel(lv).filter((x) => x.rec)).toHaveLength(1)
   })
@@ -270,7 +277,7 @@ describe('저장된 추정 1RM 다시 계산', () => {
 
 describe('OHP', () => {
   it('OHP가 메인인 프로그램만 ohp', () => {
-    expect(PROGRAMS.filter((x) => x.ohp).map((x) => x.id)).toEqual(['ss', 'linear', 'gzclp', 'texas', '531'])
+    expect(PROGRAMS.filter((x) => x.ohp).map((x) => x.id)).toEqual(['ss', 'linear', 'gzclp', 'texas', '531', 'free'])
   })
   it('OHP는 벤치처럼 상체로 계산 (StrongLifts 5×5, 성공 +S)', () => {
     const pr = programOf('linear')

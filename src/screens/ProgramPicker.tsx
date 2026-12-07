@@ -10,6 +10,15 @@ import { TH } from '../theme'
 import { weekHead } from '../i18n'
 
 /** 훈련 요일 고르기: 월요일부터, 누르면 켜고 끔 (하나는 남김) */
+/** 프로그램 목록 아래 글씨 버튼: 프로그램 없이 자유 기록으로 시작 */
+export function FreeStart({ disabled, onClick }: { disabled?: boolean; onClick: () => void }) {
+  return (
+    <button disabled={disabled} onClick={onClick} style={{ alignSelf: 'center', minHeight: 44, padding: '0 12px', fontSize: 14, fontWeight: 600, color: disabled ? 'var(--faint)' : 'var(--sub)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+      {L('프로그램 없이 자유 기록으로 시작하기', 'Start with free logging, no program')}
+    </button>
+  )
+}
+
 export function DayChips({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
   const head = weekHead()
   return (

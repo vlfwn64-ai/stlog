@@ -247,7 +247,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           {prog.id !== 'stlog' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: -4 }}>
               <span style={{ height: 24, padding: '0 9px', borderRadius: 7, background: 'var(--fill)', fontSize: 12, fontWeight: 700, color: 'var(--ink2)', lineHeight: '24px' }}>
-                {levelName(prog.level)} · {prog.name()}
+                {prog.id === 'free' ? prog.name() : `${levelName(prog.level)} · ${prog.name()}`}
               </span>
               {p.tm !== undefined && (
                 <span className="num" style={{ fontSize: 12, color: 'var(--mute)' }}>

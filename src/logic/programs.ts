@@ -7,7 +7,7 @@ import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Stage } from './program
 import type { WorkStage } from './program'
 import { HYP_SETS, STAGES, asBig3, advanceStage, e1rm, newCycle, nextAfterSession, pctAt, roundDown, stagePrescription } from './program'
 
-export type ProgramId = 'ss' | 'linear' | 'gzclp' | 'texas' | '531' | 'candito' | 'stlog' | 'sheiko' | 'conjugate' | 'rts'
+export type ProgramId = 'ss' | 'linear' | 'gzclp' | 'texas' | '531' | 'candito' | 'stlog' | 'sheiko' | 'conjugate' | 'rts' | 'free'
 export type Level = 0 | 1 | 2
 
 /** 처방 세트 하나. type 'A'는 암렙(정한 횟수 이상 할 수 있는 만큼) */
@@ -706,6 +706,35 @@ const rts: Def = {
   baseLabel: () => L('추정 1RM', 'Est. max'),
 }
 
+// ───────── 자유 기록 (프로그램 없이): 지난번 가장 무거운 본세트 무게만 기억, 자동 증량 없음 ─────────
+// shortcut: 다음 처방은 늘 그 무게 3×5. 지난번 세트 구성을 그대로 불러오길 원하면 세션 기록에서 세트를 복사
+const free: Def = {
+  id: 'free',
+  level: 0,
+  rec: false,
+  name: () => L('자유 기록', 'Free logging'),
+  desc: () => L('프로그램 없이 내가 정한 무게로 기록해요. 지난번 가장 무거운 본세트 무게를 기억해 다음에 보여줘요.', 'Log your own weights without a program. The heaviest work set from last time is shown next time.'),
+  flow: () => L('지난번 무게 그대로', 'Last weight carries over'),
+  phases: () => [{ n: 1, label: L('자유', 'Free') }],
+  testStage: null,
+  canAdvance: false,
+  advanceLabel: () => '',
+  init: (_l, oneRM, step) => {
+    const top = pctOf(oneRM, 0.7, step)
+    return { oneRM, stage: 1, stall: 0, top, backoff: top }
+  },
+  rebase: (_l, p, oneRM) => ({ ...p, oneRM }),
+  sets: (_l, p) => rep(3, { type: 'N', weight: p.top, reps: 5, rpe: false }),
+  after: (_l, p, done) => {
+    const w = work(done).filter((r) => r.done)
+    if (!w.length) return same(p)
+    const top = Math.max(...w.map((r) => r.weight))
+    return { next: { ...p, top, backoff: top }, change: +(top - p.top).toFixed(2), boChange: 0, advanced: false, newCycle: false }
+  },
+  advance: (_l, p) => same(p),
+  heavy: () => false,
+}
+
 /** OHP가 메인 종목인 프로그램: Starting Strength · StrongLifts · GZCLP(T1) · Texas · 5/3/1 */
 export const PROGRAMS: Program[] = [
   wrap(ss, true),
@@ -718,6 +747,7 @@ export const PROGRAMS: Program[] = [
   wrap(sheiko, false),
   wrap(conjugate, false),
   wrap(rts, false),
+  wrap(free, true),
 ]
 /**
  * 종목별 주당 권장 횟수 (B · D · S · OHP 순, null = 이 프로그램은 OHP 처방 없음)
@@ -734,6 +764,7 @@ export const WEEK_FREQ: Record<ProgramId, [number, number, number, number | null
   sheiko: [2, 1, 2, null], // 벤치·스쿼트 자주, 데드 적게
   conjugate: [2, 2, 2, null], // ME 1 + DE 1
   rts: [3, 2, 3, null], // 볼륨·파워·근력일
+  free: [0, 0, 0, null], // 정해진 횟수 없음 (볼륨 세트로 바뀌지 않게 0)
 }
 
 /** 이 프로그램에서 종목의 주당 횟수 (OHP 처방 없으면 null) */
@@ -749,7 +780,7 @@ export function volumeSets(prog: Program, lift: LiftKey, p: LiftProgress, step: 
 const OLD: Record<string, ProgramId> = { rpe1: 'rts', block6: 'candito' }
 export const normProgram = (id?: string): ProgramId | undefined => (id ? (OLD[id] ?? (PROGRAMS.some((x) => x.id === id) ? (id as ProgramId) : undefined)) : undefined)
 export const programOf = (id?: string): Program => PROGRAMS.find((x) => x.id === normProgram(id)) ?? (PROGRAMS.find((x) => x.id === 'stlog') as Program)
-export const byLevel = (lv: Level) => PROGRAMS.filter((x) => x.level === lv)
+export const byLevel = (lv: Level) => PROGRAMS.filter((x) => x.level === lv && x.id !== 'free')
 export const levelName = (lv: Level) => [L('초급', 'Novice'), L('중급', 'Intermediate'), L('고급', 'Advanced')][lv]
 export const levelHint = (lv: Level) =>
   [L('3대를 해본 지 6개월 미만', 'Under 6 months of lifting'), L('6개월~2년, 매번 증량이 어려워졌을 때', '6 months–2 years, when adding weight every time gets hard'), L('2년 이상', 'Over 2 years')][lv]

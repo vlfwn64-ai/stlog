@@ -209,6 +209,8 @@ export interface AppState {
   dayShift?: number
   /** 마지막 훈련 뒤로 '다음 날로'를 누른 수 ('이전 날로'로 되돌릴 수 있는 만큼). 훈련하면 0 */
   daySkip?: number
+  /** 내 주간 표에서 '다음 날로'로 당긴 칸 수 (넘긴 채 훈련하면 그대로 이어짐) */
+  weekShift?: number
   /** 직접 추가한 운동 */
   customExercises?: Exercise[]
   /** 체중 기록 (설정 단위). 마지막 값이 내 정보 몸무게 */
@@ -292,10 +294,10 @@ export function daySlotOf(s: AppState) {
   const prog = progOf(s).id
   const t = today()
   const w = s.settings.weekPlan
-  return w ? customSlot(w, t, s.sessions.some((x) => x.date === t && x.program === prog && !x.free)) : todaySlot(s.sessions, prog, s.dayShift ?? 0, t)
+  return w ? customSlot(w, t, s.sessions.some((x) => x.date === t && x.program === prog && !x.free), s.weekShift ?? 0) : todaySlot(s.sessions, prog, s.dayShift ?? 0, t)
 }
 /** 앞으로의 계획 (오늘부터 until까지 날짜 → 종목) */
-export const planOf = (s: AppState, until: string) => planDates(s.sessions, progOf(s).id, s.dayShift ?? 0, today(), until, trainDaysOf(s), s.settings.weekPlan)
+export const planOf = (s: AppState, until: string) => planDates(s.sessions, progOf(s).id, (s.settings.weekPlan ? s.weekShift : s.dayShift) ?? 0, today(), until, trainDaysOf(s), s.settings.weekPlan)
 
 function defaults(): AppState {
   const now = { S: 140, B: 100, D: 180 }

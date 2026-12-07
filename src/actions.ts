@@ -140,12 +140,12 @@ export function finishWorkout(): string | null {
 
 /** 요일 템플릿: 오늘 할 날을 다음 날로 넘긴다 */
 export function skipDay() {
-  setState((x) => aligned({ ...x, dayShift: (x.dayShift ?? 0) + 1, daySkip: (x.daySkip ?? 0) + 1 }))
+  setState((x) => aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) + 1 } : { dayShift: (x.dayShift ?? 0) + 1 }), daySkip: (x.daySkip ?? 0) + 1 }))
 }
 
 /** '다음 날로'를 되돌린다 (훈련하기 전까지만) */
 export function prevDay() {
-  setState((x) => (x.daySkip ? aligned({ ...x, dayShift: (x.dayShift ?? 0) - 1, daySkip: x.daySkip - 1 }) : x))
+  setState((x) => (x.daySkip ? aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) - 1 } : { dayShift: (x.dayShift ?? 0) - 1 }), daySkip: x.daySkip - 1 }) : x))
 }
 
 /** 다음 단계(주)로 */

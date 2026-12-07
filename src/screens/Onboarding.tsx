@@ -1,7 +1,7 @@
 import { L } from '../i18n'
 import type { Level, ProgramId } from '../logic/programs'
 import { byLevel, levelName, programOf, recommendLevel } from '../logic/programs'
-import { LevelTabs, ProgramCards } from './ProgramPicker'
+import { FreeStart, LevelTabs, ProgramCards } from './ProgramPicker'
 import { useState } from 'react'
 import type { Big3, Unit } from '../logic/program'
 import { stepOf } from '../logic/program'
@@ -50,13 +50,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     setUnit(u)
   }
 
-  const finish = () => {
+  const finish = (program: ProgramId = pick[lv]) => {
     setState((s) => ({
       ...s,
       onboarded: true,
-      settings: { ...s.settings, unit, minPlate: plate, plates: plates ?? undefined, bar: unit === 'kg' ? 20 : 45, gear, customGear: custom, goal, body, program: pick[lv] },
+      settings: { ...s.settings, unit, minPlate: plate, plates: plates ?? undefined, bar: unit === 'kg' ? 20 : 45, gear, customGear: custom, goal, body, program },
       weightLog: [{ date: today(), w: body.weight }],
-      lifts: initialLifts(now, plate, pick[lv]),
+      lifts: initialLifts(now, plate, program),
       rmHistory: CARD_ORDER.map((k) => ({ date: today(), lift: k, rm: now[k] })),
     }))
     onDone()
@@ -126,6 +126,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 </svg>
               </button>
             )}
+            <FreeStart onClick={() => finish('free')} />
           </div>
         )}
 

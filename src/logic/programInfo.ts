@@ -346,6 +346,11 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       },
     ],
   },
+  free: {
+    short: ['프로그램 없이 내가 정한 무게로 기록해요.', 'Log your own weights without a program.'],
+    who: ['정해진 프로그램 없이 기록만 하고 싶은 사람', 'Anyone who just wants to log'],
+    sections: [{ title: ['무게', 'Weights'], items: [['지난번 가장 무거운 본세트 무게를 다음에 보여줘요. 자동 증량은 없어요.', 'Shows the heaviest work set from last time. No automatic increases.']] }],
+  },
 }
 
 export const COMMON_NOTES = COMMON

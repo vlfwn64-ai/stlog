@@ -32,6 +32,8 @@ export const WEEK: Record<ProgramId, DaySlot[]> = {
   stlog: [d('스쿼트날', 'Squat day', ['S']), d('벤치날', 'Bench day', ['B']), d('데드날', 'Deadlift day', ['D'])],
   sheiko: [d('1일', 'Day 1', ['S', 'B']), d('2일', 'Day 2', ['B', 'D']), d('3일', 'Day 3', ['S'])],
   conjugate: [d('ME 하체', 'ME lower', ['S', 'D']), d('ME 상체', 'ME upper', ['B']), d('DE 하체', 'DE lower', ['S', 'D']), d('DE 상체', 'DE upper', ['B'])],
+  // 자유 기록: 정해진 날이 없어서 모든 종목 (홈에 날 줄을 안 보이고, 달력 계획도 없음)
+  free: [d('자유', 'Free', ['S', 'B', 'D', 'O'])],
   // 데드는 볼륨·근력일만 (파워일 건너뜀)
   rts: [
     d('볼륨일', 'Volume day', ['S', 'B', 'D'], { S: 0, B: 0, D: 0 }),
@@ -66,6 +68,7 @@ export const TRAIN_DAYS: Record<ProgramId, number[]> = {
   sheiko: [1, 3, 5],
   conjugate: [1, 3, 5, 6],
   rts: [1, 3, 5],
+  free: [],
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -91,7 +94,7 @@ export function planDates(
   const d = new Date(y, m - 1, dd + (started ? 1 : 0))
   for (let j = started ? i + 1 : i; ymd(d) <= until; d.setDate(d.getDate() + 1)) {
     if (custom) {
-      if (custom[d.getDay()]?.length) out.set(ymd(d), custom[d.getDay()])
+      if (custom[d.getDay()]?.length) out.set(ymd(d), contentAt(custom, d.getDay(), shift))
       continue
     }
     if (!trainDays.includes(d.getDay())) continue
@@ -102,7 +105,8 @@ export function planDates(
     const from = plusDays(today, -6)
     for (const x of sessions) {
       if (!x.lift || x.free || x.program !== prog || x.date < from || x.date > today) continue
-      if (custom[new Date(x.date + 'T12:00:00').getDay()]?.includes(x.lift)) continue
+      const wd = new Date(x.date + 'T12:00:00').getDay()
+      if (custom[wd]?.length && contentAt(custom, wd, shift).includes(x.lift)) continue
       const hit = [...out.keys()].find((k) => k > x.date && k <= plusDays(x.date, 6) && out.get(k)?.includes(x.lift as LiftKey))
       if (!hit) continue
       const rest = (out.get(hit) as LiftKey[]).filter((k) => k !== x.lift)
@@ -144,11 +148,25 @@ export function weekOf(sessions: { date: string; program?: string; free?: boolea
 const WEEKDAY = () => [L('일요일', 'Sunday'), L('월요일', 'Monday'), L('화요일', 'Tuesday'), L('수요일', 'Wednesday'), L('목요일', 'Thursday'), L('금요일', 'Friday'), L('토요일', 'Saturday')]
 
 /** 내 주간 표로 오늘 할 것: 오늘 요일에 종목이 있으면 오늘, 없으면 다음 훈련 요일 */
-export function customSlot(plan: WeekPlan, today: string, started: boolean): { i: number; slot: DaySlot; started: boolean } {
+/**
+ * 훈련 요일 wd에 할 것. shift만큼 표의 다음 훈련 요일 것을 당겨 온다 ('다음 날로'),
+ * 넘긴 채 훈련하면 그대로 이어져 요일마다 한 칸씩 밀린 순서로 돈다.
+ */
+export function contentAt(plan: WeekPlan, wd: number, shift: number): LiftKey[] {
+  const days = [0, 1, 2, 3, 4, 5, 6].filter((i) => plan[i]?.length)
+  const p = days.indexOf(wd)
+  return p < 0 ? [] : plan[days[(((p + shift) % days.length) + days.length) % days.length]]
+}
+
+export function customSlot(plan: WeekPlan, today: string, started: boolean, shift = 0): { i: number; slot: DaySlot; started: boolean } {
   const wd = new Date(today + 'T12:00:00').getDay()
+  const days = [0, 1, 2, 3, 4, 5, 6].filter((i) => plan[i]?.length)
   for (let n = 0; n < 7; n++) {
     const i = (wd + n) % 7
-    if (plan[i]?.length) return { i, slot: { name: () => WEEKDAY()[i], lifts: plan[i] }, started: started && n === 0 }
+    if (!plan[i]?.length) continue
+    // 이름은 지금 할 내용이 원래 있던 요일 (넘겼으면 '수요일 것'을 월요일에)
+    const from = days[(((days.indexOf(i) + shift) % days.length) + days.length) % days.length]
+    return { i, slot: { name: () => (from === i ? WEEKDAY()[i] : L(`${WEEKDAY()[from]} 것`, `${WEEKDAY()[from]}'s`)), lifts: contentAt(plan, i, shift) }, started: started && n === 0 }
   }
   return { i: wd, slot: { name: () => L('쉬는 주', 'Rest week'), lifts: [] }, started: false }
 }
