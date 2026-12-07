@@ -129,6 +129,8 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   const st = s.settings
   const u = st.unit
   const [pop, setPop] = useState<Pop>(null)
+  /** 묶음 화면 (장비·단위 / 도움말·정보). 안의 시트를 닫으면 여기로 돌아온다 */
+  const [hub, setHub] = useState<null | 'gear' | 'help'>(null)
   const [busy, setBusy] = useState<Provider | null>(null)
   const cloud = useCloud()
   // 관리자 계정일 때만 '관리자' 메뉴
@@ -193,13 +195,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         )}
       </header>
       <main className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: embedded ? '8px 0 16px' : '8px 0 var(--safe-bot)' }}>
-        <Section title={L('내 기록', 'My records')}>
-          <Row label={L('1RM 설정', '1RM')} value={trio({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })} onClick={() => open('rm')} />
-          <Row label={L('OHP 1RM', 'OHP 1RM')} value={`${fmt(s.lifts.O.oneRM)} ${u} ›`} onClick={() => open('ohp')} />
-          <Row label={L('목표 중량', 'Goals')} value={trio(st.goal)} onClick={() => open('goal')} />
-          <Row label={L('내 정보', 'About me')} value={st.body ? `${st.body.height}cm · ${fmt(st.body.weight)}${u} ›` : `${L('입력', 'Add')} ›`} onClick={() => open('body')} />
-        </Section>
-        <Section title={L('운동 환경', 'Training')}>
+        <Section title={L('내 훈련', 'Training')}>
           <Row label={L('프로그램', 'Program')} value={`${prog.id === 'free' ? prog.name() : `${levelName(prog.level)} · ${prog.name()}`} ›`} onClick={() => open('program')} />
           <Row label={L('주간 계획', 'Weekly plan')} value={`${st.weekPlan ? L('내 표', 'Custom') + ' · ' + daysText(st.weekPlan.flatMap((ls, i) => (ls.length ? [i] : []))) : daysText(trainDaysOf(s))} ›`} onClick={() => open('days')} />
           {prog.id === 'stlog' && (
@@ -208,28 +204,15 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
               <SegToggle options={['3', '4', '5', '6', '8']} value={String(st.hypSessions ?? HYP_DEFAULT)} onChange={(v) => set({ hypSessions: +v })} minWidth={40} height={38} />
             </div>
           )}
-          <Row label={L('원판 최소 단위', 'Smallest plate')} value={`${st.minPlate} ${u} ›`} onClick={() => open('plate')} />
-          <Row label={L('있는 원판', 'Plates at gym')} value={`${platesOf(st).join(' · ')} ›`} onClick={() => open('plates')} />
-          <Row label={L('바 무게', 'Bar weight')} value={`${fmt(st.bar)} ${u} ›`} onClick={() => open('bar')} />
-          <Row label={L('장비 설정', 'Gear')} value={`${st.gear.length ? st.gear.map(gearName).join(' · ') : L('없음', 'None')} ›`} onClick={() => open('gear')} />
-          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontSize: 15 }}>{L('단위', 'Units')}</span>
-            <SegToggle options={['kg', 'lb'] as Unit[]} value={u} onChange={(v) => v !== u && setPop('unit')} minWidth={52} height={38} />
-          </div>
-          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontSize: 15, whiteSpace: 'nowrap' }}>{L('쉬는 시간 알림음', 'Rest timer sound')}</span>
-            <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.sound === false ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ sound: v === L('켬', 'On') })} minWidth={52} height={38} />
-          </div>
-          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
-                {L('주 1회 종목 볼륨 세트', 'Extra weekly session as volume')}
-                <span style={{ height: 20, padding: '0 6px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 11, fontWeight: 700, lineHeight: '20px' }}>{L('베타', 'Beta')}</span>
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('그 주에 한 번 더 하면 백오프만, 처방은 그대로', 'Same week again: back-offs only, program unchanged')}</span>
-            </span>
-            <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.volWeek ? L('켬', 'On') : L('끔', 'Off')} onChange={(v) => set({ volWeek: v === L('켬', 'On') })} minWidth={52} height={38} />
-          </div>
+        </Section>
+        <Section title={L('내 기록', 'My records')}>
+          <Row label={L('1RM 설정', '1RM')} value={trio({ B: s.lifts.B.oneRM, D: s.lifts.D.oneRM, S: s.lifts.S.oneRM })} onClick={() => open('rm')} />
+          <Row label={L('OHP 1RM', 'OHP 1RM')} value={`${fmt(s.lifts.O.oneRM)} ${u} ›`} onClick={() => open('ohp')} />
+          <Row label={L('목표 중량', 'Goals')} value={trio(st.goal)} onClick={() => open('goal')} />
+          <Row label={L('내 정보', 'About me')} value={st.body ? `${st.body.height}cm · ${fmt(st.body.weight)}${u} ›` : `${L('입력', 'Add')} ›`} onClick={() => open('body')} />
+        </Section>
+        <Section title={L('장비', 'Equipment')}>
+          <Row label={L('장비·단위', 'Gear & units')} value={`${u} · ${L('원판', 'plate')} ${st.minPlate} · ${L('바', 'bar')} ${fmt(st.bar)}${u} ›`} onClick={() => setHub('gear')} />
         </Section>
         <Section title={L('앱', 'App')}>
           <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -246,10 +229,13 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             <span style={{ fontSize: 15 }}>{L('언어', 'Language')}</span>
             <SegToggle options={['한국어', 'English']} value={getLang() === 'en' ? 'English' : '한국어'} onChange={(v) => set({ lang: v === 'English' ? 'en' : 'ko' })} minWidth={52} height={38} />
           </div>
+          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontSize: 15, whiteSpace: 'nowrap' }}>{L('쉬는 시간 알림음', 'Rest timer sound')}</span>
+            <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.sound === false ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ sound: v === L('켬', 'On') })} minWidth={52} height={38} />
+          </div>
+        </Section>
+        <Section title={L('데이터·계정', 'Data & account')}>
           <Row label={L('기록 내보내기', 'Export log')} value="CSV ›" onClick={() => downloadCsv(s)} />
-          <Row label={L('사용법 보기', 'How to use')} value="›" onClick={() => go({ name: 'tutorial', back: 'menu' })} />
-          <Row label={L('제작자에게 피드백', 'Send feedback')} value={`@${FEEDBACK_IG} ›`} onClick={() => window.open(`https://ig.me/m/${FEEDBACK_IG}`, '_blank')} />
-          <Row label={L('개인정보처리방침', 'Privacy policy')} value="›" onClick={() => window.open(`${import.meta.env.BASE_URL}privacy.html${isEn() ? '#en' : ''}`, '_blank')} />
           {cloudReady && cloud.session && (
             <Row label={L('계정', 'Account')} value={`${providerOf(cloud.session) === 'kakao' ? L('카카오로 로그인됨', 'Signed in with Kakao') : L('Google로 로그인됨', 'Signed in with Google')} ›`} onClick={() => setPop('account')} />
           )}
@@ -261,6 +247,22 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             </>
           )}
           {admin && <Row label={L('관리자', 'Admin')} value={`${L('사용자 기록', 'User data')} ›`} onClick={() => go({ name: 'admin' })} />}
+        </Section>
+        <Section title={L('도움', 'Help')}>
+          <Row label={L('도움말·정보', 'Help & info')} value="›" onClick={() => setHub('help')} />
+        </Section>
+        {/* 아직 다듬는 중인 기능: 켜 두어도 처방은 안 바뀌고, 언제든 끌 수 있다 */}
+        <Section title={L('실험실', 'Labs')}>
+          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+                {L('주 1회 종목 볼륨 세트', 'Extra weekly session as volume')}
+                <span style={{ height: 20, padding: '0 6px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 11, fontWeight: 700, lineHeight: '20px' }}>{L('베타', 'Beta')}</span>
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('그 주에 한 번 더 하면 백오프만, 처방은 그대로', 'Same week again: back-offs only, program unchanged')}</span>
+            </span>
+            <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.volWeek ? L('켬', 'On') : L('끔', 'Off')} onChange={(v) => set({ volWeek: v === L('켬', 'On') })} minWidth={52} height={38} />
+          </div>
         </Section>
         <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.6{PREVIEW ? L(' · 미리보기 (서버에 저장 안 됨)', ' · Preview (not saved to server)') : ''}</div>
       </main>
@@ -485,6 +487,32 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
             >
               {L('무게 바꾸기', 'Update weights')}
             </button>
+          </div>
+        </Sheet>
+      )}
+      {hub === 'gear' && !pop && (
+        <Sheet onClose={() => setHub(null)} title={L('장비·단위', 'Gear & units')}>
+          <div style={{ background: 'var(--fill2)', borderRadius: 16, padding: '6px 16px', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontSize: 15 }}>{L('단위', 'Units')}</span>
+            <SegToggle options={['kg', 'lb'] as Unit[]} value={u} onChange={(v) => v !== u && setPop('unit')} minWidth={52} height={38} />
+          </div>
+          <Row label={L('원판 최소 단위', 'Smallest plate')} value={`${st.minPlate} ${u} ›`} onClick={() => open('plate')} />
+          <Row label={L('있는 원판', 'Plates at gym')} value={`${platesOf(st).join(' · ')} ›`} onClick={() => open('plates')} />
+          <Row label={L('바 무게', 'Bar weight')} value={`${fmt(st.bar)} ${u} ›`} onClick={() => open('bar')} />
+          <Row label={L('장비 설정', 'Gear')} value={`${st.gear.length ? st.gear.map(gearName).join(' · ') : L('없음', 'None')} ›`} onClick={() => open('gear')} />
+          </div>
+        </Sheet>
+      )}
+      {hub === 'help' && !pop && (
+        <Sheet onClose={() => setHub(null)} title={L('도움말·정보', 'Help & info')}>
+          <div style={{ background: 'var(--fill2)', borderRadius: 16, padding: '6px 16px', display: 'flex', flexDirection: 'column' }}>
+          <Row label={L('사용법 보기', 'How to use')} value="›" onClick={() => {
+            setHub(null)
+            go({ name: 'tutorial', back: 'menu' })
+          }} />
+          <Row label={L('제작자에게 피드백', 'Send feedback')} value={`@${FEEDBACK_IG} ›`} onClick={() => window.open(`https://ig.me/m/${FEEDBACK_IG}`, '_blank')} />
+          <Row label={L('개인정보처리방침', 'Privacy policy')} value="›" onClick={() => window.open(`${import.meta.env.BASE_URL}privacy.html${isEn() ? '#en' : ''}`, '_blank')} />
           </div>
         </Sheet>
       )}
