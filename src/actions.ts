@@ -1,10 +1,12 @@
 import type { LiftKey, Rpe, Unit } from './logic/program'
 import { deloadSets, roundDown, stepOf, testResult, warmups } from './logic/program'
 import type { AfterResult, ProgramId } from './logic/programs'
+import { accNext, accessoriesOf } from './logic/accessory'
+import { shiftFor } from './logic/week'
 import { atTest, programOf, volumeSets, weekFreqOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
-import { getState, initLift, progOf, setState, step, today, uid } from './store'
+import { aligned, daySlotOf, getState, initLift, progOf, setState, step, today, uid } from './store'
 
 const row = (type: SetRow['type'], weight: number, reps: number, extra?: Partial<SetRow>): SetRow => ({
   id: uid(),
@@ -116,7 +118,8 @@ export function finishWorkout(): string | null {
   const p = s.lifts[a.lift]
   const prog = programOf(a.program)
   const est = sessionE1rm(a.sets)
-  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: a.free ? (est ?? roughE1rm(a.sets)) : est, cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.vol ? { vol: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
+  const vr = !a.deload && !a.free ? prog.variant?.(a.lift, p) : null
+  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: vr ? null : a.free ? (est ?? roughE1rm(a.sets)) : est, ...(vr ? { variant: vr.id } : {}), cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.vol ? { vol: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
   let lifts = s.lifts
   // 자유 기록은 처방을 안 바꾼다
   if (!a.deload && !a.free) {
@@ -127,8 +130,22 @@ export function finishWorkout(): string | null {
     }
     lifts = { ...lifts, [a.lift]: np }
   }
-  setState((x) => ({ ...x, lifts, sessions: [...x.sessions, log], active: undefined }))
+  // 오늘 날에 없는 종목을 했으면 그 종목이 있는 다음 날을 오늘로 (템플릿 순서일 때. 내 주간 표는 계획에서 빼는 걸로 반영)
+  const slot = daySlotOf(s)
+  const n = !s.settings.weekPlan && !a.free && !a.deload ? shiftFor(prog.id, slot.i, a.lift) : 0
+  // 넘긴 날에서 훈련하면 그 날이 기준이 된다 (더는 이전 날로 못 감)
+  setState((x) => aligned({ ...x, lifts, sessions: [...x.sessions, log], active: undefined, daySkip: 0, dayShift: (x.dayShift ?? 0) + n }))
   return log.id
+}
+
+/** 요일 템플릿: 오늘 할 날을 다음 날로 넘긴다 */
+export function skipDay() {
+  setState((x) => aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) + 1 } : { dayShift: (x.dayShift ?? 0) + 1 }), daySkip: (x.daySkip ?? 0) + 1 }))
+}
+
+/** '다음 날로'를 되돌린다 (훈련하기 전까지만) */
+export function prevDay() {
+  setState((x) => (x.daySkip ? aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) - 1 } : { dayShift: (x.dayShift ?? 0) - 1 }), daySkip: x.daySkip - 1 }) : x))
 }
 
 /** 다음 단계(주)로 */
@@ -209,7 +226,8 @@ export function setOneRM(lift: LiftKey, rm: number) {
 }
 
 /** 프로그램 바꾸기: 세 종목 모두 지금 1RM으로 새 사이클 */
-export function setProgram(id: ProgramId) {
+/** 프로그램 바꾸기. days: 프로그램 고를 때 정한 훈련 요일 (없으면 그 프로그램 기본) */
+export function setProgram(id: ProgramId, days?: number[]) {
   const s = getState()
   const st = step(s)
   const lifts = Object.fromEntries(
@@ -218,7 +236,7 @@ export function setProgram(id: ProgramId) {
       return [k, { ...initLift(id, k, p.oneRM, st), cycleStart: today(), cycle: (p.cycle ?? 1) + 1 }]
     }),
   ) as typeof s.lifts
-  setState((x) => ({ ...x, settings: { ...x.settings, program: id }, lifts }))
+  setState((x) => aligned({ ...x, settings: { ...x.settings, program: id, trainDays: days, weekPlan: undefined }, lifts }))
 }
 
 /** 성별·키·몸무게 */
@@ -400,6 +418,24 @@ export function pickEtcMany(es: Exercise[]) {
   if (!s.etcActive || !es.length) return
   const add = es.map((e) => prefill(s, e))
   setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, list: [...x.etcActive.list, ...add], open: x.etcActive.list.length } } : x))
+}
+
+/** 원래 프로그램의 보조 종목을 자유 훈련 목록 뒤에 처방대로 채운다 (지난 기록으로 무게를 정함) */
+// shortcut: 지난 기록이 다른 단위(kg/lb)여도 증량은 설정 단위의 S로 한다. 섞어 쓰는 사람이 많으면 단위 변환 추가
+export function pickEtcPlan(lift: LiftKey, prog: ProgramId | undefined, all: Exercise[]) {
+  const s = getState()
+  if (!s.etcActive) return
+  const st = step(s)
+  const add = accessoriesOf(prog, lift).flatMap((spec) => {
+    const e = all.find((x) => x.id === spec.ex)
+    // 이미 목록에 있으면 (다시 눌렀을 때) 또 넣지 않는다
+    if (!e || s.etcActive?.list.some((it) => it.ex.id === e.id)) return []
+    const last = lastEtcItem(s, e.id)?.item.sets.filter((r) => r.type !== 'W') ?? null
+    const n = accNext(spec, last, (l) => s.lifts[l].oneRM, st)
+    const sets: SetRow[] = Array.from({ length: n.sets }, () => ({ id: uid(), type: 'N', weight: n.weight, reps: n.reps, goal: n.reps, done: false, gear: [] }))
+    return [{ ...prefill(s, e), sets }]
+  })
+  if (add.length) setState((x) => (x.etcActive ? { ...x, etcActive: { ...x.etcActive, list: [...x.etcActive.list, ...add] } } : x))
 }
 
 /** 로비에서 운동 하나 열기 */

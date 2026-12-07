@@ -1,13 +1,13 @@
 import { L, dayTitle, monthTitle, setsLabel, weekHead } from '../i18n'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Big3, LiftKey } from '../logic/program'
-import { atTest, mainSet, repsText, sessionTag } from '../logic/programs'
+import { atTest, groupSets, mainSet, repsText, sessionTag } from '../logic/programs'
 import type { AppState, SetRow } from '../store'
-import { hasOhp, progOf, step as stepOf, today, useApp } from '../store'
-import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText } from '../theme'
+import { daySlotOf, hasOhp, planOf, progOf, step as stepOf, today, useApp } from '../store'
+import { CARD_ORDER, ETC_TH, TH, fmt, md, rpeText, typeName } from '../theme'
 import { Elapsed } from './Etc'
-import { HomeChart, PillTabs, RangeTabs, Sheet, ts } from '../ui'
+import { Confirm, HomeChart, PillTabs, RangeTabs, Sheet, ts } from '../ui'
 import { createPortal } from 'react-dom'
 import type { Range } from '../ui'
 import type { Pt } from '../ui'
@@ -15,9 +15,10 @@ import { PREVIEW } from '../config'
 import type { Go, Tab, Route } from '../App'
 import { FriendsTab } from './Friends'
 import { pendingInvite } from '../friends'
+import { prevDay, skipDay } from '../actions'
 import { GrowthTiers, HomeTierBig, TierSheet, liftTier, overallTier } from './Tier'
 import DaySheet from './DaySheet'
-import Menu from './Menu'
+import Menu, { TrainDaysSheet } from './Menu'
 
 /** 종목 색: 3대 또는 ETC */
 const col = (k: LiftKey | 'E') => (k === 'E' ? ETC_TH : TH[k])
@@ -90,6 +91,8 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
   ;(s.etcLogs ?? []).forEach((x) => x.items.length && add(x.date, 'E'))
   const key = (d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
   const todayKey = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`
+  // 앞으로의 계획 (보고 있는 달 끝까지). 기록이 바뀌면 다시 그려져 바로 반영
+  const plan = todayKey <= key(days) ? planOf(s, key(days)) : new Map<string, LiftKey[]>()
   const [picking, setPicking] = useState(false)
   return (
     <>
@@ -185,8 +188,10 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
                 height: 36,
                 borderRadius: 10,
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
+                gap: 2,
                 fontSize: 14,
                 fontWeight: k === todayKey || lifts.length ? 700 : 500,
                 background: bg,
@@ -195,6 +200,13 @@ function Calendar({ s, onPick, off, setOff }: { s: AppState; onPick: (date: stri
               }}
             >
               {i + 1}
+              {!lifts.length && plan.has(k) && (
+                <span aria-label={L('계획', 'Plan')} style={{ display: 'flex', gap: 2 }}>
+                  {(plan.get(k) as LiftKey[]).map((l) => (
+                    <span key={l} style={{ width: 5, height: 5, borderRadius: 999, background: col(l).acc }} />
+                  ))}
+                </span>
+              )}
             </span>
           )
         })}
@@ -259,8 +271,20 @@ const TABS: { k: Tab; ko: string; en: string; icon: string }[] = [
 ]
 
 /** 미리보기 빌드 표시 */
+/** 미리보기(베타) 표시. 누르면 캐시를 건너뛰고 최신 버전으로 새로고침 (Pages가 index.html을 몇 분 캐시해서) */
 export function PreviewTag() {
-  return <span style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 700, lineHeight: '20px', alignSelf: 'center' }}>{L('미리보기', 'Preview')}</span>
+  const build = import.meta.env.VITE_BUILD as string | undefined
+  return (
+    <button
+      onClick={() => location.replace(`${import.meta.env.BASE_URL}?v=${Date.now()}`)}
+      aria-label={L('미리보기 최신 버전으로 새로고침', 'Reload the latest preview')}
+      style={{ height: 20, padding: '0 7px', borderRadius: 6, background: '#FFF3D6', color: '#8A5F00', fontSize: 11, fontWeight: 700, lineHeight: '20px', alignSelf: 'center', display: 'inline-flex', gap: 4 }}
+    >
+      {L('미리보기', 'Preview')}
+      {build && <span style={{ fontWeight: 500 }}>{build}</span>}
+      <span aria-hidden="true">↻</span>
+    </button>
+  )
 }
 
 /** 시트·팝업·새 페이지(프로그램 자세히 등) 안에서 민 건 탭 넘기기로 안 본다 */
@@ -283,19 +307,22 @@ const noMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').mat
 
 export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?: CardSpec }) {
   const s = useApp()
-  const [tab, setTabRaw] = useState<Tab>(tab0 ?? (pendingInvite() ? 'friends' : 'home'))
+  // 실험실에서 친구 탭을 끌 수 있다
+  const tabs = s.settings.friendsOff ? TABS.filter((x) => x.k !== 'friends') : TABS
+  const first = tab0 ?? (pendingInvite() ? 'friends' : 'home')
+  const [tab, setTabRaw] = useState<Tab>(first === 'friends' && s.settings.friendsOff ? 'home' : first)
   const [slide, setSlide] = useState<'fromRight' | 'fromLeft' | null>(null)
   const [tierOpen, setTierOpen] = useState<false | 'all' | Big3>(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const setTab = (t: Tab) => {
     if (t === tab) return
-    const order = TABS.map((x) => x.k)
+    const order = tabs.map((x) => x.k)
     setSlide(order.indexOf(t) > order.indexOf(tab) ? 'fromRight' : 'fromLeft')
     setTabRaw(t)
   }
   /** 왼쪽으로 밀면 오른쪽 탭, 오른쪽으로 밀면 왼쪽 탭 */
   const shiftTab = (n: number) => {
-    const order = TABS.map((x) => x.k)
+    const order = tabs.map((x) => x.k)
     const i = order.indexOf(tab) + n
     if (i >= 0 && i < order.length) setTab(order[i])
   }
@@ -376,7 +403,15 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
     setCardPh('edge')
   }
 
+  const [daysOpen, setDaysOpen] = useState(false)
+  const plan = daySlotOf(s)
+  /** 오늘 날에 없는 종목 칸 (지금 기록 중이면 그대로) */
+  // 정해 둔 종목이 없는 날(내 주간 표의 빈 요일)은 4종목 모두 열림
+  const dim = (k: LiftKey) => plan.slot.lifts.length > 0 && !plan.slot.lifts.includes(k) && s.active?.lift !== k
   /** 종목 칸: 누른 칸과 상관없이 카드가 아래에서 올라온다 */
+  /** 오늘 계획에 없는 종목을 누르면 먼저 묻는다 */
+  const [offPlan, setOffPlan] = useState<LiftKey | null>(null)
+  const tryOpen = (k: LiftKey | 'E') => (k !== 'E' && dim(k) ? setOffPlan(k) : open(k))
   const open = (k: LiftKey | 'E') => {
     if (k !== 'E' && s.active?.lift === k) return go({ name: 'workout' })
     if (k === 'E' && s.etcActive) return go({ name: 'etcLobby' })
@@ -566,12 +601,58 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mute)' }}>{dayTitle(today())}</span>
             {PREVIEW && <PreviewTag />}
           </h2>
+          {/* 요일 템플릿: 오늘 할 날에 없는 종목 칸은 회색 바탕 + 종목색 글씨. 자유 기록은 내 주간 표가 있을 때만 */}
+          {(progOf(s).id !== 'free' || !!s.settings.weekPlan) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontSize: 14, fontWeight: 600 }}>
+            {/* 누르면 훈련 요일 바꾸기 */}
+            <button onClick={() => setDaysOpen(true)} aria-label={L('훈련 요일 바꾸기', 'Change training days')} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, padding: '4px 0' }}>
+              <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('이번', 'This')}</span>
+              <span>{plan.slot.name()}</span>
+              <span style={{ display: 'flex', gap: 4 }}>
+                {plan.slot.lifts.map((k) => (
+                  <span key={k} style={{ padding: '2px 8px', borderRadius: 999, background: TH[k].acc, color: TH[k].on, fontSize: 12, fontWeight: 700 }}>
+                    {k === 'O' ? 'OHP' : k}
+                  </span>
+                ))}
+              </span>
+            </button>
+            {daysOpen && <TrainDaysSheet onClose={() => setDaysOpen(false)} />}
+            {offPlan && (
+              <Confirm
+                lift={offPlan}
+                eyebrow={plan.slot.name()}
+                title={L(`${TH[offPlan].name}는 ${plan.started ? '오늘' : '이번'} 계획에 없어요`, `${TH[offPlan].title} isn't in ${plan.started ? "today's" : 'this'} plan`)}
+                rows={plan.slot.lifts.map((k) => [L(TH[k].name, TH[k].title), planText(s, k)])}
+                warn={
+                  s.settings.weekPlan
+                    ? L(`이번 주 다음 계획에서 ${TH[offPlan].name}를 빼요.`, `${TH[offPlan].title} comes off its next planned day this week.`)
+                    : L(`${TH[offPlan].name}가 있는 날로 계획을 다시 맞춰요.`, `The plan moves to the day with ${TH[offPlan].title}.`)
+                }
+                cta={L('그래도 하기', 'Do it anyway')}
+                onCancel={() => setOffPlan(null)}
+                onOk={() => {
+                  const k = offPlan
+                  setOffPlan(null)
+                  open(k)
+                }}
+              />
+            )}
+            {!!s.daySkip && (
+              <button onClick={prevDay} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 8px' }}>
+                ‹ {L('이전 날로', 'Back')}
+              </button>
+            )}
+            <button onClick={skipDay} style={{ marginLeft: s.daySkip ? 0 : 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 0 4px 8px' }}>
+              {L('다음 날로', 'Next day')} ›
+            </button>
+          </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {CARD_ORDER.map((k) => (
               <button
                 key={k}
-                onClick={() => open(k)}
-                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140 }}
+                onClick={() => tryOpen(k)}
+                style={{ borderRadius: 16, background: TH[k].acc, color: TH[k].on, padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, minHeight: fit >= 2 ? 118 : 140, ...(dim(k) ? { background: 'var(--fill2)', color: TH[k].text } : {}) }}
               >
                 <CardFace k={k} est={cardEst(s, k)} live={s.active?.lift === k} main={mainText(s, k)} />
               </button>
@@ -580,14 +661,14 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
           {/* OHP는 늘 있다: 왼쪽 OHP · 오른쪽 ETC (목업 9번 줄) */}
           <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
             <HalfCard
-              bg={TH.O.acc}
-              fg={TH.O.on}
+              bg={dim('O') ? 'var(--fill2)' : TH.O.acc}
+              fg={dim('O') ? TH.O.text : TH.O.on}
               name="OHP"
               small={s.active?.lift === 'O' ? L('기록 중', 'In progress') : ohp.small}
               big={ohp.big}
               height={fit >= 2 ? 56 : 64}
               label={L('OHP 훈련', 'OHP workout')}
-              onClick={() => open('O')}
+              onClick={() => tryOpen('O')}
             />
             <HalfCard
               bg={ETC_TH.acc}
@@ -644,8 +725,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
       </main>
 
       )}
-      <nav ref={navRef} aria-label={L('탭', 'Tabs')} style={{ position: 'relative', zIndex: 7, display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)' }}>
-        {TABS.map((t) => {
+      <nav ref={navRef} aria-label={L('탭', 'Tabs')} style={{ position: 'relative', zIndex: 7, display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)' }}>
+        {tabs.map((t) => {
           const on = t.k === tab
           return (
             <button key={t.k} aria-current={on ? 'page' : undefined} onClick={() => (!card ? setTab(t.k) : t.k === 'home' ? closeCard() : (go({ name: 'home' }), setTab(t.k)))} style={{ height: 50, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, color: on ? 'var(--ink)' : 'var(--faint)' }}>
@@ -753,6 +834,30 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
 }
 
 /** 카드에 보일 이번 훈련 (테스트 날이면 null) */
+/** 계획 경고창 값: 그 종목 오늘 처방을 세트 종류마다 한 줄씩 (예: 탑세트 95kg × 5 / 백오프 80kg × 5 × 3) */
+function planText(s: AppState, k: LiftKey): ReactNode {
+  const prog = progOf(s)
+  const p = s.lifts[k]
+  if (atTest(prog, p)) return L('1RM 테스트', '1RM test')
+  const u = s.settings.unit
+  return (
+    // 이름 칸과 무게 칸을 표처럼 맞춰서 줄마다 시작점이 같다
+    <span style={{ display: 'grid', gridTemplateColumns: 'auto auto', rowGap: 2, padding: '8px 0', textAlign: 'left' }}>
+      {groupSets(prog.sets(k, p, stepOf(s))).map((x, i) => (
+        <Fragment key={i}>
+          <span style={{ color: 'var(--sub)', fontWeight: 600, paddingRight: x.type !== 'N' ? 8 : 0 }}>{x.type !== 'N' ? typeName(x.type) : ''}</span>
+          <span>
+            {fmt(x.weight)}
+            {u} × {x.reps}
+            {x.type === 'A' ? '+' : ''}
+            {x.count > 1 ? ` × ${x.count}` : ''}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  )
+}
+
 export function mainText(s: AppState, k: LiftKey): string | null {
   const prog = progOf(s)
   const p = s.lifts[k]

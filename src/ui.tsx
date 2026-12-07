@@ -253,6 +253,7 @@ export function Confirm({
   title,
   desc,
   rows,
+  warn,
   cta,
   cancel,
   onCancel,
@@ -264,6 +265,8 @@ export function Confirm({
   /** 제목 아래 작은 빨간 경고 */
   desc?: string
   rows: [string, ReactNode][]
+  /** 표 아래 빨간 경고 */
+  warn?: string
   cta: string
   /** 왼쪽 버튼 글자 (기본 '취소') */
   cancel?: string
@@ -275,6 +278,7 @@ export function Confirm({
     <Sheet onClose={onCancel} eyebrow={eyebrow} eyebrowColor={th?.text} title={title}>
       {desc && <p style={{ marginTop: -8, padding: '0 4px', fontSize: 13, lineHeight: 1.6, fontWeight: 600, color: '#D92B3A' }}>{desc}</p>}
       <SummaryRows rows={rows} />
+      {warn && <p style={{ marginTop: -4, padding: '0 4px', fontSize: 13, lineHeight: 1.6, fontWeight: 600, color: '#D92B3A' }}>{warn}</p>}
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={onCancel} style={{ width: 110, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}>
           {cancel ?? L('취소', 'Cancel')}

@@ -7,6 +7,38 @@ import type { Level, ProgramId } from '../logic/programs'
 import { WEEK_FREQ, byLevel, levelName, programOf } from '../logic/programs'
 import { COMMON_NOTES, PROGRAM_INFO } from '../logic/programInfo'
 import { TH } from '../theme'
+import { weekHead } from '../i18n'
+
+/** 훈련 요일 고르기: 월요일부터, 누르면 켜고 끔 (하나는 남김) */
+/** 프로그램 목록 아래 글씨 버튼: 프로그램 없이 자유 기록으로 시작 */
+export function FreeStart({ disabled, onClick }: { disabled?: boolean; onClick: () => void }) {
+  return (
+    <button disabled={disabled} onClick={onClick} style={{ alignSelf: 'center', minHeight: 44, padding: '0 12px', fontSize: 14, fontWeight: 600, color: disabled ? 'var(--faint)' : 'var(--sub)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+      {L('프로그램 없이 자유 기록으로 시작하기', 'Start with free logging, no program')}
+    </button>
+  )
+}
+
+export function DayChips({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
+  const head = weekHead()
+  return (
+    <div role="group" aria-label={L('훈련 요일', 'Training days')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+      {[1, 2, 3, 4, 5, 6, 0].map((d) => {
+        const on = value.includes(d)
+        return (
+          <button
+            key={d}
+            aria-pressed={on}
+            onClick={() => (on ? value.length > 1 && onChange(value.filter((x) => x !== d)) : onChange([...value, d].sort()))}
+            style={{ height: 44, borderRadius: 12, fontSize: 15, fontWeight: 700, background: on ? 'var(--ink)' : 'var(--fill)', color: on ? 'var(--onInk)' : 'var(--sub)' }}
+          >
+            {head[d]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 const FREQ_LIFTS = ['B', 'D', 'S', 'O'] as const
 /** 1.5 → "1.5", 없음 → "–" */

@@ -3,6 +3,7 @@ import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/pr
 import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
 import { normProgram, programOf, recalcE1rm, withMain } from './logic/programs'
+import { TRAIN_DAYS, alignLifts, customSlot, planDates, todaySlot } from './logic/week'
 import type { Exercise, ExerciseRef } from './exercises'
 import { PREVIEW } from './config'
 
@@ -23,6 +24,8 @@ export interface Settings {
   themeChosen?: boolean
   /** 베타: 주 1회 종목을 그 주에 또 하면 볼륨 세트로 (기본 끔) */
   volWeek?: boolean
+  /** 실험실: 친구 탭 숨김 (기본은 보임) */
+  friendsOff?: boolean
   /** 쉬는 시간 끝 알림음 (기본 켬) */
   sound?: boolean
   /** 관리자가 준 미라클 티어 보이기 (끄면 원래 3대 티어) */
@@ -33,6 +36,10 @@ export interface Settings {
   hypSessions?: number
   /** 훈련 프로그램 (없으면 ST LOG 기본). 예전 id는 normProgram으로 바꿔 읽는다 */
   program?: ProgramId
+  /** 훈련 요일 (0 일 ~ 6 토). 없으면 프로그램 기본 (TRAIN_DAYS) */
+  trainDays?: number[]
+  /** 내 주간 표 (요일마다 종목, 직접 짠 것). 있으면 프로그램 템플릿 대신 이걸로 */
+  weekPlan?: LiftKey[][]
   /** 성별·키(cm)·몸무게(설정 단위) */
   body?: Body
   /** OHP 1RM을 직접 정했는지 (안 정했으면 OHP 화면에 처음 들어갈 때 묻는다) */
@@ -105,6 +112,8 @@ export interface SessionLog {
   free?: boolean
   /** 볼륨 세트 (free와 같이) */
   vol?: boolean
+  /** 본 종목 대신 한 변형 종목 id (Conjugate ME) */
+  variant?: string
   /** 훈련 시작·끝 시각 (ms) */
   start?: number
   end?: number
@@ -198,6 +207,12 @@ export interface AppState {
   etcLogs?: EtcLog[]
   /** 지금 하는 자유 훈련 */
   etcActive?: EtcActive
+  /** 요일 템플릿에서 '다음 날로'를 누른 수 (오늘 할 날 = 훈련한 날 수 + 이것) */
+  dayShift?: number
+  /** 마지막 훈련 뒤로 '다음 날로'를 누른 수 ('이전 날로'로 되돌릴 수 있는 만큼). 훈련하면 0 */
+  daySkip?: number
+  /** 내 주간 표에서 '다음 날로'로 당긴 칸 수 (넘긴 채 훈련하면 그대로 이어짐) */
+  weekShift?: number
   /** 직접 추가한 운동 */
   customExercises?: Exercise[]
   /** 체중 기록 (설정 단위). 마지막 값이 내 정보 몸무게 */
@@ -255,7 +270,15 @@ export function normEtcActive(a: EtcActive | undefined): EtcActive | undefined {
 /** 불러온 기록 정리: OHP 상태 채우기 + 세션 추정 1RM을 지금 공식으로 다시 계산 */
 export function prepare(s: AppState): AppState {
   const o = withOhp(s)
-  return { ...o, sessions: o.sessions.map(recalcE1rm), etcActive: normEtcActive(o.etcActive) }
+  return aligned({ ...o, sessions: o.sessions.map(recalcE1rm), etcActive: normEtcActive(o.etcActive) })
+}
+
+/** 날마다 처방이 다른 프로그램(Texas·RTS)은 종목 처방을 요일 템플릿의 다음 날에 맞춘다 */
+export function aligned(s: AppState): AppState {
+  // 내 주간 표면 날 종류가 없으니 종목마다 자기 순서대로
+  if (s.settings.weekPlan) return s
+  const lifts = alignLifts(s.lifts, s.sessions, programOf(s.settings.program).id, s.dayShift ?? 0, today(), stepOf(s.settings.minPlate))
+  return lifts === s.lifts ? s : { ...s, lifts }
 }
 
 /** 지금 프로그램이 OHP를 처방하는지 (아니면 OHP는 자유 기록 + 1RM 추이만) */
@@ -266,6 +289,17 @@ export const tabLifts = (): LiftKey[] => ['B', 'D', 'S', 'O']
 
 /** 지금 프로그램 */
 export const progOf = (s: AppState) => programOf(s.settings.program)
+/** 훈련 요일 (직접 정한 것, 없으면 프로그램 기본) */
+export const trainDaysOf = (s: AppState) => s.settings.trainDays ?? TRAIN_DAYS[progOf(s).id]
+/** 오늘(또는 다음) 할 날: 내 주간 표가 있으면 요일로, 없으면 템플릿 순서로 */
+export function daySlotOf(s: AppState) {
+  const prog = progOf(s).id
+  const t = today()
+  const w = s.settings.weekPlan
+  return w ? customSlot(w, t, s.sessions.some((x) => x.date === t && x.program === prog && !x.free), s.weekShift ?? 0) : todaySlot(s.sessions, prog, s.dayShift ?? 0, t)
+}
+/** 앞으로의 계획 (오늘부터 until까지 날짜 → 종목) */
+export const planOf = (s: AppState, until: string) => planDates(s.sessions, progOf(s).id, (s.settings.weekPlan ? s.weekShift : s.dayShift) ?? 0, today(), until, trainDaysOf(s), s.settings.weekPlan)
 
 function defaults(): AppState {
   const now = { S: 140, B: 100, D: 180 }

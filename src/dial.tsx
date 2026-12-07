@@ -16,6 +16,16 @@ export function Dial({ lift, name, min = 0, value, step, unit, onChange }: { lif
   const drag = useRef<{ y: number; v: number; moved: boolean } | null>(null)
   const [off, setOff] = useState(0)
   const [snap, setSnap] = useState(false)
+  /** 가운데 숫자를 누르면 숫자 키보드로 직접 입력 */
+  const input = useRef<HTMLInputElement>(null)
+  const [typing, setTyping] = useState<string | null>(null)
+  const cancel = useRef(false)
+  const commit = () => {
+    const v = cancel.current ? NaN : parseFloat((typing ?? '').replace(',', '.'))
+    cancel.current = false
+    setTyping(null)
+    if (Number.isFinite(v) && v !== value) change(Math.max(min, +v.toFixed(2)))
+  }
   /** 증량 단위에 맞춘 값 (원판 단위를 바꿔서 칸이 어긋났을 때) */
   const align = (v: number) => +(Math.round(v / step) * step).toFixed(2)
   const at = (base: number, n: number) => Math.max(min, +(base + n * step).toFixed(2))
@@ -47,6 +57,7 @@ export function Dial({ lift, name, min = 0, value, step, unit, onChange }: { lif
   return (
     <div
       onPointerDown={(e) => {
+        if (typing !== null) return
         unlockAudio()
         const v0 = align(value)
         if (v0 !== value) onChange(v0)
@@ -75,6 +86,8 @@ export function Dial({ lift, name, min = 0, value, step, unit, onChange }: { lif
           const y = e.clientY - r.top
           if (y < r.height / 3) shift(-1)
           else if (y > (r.height * 2) / 3) shift(1)
+          // 가운데: 누른 그 순간에 포커스해야 아이폰에서 키보드가 뜬다
+          else input.current?.focus()
           return
         }
         // 반 칸 넘게 끌었으면 한 칸 더 넘긴다
@@ -103,6 +116,27 @@ export function Dial({ lift, name, min = 0, value, step, unit, onChange }: { lif
       style={{ position: 'relative', height: 168, borderRadius: 14, border: `2px solid ${th.boxLine}`, overflow: 'hidden', touchAction: 'none', cursor: 'ns-resize', userSelect: 'none' }}
     >
       <span style={{ position: 'absolute', left: 0, right: 0, top: ROW, height: ROW, borderTop: '1px solid var(--fill)', borderBottom: '1px solid var(--fill)' }} />
+      <input
+        ref={input}
+        type="text"
+        inputMode="decimal"
+        enterKeyHint="done"
+        aria-label={`${th.name} ${L('직접 입력', 'type a value')} (${unit})`}
+        value={typing ?? ''}
+        onFocus={() => setTyping(fmt(value))}
+        onChange={(e) => setTyping(e.target.value.replace(/[^0-9.,]/g, ''))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            cancel.current = true
+            e.currentTarget.blur()
+          }
+        }}
+        className="num"
+        style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, top: ROW, height: ROW, width: '100%', border: 0, outline: 'none', textAlign: 'center', fontSize: 30, fontWeight: 700, color: th.text, background: 'var(--surface)', opacity: typing === null ? 0 : 1, pointerEvents: typing === null ? 'none' : 'auto' }}
+      />
       <div style={{ position: 'absolute', left: 0, right: 0, top: -ROW, transform: `translateY(${off}px)`, transition: snap ? 'transform 220ms cubic-bezier(0.2,0.8,0.2,1)' : 'none' }}>
         {items.map((v, i) => {
           // 가운데에서 떨어진 정도 (0 = 가운데)

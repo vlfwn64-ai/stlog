@@ -2,17 +2,19 @@ import { L, setsLabel } from '../i18n'
 import { atTest, groupSets, phaseChip, sessionTag, solo } from '../logic/programs'
 import { progOf, step as stepOf, useApp } from '../store'
 import { ETC_TH, TH, chipText, dropsText, chipColors, fmt, md, rpeText } from '../theme'
-import { startEtc } from '../actions'
+import { pickEtcPlan, startEtc } from '../actions'
+import { loadExercises } from '../exercises'
 import type { Go } from '../App'
 
 /** 이 세션의 신기록: 그 무게 이상으로 전에 든 가장 많은 횟수보다 많이 들었으면.
  * 전에 그 무게 이상을 든 적이 없으면 무게 신기록. 처음 하는 종목이면 없음 */
 function findPR(s: ReturnType<typeof useApp>, id: string) {
   const log = s.sessions.find((x) => x.id === id)
-  if (!log) return null
+  // 변형 종목은 본 종목 PR과 비교하지 않는다
+  if (!log || log.variant) return null
   const i = s.sessions.indexOf(log)
   const prevSets = s.sessions
-    .filter((x, j) => x.lift === log.lift && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
+    .filter((x, j) => x.lift === log.lift && !x.variant && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
     .flatMap((x) => x.sets.filter((r) => r.done && r.type !== 'W' && r.rpe !== 'fail').map((r) => ({ w: r.weight, n: solo(r) })))
   const prevTests = s.tests.filter((t) => t.lift === log.lift && t.date <= log.date).flatMap((t) => t.attempts.filter((a) => a.ok).map((a) => ({ w: a.weight, n: 1 })))
   const prev = [...prevSets, ...prevTests]
@@ -172,6 +174,8 @@ export default function Result({ id, go }: { id: string; go: Go }) {
           onClick={() => {
             // 운동 시간은 3대 훈련 시작부터 이어서
             startEtc(log.start, log.id)
+            // 원래 프로그램의 보조 종목(T2·T3·로우·파워클린)을 처방대로 채운다
+            void loadExercises().then((all) => pickEtcPlan(log.lift, log.program, all))
             go({ name: 'etcLobby' })
           }}
           style={{ width: '100%', height: 56, borderRadius: 14, background: ETC_TH.acc, color: ETC_TH.on, fontSize: 17, fontWeight: 700 }}

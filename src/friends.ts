@@ -182,7 +182,8 @@ export async function saveMe(nickname: string, gym: string): Promise<boolean> {
 export async function pushSummary() {
   const sb = supa()
   const uid = sessionUser()
-  if (!sb || !uid || !fs.me) return
+  // 실험실에서 친구 탭을 끄면 내 요약도 올리지 않는다 (다시 켜면 그 변경으로 바로 올라감)
+  if (!sb || !uid || !fs.me || getState().settings.friendsOff) return
   const summary = makeSummary(getState())
   if (!summary) return
   await sb.from('friend_profiles').update({ summary, updated_at: new Date().toISOString() }).eq('user_id', uid)

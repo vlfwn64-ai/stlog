@@ -45,7 +45,7 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       {
         title: ['원래 프로그램과 다른 점', 'Versus the original'],
         items: [
-          ['원래는 A/B 날에 파워클린이 들어가요. 앱은 스/벤/데/OHP만 계산하고, 파워클린은 ETC에 기록하세요.', 'The original adds power cleans on A/B days. The app only calculates the main lifts; log cleans in ETC.'],
+          ['파워클린 5×3은 OHP 날 훈련 뒤 "이어서 자유 훈련하기"에 자동으로 들어가요 (처음 데드 1RM의 40%, 다 하면 +S).', 'Power cleans 5×3 are added after OHP days under “Continue with free training” (start at 40% of deadlift 1RM, +S when made).'],
           ['원래는 첫 무게를 바 속도로 정해요. 앱은 1RM 비율로 시작해요.', 'The original picks the first weight by bar speed; the app starts from a % of 1RM.'],
         ],
       },
@@ -74,7 +74,8 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       },
       {
         title: ['원래 프로그램과 다른 점', 'Versus the original'],
-        items: [['원래의 바벨 로우는 ETC에 기록하세요. 원래는 빈 바부터 시작하지만 앱은 1RM 비율로 시작해요.', 'Log barbell rows in ETC. The original starts with an empty bar; the app starts from a % of 1RM.']],
+        items: [['바벨 로우 5×5는 벤치 날 훈련 뒤 "이어서 자유 훈련하기"에 자동으로 들어가요 (처음 벤치 1RM의 50%, 다 하면 +S).', 'Barbell rows 5×5 are added after bench days under “Continue with free training” (start at 50% of bench 1RM, +S when made).'],
+          ['원래는 빈 바부터 시작하지만 앱은 1RM 비율로 시작해요.', 'The original starts with an empty bar; the app starts from a % of 1RM.']],
       },
     ],
   },
@@ -104,7 +105,8 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
       {
         title: ['원래 프로그램과 다른 점', 'Versus the original'],
         items: [
-          ['T2(3×10)·T3(3×15+)는 ETC에 기록하세요. 앱은 T1만 계산해요.', 'Log T2 (3×10) and T3 (3×15+) in ETC; the app only runs T1.'],
+          ['T2·T3는 T1 훈련 뒤 "이어서 자유 훈련하기"에 자동으로 들어가요. T2: {S}→{B}, {B}→{S}, {O}→{D}, {D}→{O} 3×10 (처음 1RM의 50%), 성공하면 증량, 막히면 3×8 → 3×6 → 85%로 3×10.', 'T2 and T3 are added after T1 under “Continue with free training”. T2 pairs {S}→{B}, {B}→{S}, {O}→{D}, {D}→{O} at 3×10 (start 50% of 1RM); add weight when made, else 3×8 → 3×6 → 85% at 3×10.'],
+          ['T3 3×15+: {S}·{B} 날 랫풀다운, {O}·{D} 날 덤벨 로우. 무게는 처음에 직접 넣고, 마지막 세트 25회 이상이면 +S.', 'T3 3×15+: lat pulldown on {S}/{B} days, dumbbell row on {O}/{D} days. Enter the first weight; +S once the last set hits 25.'],
           ['원래는 10×1 이후 5RM을 다시 재요. 앱은 1RM 테스트로 대신해요.', 'The original retests a 5RM after 10×1; the app uses a 1RM test.'],
         ],
       },
@@ -126,7 +128,7 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
         title: ['종목별 처방', 'Per lift'],
         items: [
           ['{S} 볼륨 → 회복 → 강도, 주 3회', '{S} volume → recovery → intensity, 3×/week'],
-          ['{B}와 {O} 같은 흐름, 둘이 번갈아 주 1.5회씩', '{B} and {O} same flow, alternating, about 1.5×/week each'],
+          ['{B}와 {O} 주마다 번갈아: 월 볼륨 → 금 강도 → 다음 주 수 회복 (2주 한 바퀴)', '{B} and {O} alternate weekly: Mon volume → Fri intensity → next Wed recovery (2-week loop)'],
           ['{D} 강도일처럼 1×5 한 세트, 주 1회', '{D} one set of 5 like an intensity day, once a week'],
         ],
       },
@@ -283,7 +285,8 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
         items: [
           ['탑 싱글 하나. 시작은 1RM의 90%', 'One top single, starting at 90% of 1RM'],
           ['다음 ME: RPE 8 이하 +2S · 9 +S · 9.5~10 유지 · 실패 −S', 'Next ME: RPE ≤8 +2S · 9 +S · 9.5–10 same · fail −S'],
-          ['원래는 매주 변형 종목(박스 스쿼트, 플로어 프레스 등)을 바꿔요. 변형은 ETC에, 앱은 본 종목으로 계산해요.', 'The original rotates variations weekly; log those in ETC, the app tracks the main lift.'],
+          ['ME 날마다 변형 종목이 바뀌어요 (3주 한 바퀴). {S} 박스 스쿼트 → 프론트 스쿼트 → 굿모닝, {B} 플로어 프레스 → 보드 프레스 → 클로즈그립 벤치, {D} 랙 풀 → 디피싯 데드 → 스모 데드', 'The ME lift changes every ME day (3-week loop). {S} box squat → front squat → good morning, {B} floor press → board press → close-grip bench, {D} rack pull → deficit deadlift → sumo deadlift'],
+          ['변형마다 목표를 따로 기억해요. 처음엔 1RM의 90% × 변형 비율 (예: 프론트 스쿼트 80%). 변형 기록은 본 종목 추정 1RM·PR에 안 들어가요.', 'Each variation keeps its own target, starting at 90% of 1RM × a ratio (e.g. front squat 80%). Variation sessions don’t count toward the main lift’s est. 1RM or PRs.'],
         ],
       },
       {
@@ -337,11 +340,16 @@ export const PROGRAM_INFO: Record<ProgramId, ProgramInfo> = {
         title: ['종목별 · 무게', 'Per lift · loads'],
         items: [
           ['{S} {B} 주 3회 (볼륨·파워·근력일 한 번씩)', '{S} {B} 3×/week (one of each day)'],
-          ['{D} 주 2회, 백오프 한 세트 적게', '{D} 2×/week, one fewer back-off set'],
+          ['{D} 주 2회 (볼륨·근력일, 파워일 없음), 백오프 한 세트 적게', '{D} 2×/week (volume and strength days, no power day), one fewer back-off set'],
           ['무게 = 추정 1RM ÷ RPE 표. 탑세트 RPE로 추정 1RM을 고치고, 실패하면 −2.5%', 'Load = est. max via the RPE chart. Each top set updates the est. max; a miss drops it 2.5%'],
         ],
       },
     ],
+  },
+  free: {
+    short: ['프로그램 없이 내가 정한 무게로 기록해요.', 'Log your own weights without a program.'],
+    who: ['정해진 프로그램 없이 기록만 하고 싶은 사람', 'Anyone who just wants to log'],
+    sections: [{ title: ['무게', 'Weights'], items: [['지난번 가장 무거운 본세트 무게를 다음에 보여줘요. 자동 증량은 없어요.', 'Shows the heaviest work set from last time. No automatic increases.']] }],
   },
 }
 
