@@ -609,7 +609,6 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('이번', 'This')}</span>
               <span>{plan.slot.name()}</span>
               <span style={{ display: 'flex', gap: 4 }}>
-                {!plan.slot.lifts.length && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--sub)', whiteSpace: 'nowrap' }}>{L('모두 열림', 'All open')}</span>}
                 {plan.slot.lifts.map((k) => (
                   <span key={k} style={{ padding: '2px 8px', borderRadius: 999, background: TH[k].acc, color: TH[k].on, fontSize: 12, fontWeight: 700 }}>
                     {k === 'O' ? 'OHP' : k}
