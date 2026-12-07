@@ -1,5 +1,5 @@
 import { L, dayTitle, monthTitle, setsLabel, weekHead } from '../i18n'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Big3, LiftKey } from '../logic/program'
 import { atTest, groupSets, mainSet, repsText, sessionTag } from '../logic/programs'
@@ -837,15 +837,18 @@ function planText(s: AppState, k: LiftKey): ReactNode {
   if (atTest(prog, p)) return L('1RM 테스트', '1RM test')
   const u = s.settings.unit
   return (
-    <span style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 0' }}>
+    // 이름 칸과 무게 칸을 표처럼 맞춰서 줄마다 시작점이 같다
+    <span style={{ display: 'grid', gridTemplateColumns: 'auto auto', rowGap: 2, padding: '8px 0', textAlign: 'left' }}>
       {groupSets(prog.sets(k, p, stepOf(s))).map((x, i) => (
-        <span key={i}>
-          {x.type !== 'N' && <span style={{ color: 'var(--sub)', fontWeight: 600, marginRight: 6 }}>{typeName(x.type)}</span>}
-          {fmt(x.weight)}
-          {u} × {x.reps}
-          {x.type === 'A' ? '+' : ''}
-          {x.count > 1 ? ` × ${x.count}` : ''}
-        </span>
+        <Fragment key={i}>
+          <span style={{ color: 'var(--sub)', fontWeight: 600, paddingRight: x.type !== 'N' ? 8 : 0 }}>{x.type !== 'N' ? typeName(x.type) : ''}</span>
+          <span>
+            {fmt(x.weight)}
+            {u} × {x.reps}
+            {x.type === 'A' ? '+' : ''}
+            {x.count > 1 ? ` × ${x.count}` : ''}
+          </span>
+        </Fragment>
       ))}
     </span>
   )
