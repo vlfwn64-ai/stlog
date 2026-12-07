@@ -66,6 +66,8 @@ export interface SetRow {
   gear: string[]
   /** 완료할 때 RPE를 묻지 않는 세트 */
   noRpe?: boolean
+  /** 피로 백오프 목표 RPE: 이보다 쉬웠으면 세트를 하나 더 (RTS) */
+  target?: number
   /** 처방 횟수 (기록한 횟수와 비교해 성공·실패 판정) */
   goal?: number
   /** 실패한 세트에서 실제로 든 개수, 보조세트에서 혼자 든 개수 */

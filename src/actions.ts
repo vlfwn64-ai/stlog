@@ -60,7 +60,7 @@ export function startWorkout(lift: LiftKey, deload = false) {
     const top = prog.warmFirst ? work[0].weight : Math.max(...work.map((w) => w.weight))
     sets = [
       ...warmups(top, { lift, step: st, bar, unit, heavy: prog.heavy(p) }).map((w) => row('W', w.weight, w.reps)),
-      ...work.map((w) => row(w.type, w.weight, w.reps, { goal: w.reps, ...(w.rpe ? {} : { noRpe: true }) })),
+      ...work.map((w) => row(w.type, w.weight, w.reps, { goal: w.reps, ...(w.rpe ? {} : { noRpe: true }), ...(prog.id === 'rts' && w.type === 'B' && w.at ? { target: w.at } : {}) })),
     ]
   }
   setState((x) => ({ ...x, active: { start: Date.now(), lift, program: prog.id, date: today(), stage: p.stage, deload, sets, ...(vol ? { free: true, vol: true } : {}) } }))
@@ -96,6 +96,10 @@ export function applyTopRpe(rowId: string, rpe: Rpe, got?: number) {
     const prev = sets.find((r) => r.id === rowId)
     const wasTen = prev?.rpe === 10
     let out = sets.map((r) => (r.id === rowId ? { ...r, rpe, got: rpe === 'fail' ? got : undefined, done: true } : r))
+    // RTS 피로 백오프: 마지막 백오프가 목표 RPE보다 쉬웠으면 같은 무게로 한 세트 더
+    if (prev?.type === 'B' && prev.target && typeof rpe === 'number' && rpe < prev.target && !prev.done && sets[sets.length - 1].id === rowId) {
+      out = [...out, { ...prev, id: uid(), done: false, rpe: undefined, got: undefined }]
+    }
     if (prev?.type === 'T' && rpe === 10 && !wasTen) {
       out = out.map((r) => (r.type === 'B' && !r.done ? { ...r, weight: Math.max(st, +(r.weight - st).toFixed(2)) } : r))
     }

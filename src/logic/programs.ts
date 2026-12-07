@@ -689,7 +689,7 @@ const rts: Def = {
     if ('power' in d) return rep(d.sets, { type: 'N', weight: loadAt(est, d.reps, 6, step), reps: d.reps, rpe: false, at: 6 })
     const top = loadAt(est, d.reps, d.at, step)
     const n = lift === 'D' ? Math.max(1, d.bo - 1) : d.bo
-    return [{ type: 'T', weight: top, reps: d.reps, rpe: true, at: d.at }, ...rep(n, { type: 'B', weight: pctOf(top, 1 - d.drop, step), reps: d.boReps, rpe: false })]
+    return [{ type: 'T', weight: top, reps: d.reps, rpe: true, at: d.at }, ...rep(n, { type: 'B', weight: pctOf(top, 1 - d.drop, step), reps: d.boReps, rpe: true, at: d.at })]
   },
   after: (_l, p, done) => {
     if (!anyDone(done)) return same(p)
