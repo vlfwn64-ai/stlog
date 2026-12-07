@@ -411,8 +411,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
   /** 종목 칸: 누른 칸과 상관없이 카드가 아래에서 올라온다 */
   /** 오늘 계획에 없는 종목을 누르면 먼저 묻는다 */
   const [offPlan, setOffPlan] = useState<LiftKey | null>(null)
-  // 다음 날로 넘긴 동안은 종목 버튼이 눌리지 않는다 (기록 중인 종목·ETC 제외)
-  const tryOpen = (k: LiftKey | 'E') => (k !== 'E' && s.daySkip && s.active?.lift !== k ? undefined : k !== 'E' && dim(k) ? setOffPlan(k) : open(k))
+  // 다음 날로 넘긴 동안은 종목·ETC 버튼이 눌리지 않는다 (기록 중인 것 제외)
+  const tryOpen = (k: LiftKey | 'E') => (s.daySkip && (k === 'E' ? !s.etcActive : s.active?.lift !== k) ? undefined : k !== 'E' && dim(k) ? setOffPlan(k) : open(k))
   const open = (k: LiftKey | 'E') => {
     if (k !== 'E' && s.active?.lift === k) return go({ name: 'workout' })
     if (k === 'E' && s.etcActive) return go({ name: 'etcLobby' })
@@ -685,7 +685,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               height={fit >= 2 ? 56 : 64}
               label={L('자유 훈련', 'Free training')}
               arrow
-              onClick={() => open('E')}
+              onClick={() => tryOpen('E')}
             />
           </div>
         </section>
