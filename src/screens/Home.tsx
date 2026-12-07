@@ -406,7 +406,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
   const [daysOpen, setDaysOpen] = useState(false)
   const plan = daySlotOf(s)
   /** 오늘 날에 없는 종목 칸 (지금 기록 중이면 그대로) */
-  const dim = (k: LiftKey) => !plan.slot.lifts.includes(k) && s.active?.lift !== k
+  // 정해 둔 종목이 없는 날(내 주간 표의 빈 요일)은 4종목 모두 열림
+  const dim = (k: LiftKey) => plan.slot.lifts.length > 0 && !plan.slot.lifts.includes(k) && s.active?.lift !== k
   /** 종목 칸: 누른 칸과 상관없이 카드가 아래에서 올라온다 */
   /** 오늘 계획에 없는 종목을 누르면 먼저 묻는다 */
   const [offPlan, setOffPlan] = useState<LiftKey | null>(null)
@@ -608,6 +609,7 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
               <span style={{ color: 'var(--mute)' }}>{plan.started ? L('오늘', 'Today') : L('이번', 'This')}</span>
               <span>{plan.slot.name()}</span>
               <span style={{ display: 'flex', gap: 4 }}>
+                {!plan.slot.lifts.length && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--sub)', whiteSpace: 'nowrap' }}>{L('모두 열림', 'All open')}</span>}
                 {plan.slot.lifts.map((k) => (
                   <span key={k} style={{ padding: '2px 8px', borderRadius: 999, background: TH[k].acc, color: TH[k].on, fontSize: 12, fontWeight: 700 }}>
                     {k === 'O' ? 'OHP' : k}

@@ -94,7 +94,8 @@ export function planDates(
   const d = new Date(y, m - 1, dd + (started ? 1 : 0))
   for (let j = started ? i + 1 : i; ymd(d) <= until; d.setDate(d.getDate() + 1)) {
     if (custom) {
-      if (custom[d.getDay()]?.length) out.set(ymd(d), contentAt(custom, d.getDay(), shift))
+      const c = contentAt(custom, d.getDay(), shift)
+      if (c.length) out.set(ymd(d), c)
       continue
     }
     if (!trainDays.includes(d.getDay())) continue
@@ -105,8 +106,9 @@ export function planDates(
     const from = plusDays(today, -6)
     for (const x of sessions) {
       if (!x.lift || x.free || x.program !== prog || x.date < from || x.date > today) continue
-      const wd = new Date(x.date + 'T12:00:00').getDay()
-      if (custom[wd]?.length && contentAt(custom, wd, shift).includes(x.lift)) continue
+      // 계획 없는 요일(모든 종목 열림)에 한 건 계획에서 안 뺀다
+      const c = contentAt(custom, new Date(x.date + 'T12:00:00').getDay(), shift)
+      if (!c.length || c.includes(x.lift)) continue
       const hit = [...out.keys()].find((k) => k > x.date && k <= plusDays(x.date, 6) && out.get(k)?.includes(x.lift as LiftKey))
       if (!hit) continue
       const rest = (out.get(hit) as LiftKey[]).filter((k) => k !== x.lift)
@@ -149,26 +151,18 @@ const WEEKDAY = () => [L('일요일', 'Sunday'), L('월요일', 'Monday'), L('�
 
 /** 내 주간 표로 오늘 할 것: 오늘 요일에 종목이 있으면 오늘, 없으면 다음 훈련 요일 */
 /**
- * 훈련 요일 wd에 할 것. shift만큼 표의 다음 훈련 요일 것을 당겨 온다 ('다음 날로'),
- * 넘긴 채 훈련하면 그대로 이어져 요일마다 한 칸씩 밀린 순서로 돈다.
+ * 요일 wd에 할 것. shift만큼 표의 다음 요일 것을 당겨 온다 ('다음 날로'). 비워 둔 요일도 한 칸으로 센다.
+ * 빈 배열 = 정해 둔 종목이 없는 날 (모든 종목 열림). 넘긴 채 훈련하면 그대로 이어져 표가 한 칸씩 밀린다.
  */
 export function contentAt(plan: WeekPlan, wd: number, shift: number): LiftKey[] {
-  const days = [0, 1, 2, 3, 4, 5, 6].filter((i) => plan[i]?.length)
-  const p = days.indexOf(wd)
-  return p < 0 ? [] : plan[days[(((p + shift) % days.length) + days.length) % days.length]]
+  return plan[(((wd + shift) % 7) + 7) % 7] ?? []
 }
 
+/** 내 주간 표로 오늘 할 것. 이름은 지금 할 내용이 원래 있던 요일 */
 export function customSlot(plan: WeekPlan, today: string, started: boolean, shift = 0): { i: number; slot: DaySlot; started: boolean } {
   const wd = new Date(today + 'T12:00:00').getDay()
-  const days = [0, 1, 2, 3, 4, 5, 6].filter((i) => plan[i]?.length)
-  for (let n = 0; n < 7; n++) {
-    const i = (wd + n) % 7
-    if (!plan[i]?.length) continue
-    // 이름은 지금 할 내용이 원래 있던 요일 (넘겼으면 '수요일 것'을 월요일에)
-    const from = days[(((days.indexOf(i) + shift) % days.length) + days.length) % days.length]
-    return { i, slot: { name: () => WEEKDAY()[from], lifts: contentAt(plan, i, shift) }, started: started && n === 0 }
-  }
-  return { i: wd, slot: { name: () => L('쉬는 주', 'Rest week'), lifts: [] }, started: false }
+  const from = (((wd + shift) % 7) + 7) % 7
+  return { i: wd, slot: { name: () => WEEKDAY()[from], lifts: plan[from] ?? [] }, started }
 }
 
 /** 처방 상태를 그 날 종류에 맞춘다. Texas는 줄(stage), RTS는 블록 안 날(count, 앞으로만 넘겨 블록이 끝나지 않게 되돌리지 않음) */

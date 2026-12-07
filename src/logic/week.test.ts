@@ -82,11 +82,11 @@ it('계획: 직접 정한 훈련 요일 (화·목)', () => {
 
 import { customSlot, shiftFor, weekOf } from './week'
 describe('내 주간 표', () => {
-  // 월 S·B, 수 D, 금 S·O
+  // 월 S·B, 수 D, 금 S·O, 나머지는 비워 둠 (모든 종목 열림)
   const W = [[], ['S', 'B'], [], ['D'], [], ['S', 'O'], []] as ('S' | 'B' | 'D' | 'O')[][]
-  it('요일마다 그 종목, 쉬는 날이면 다음 훈련 요일', () => {
+  it('요일마다 그 종목, 비워 둔 요일은 종목 없음(모두 열림)', () => {
     expect(customSlot(W, '2026-12-07', false).slot.lifts).toEqual(['S', 'B']) // 월
-    expect(customSlot(W, '2026-12-08', false)).toMatchObject({ i: 3, started: false }) // 화 → 수
+    expect(customSlot(W, '2026-12-08', false)).toMatchObject({ i: 2, slot: { lifts: [] } }) // 화: 비어 있어도 다음 요일로 안 건너뜀
     const p = planDates([], 'ss', 0, '2026-12-07', '2026-12-13', undefined, W)
     expect([...p.entries()]).toEqual([['2026-12-07', ['S', 'B']], ['2026-12-09', ['D']], ['2026-12-11', ['S', 'O']]])
   })
@@ -96,10 +96,27 @@ describe('내 주간 표', () => {
     const p = planDates(done, 'ss', 0, '2026-12-07', '2026-12-20', undefined, W)
     expect(p.has('2026-12-09')).toBe(false)
     expect(p.get('2026-12-16')).toEqual(['D']) // 다음 주는 그대로
+    // 비워 둔 화요일에 한 건 아무것도 안 뺌
+    const q = planDates([{ date: '2026-12-08', program: 'ss', lift: 'D' as const }], 'ss', 0, '2026-12-08', '2026-12-13', undefined, W)
+    expect(q.get('2026-12-09')).toEqual(['D'])
   })
   it('템플릿으로 한 주 시작 표', () => {
     expect(weekOf([], 'ss', 0, '2026-12-07')).toEqual([[], ['S', 'B', 'D'], [], ['S', 'O'], [], ['S', 'B', 'D'], []])
   })
+})
+
+import { contentAt } from './week'
+it('내 주간 표도 다음 날로: 비워 둔 요일도 한 칸으로 세고 계획이 한 칸씩 밀림', () => {
+  const W = [[], ['S', 'B'], [], ['D'], [], ['S', 'O'], []] as ('S' | 'B' | 'D' | 'O')[][]
+  expect(contentAt(W, 1, 1)).toEqual([]) // 월 → 화(빈 날)
+  expect(contentAt(W, 1, 2)).toEqual(['D']) // 월 → 수
+  expect(contentAt(W, 6, 2)).toEqual(['S', 'B']) // 토 → 월 (주 넘어감)
+  expect(customSlot(W, '2026-12-07', false, 1).slot.lifts).toEqual([])
+  const s = customSlot(W, '2026-12-07', false, 2)
+  expect(s.slot.lifts).toEqual(['D'])
+  expect(s.slot.name()).toBe('수요일')
+  const p = planDates([], 'ss', 2, '2026-12-07', '2026-12-11', undefined, W)
+  expect([...p.entries()]).toEqual([['2026-12-07', ['D']], ['2026-12-09', ['S', 'O']]])
 })
 
 it('템플릿: 오늘 날에 없는 종목을 하면 그 종목이 있는 날로', () => {
@@ -109,14 +126,3 @@ it('템플릿: 오늘 날에 없는 종목을 하면 그 종목이 있는 날로
   expect(shiftFor('531', 0, 'S')).toBe(3)
 })
 
-import { contentAt } from './week'
-it('내 주간 표도 다음 날로: 다음 훈련 요일 것을 당겨 오고 계획이 한 칸씩 밀림', () => {
-  const W = [[], ['S', 'B'], [], ['D'], [], ['S', 'O'], []] as ('S' | 'B' | 'D' | 'O')[][]
-  expect(contentAt(W, 1, 1)).toEqual(['D'])
-  expect(contentAt(W, 5, 1)).toEqual(['S', 'B'])
-  const s = customSlot(W, '2026-12-07', false, 1)
-  expect(s.slot.lifts).toEqual(['D'])
-  expect(s.slot.name()).toBe('수요일')
-  const p = planDates([], 'ss', 1, '2026-12-07', '2026-12-11', undefined, W)
-  expect([...p.values()]).toEqual([['D'], ['S', 'O'], ['S', 'B']])
-})

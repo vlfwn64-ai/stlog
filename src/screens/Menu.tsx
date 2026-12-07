@@ -94,7 +94,7 @@ export function TrainDaysSheet({ onClose }: { onClose: () => void }) {
       </div>
       <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--mute)', padding: '0 4px' }}>
         {mine
-          ? L('내 주간 표: 매주 같은 요일에 같은 종목을 해요. 무게·세트는 종목마다 프로그램 순서대로 나와요.', 'Your own table: same lifts on the same weekdays. Weights and sets follow the program for each lift.')
+          ? L('내 주간 표: 매주 같은 요일에 같은 종목을 해요. 비워 둔 요일은 모든 종목이 열려 있어요. 무게·세트는 종목마다 프로그램 순서대로 나와요.', 'Your own table: same lifts on the same weekdays. Empty days leave every lift open. Weights and sets follow the program for each lift.')
           : L(`${prog.name()} 순서대로 짠 이번 주예요. 칩을 누르면 내 주간 표로 바뀌어요.`, `This week from the ${prog.name()} order. Tap a chip to make your own table.`)}
       </span>
       <div style={{ display: 'flex', gap: 8 }}>
