@@ -171,6 +171,8 @@ export interface LiftProgress {
   count?: number
   /** 3주차 암렙 실패 (5/3/1) */
   fail?: boolean
+  /** 5/3/1 보조 세트: fsl 5×5 @첫 세트(기본) · bbb 5×10 @TM 50% · none */
+  sup?: 'fsl' | 'bbb' | 'none'
   /** 변형 종목별 다음 ME 목표 (Conjugate, 변형 id → 무게) */
   me?: Record<string, number>
 }

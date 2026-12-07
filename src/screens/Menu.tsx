@@ -8,7 +8,7 @@ import type { Big3, LiftKey, Unit } from '../logic/program'
 import { HYP_DEFAULT, stepOf } from '../logic/program'
 import type { Level, ProgramId } from '../logic/programs'
 import { levelName, mainSet, programOf } from '../logic/programs'
-import { changeUnit, liftsAtPlate, setBody, setMinPlate, setOneRM, setProgram } from '../actions'
+import { changeUnit, liftsAtPlate, setBody, setMinPlate, setOneRM, setProgram, set531Sup } from '../actions'
 import { AddGearSheet, BODY_DEFAULT, BodyPicker, DialSet, GearGrid, PlatePicker, PlateSet } from '../dial'
 import { platesOf } from '../plates'
 import { OhpRmSheet } from './Ohp'
@@ -198,6 +198,12 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         <Section title={L('내 훈련', 'Training')}>
           <Row label={L('프로그램', 'Program')} value={`${prog.id === 'free' ? prog.name() : `${levelName(prog.level)} · ${prog.name()}`} ›`} onClick={() => open('program')} />
           <Row label={L('주간 계획', 'Weekly plan')} value={`${st.weekPlan ? L('내 표', 'Custom') + ' · ' + daysText(st.weekPlan.flatMap((ls, i) => (ls.length ? [i] : []))) : daysText(trainDaysOf(s))} ›`} onClick={() => open('days')} />
+          {prog.id === '531' && (
+            <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <span style={{ fontSize: 15 }}>{L('보조 세트', 'Supplemental')}</span>
+              <SegToggle options={['FSL', 'BBB', L('없음', 'None')]} value={{ fsl: 'FSL', bbb: 'BBB', none: L('없음', 'None') }[s.lifts.S.sup ?? 'fsl']} onChange={(v) => set531Sup(v === 'FSL' ? 'fsl' : v === 'BBB' ? 'bbb' : 'none')} minWidth={52} height={38} />
+            </div>
+          )}
           {prog.id === 'stlog' && (
             <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <span style={{ fontSize: 15 }}>{L('근비대 블록', 'Hypertrophy block')}</span>

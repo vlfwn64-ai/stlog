@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LiftProgress } from './program'
 import type { DoneSet } from './programs'
+import { pctAt } from './program'
 import { PROGRAMS, atTest, byLevel, normProgram, programOf, recalcE1rm, recommendLevel, roughE1rm, sessionE1rm, volumeSets, withMain } from './programs'
 
 const S = 5
@@ -319,5 +320,21 @@ describe('volumeSets', () => {
     expect(v.every((x) => x.type === 'B' && !x.rpe)).toBe(true)
     const ss = programOf('ss')
     expect(volumeSets(ss, 'D', ss.init('D', 100, 2.5), 2.5)).toEqual(Array(3).fill({ type: 'B', weight: 70, reps: 5, rpe: false }))
+  })
+})
+
+describe('5/3/1 보조 세트 선택 · GZCLP 5RM', () => {
+  it('FSL 5×5 / BBB 5×10 @TM 50% / 없음', () => {
+    const pr = programOf('531')
+    const p = pr.init('S', 100, 2.5)
+    const bo = (sup?: 'fsl' | 'bbb' | 'none') => pr.sets('S', { ...p, sup }, 2.5).filter((x) => x.type === 'B').map((x) => `${x.weight}x${x.reps}`)
+    expect(bo()).toEqual(Array(5).fill('57.5x5')) // TM 90 × 65%
+    expect(bo('bbb')).toEqual(Array(5).fill('45x10'))
+    expect(bo('none')).toEqual([])
+  })
+  it('GZCLP 재시작은 5RM의 85%', () => {
+    const pr = programOf('gzclp')
+    const rm = 100 / pctAt(5) // 5RM 100kg → 1RM
+    expect(pr.init('S', rm, 2.5).top).toBe(85)
   })
 })

@@ -204,12 +204,12 @@ const gzclp: Def = {
   rec: false,
   name: () => 'GZCLP',
   desc: () => L('T1(고중량) 3대를 5×3+로 시작해 성공하면 증량하고, 막히면 같은 무게로 6×2+, 10×1+로 바꿔요. T2·T3는 이어서 하는 자유 훈련에 자동으로 들어가요.', 'T1 lifts start at 5×3+. Add weight when you make it; when you stall, switch to 6×2+ then 10×1+ at the same weight. T2/T3 are added to the follow-up free training.'),
-  flow: () => '5×3+ → 6×2+ → 10×1+ → TEST',
+  flow: () => '5×3+ → 6×2+ → 10×1+ → 5RM',
   phases: () => [
     { n: 1, label: '5×3', sub: '3+' },
     { n: 2, label: '6×2', sub: '2+' },
     { n: 3, label: '10×1', sub: '1+' },
-    { n: 4, label: L('1회', '1RM'), test: true },
+    { n: 4, label: '5RM', test: true },
   ],
   testStage: 4,
   canAdvance: true,
@@ -327,7 +327,7 @@ const p531: Def = {
   level: 1,
   rec: false,
   name: () => 'Wendler 5/3/1',
-  desc: () => L('트레이닝 맥스(1RM의 90%) 기준으로 4주씩 돌아요. 주마다 마지막 세트는 암렙, 첫 세트 무게로 5×5(FSL)를 더해요.', 'Runs in 4-week waves off a training max (90% of 1RM). Last set each week is AMRAP, plus 5×5 at the first-set weight (FSL).'),
+  desc: () => L('트레이닝 맥스(1RM의 90%) 기준으로 4주씩 돌아요. 주마다 마지막 세트는 암렙이고, 보조 세트는 메뉴에서 FSL(5×5) · BBB(5×10) · 없음 중에 골라요.', 'Runs in 4-week waves off a training max (90% of 1RM). Last set each week is AMRAP; pick the supplemental work in Menu: FSL (5×5), BBB (5×10) or none.'),
   flow: () => L('1주 5+ → 2주 3+ → 3주 1+ → 디로드', 'Wk1 5+ → Wk2 3+ → Wk3 1+ → deload'),
   phases: () => [
     { n: 1, label: L('1주', 'Wk 1'), sub: '5+' },
@@ -345,9 +345,10 @@ const p531: Def = {
     const tm = tmOf(p, step)
     const wk = W531[Math.min(4, p.stage) as 1 | 2 | 3 | 4]
     const main: WorkSet[] = wk.map(([pct, reps], i) => ({ type: i === 2 && p.stage < 4 ? 'A' : 'T', weight: roundDown(tm * pct, step), reps, rpe: false }))
-    // 첫 세트 무게로 5×5 (FSL)
-    const fsl = p.stage < 4 ? rep(5, { type: 'B', weight: main[0].weight, reps: 5, rpe: false }) : []
-    return [...main, ...fsl]
+    // 보조 세트: FSL(첫 세트 무게로 5×5) · BBB(TM 50%로 5×10) · 없음
+    const sup = p.sup ?? 'fsl'
+    const bo = p.stage >= 4 || sup === 'none' ? [] : sup === 'bbb' ? rep(5, { type: 'B', weight: roundDown(tm * 0.5, step), reps: 10, rpe: false }) : rep(5, { type: 'B', weight: main[0].weight, reps: 5, rpe: false })
+    return [...main, ...bo]
   },
   after: (lift, p, done, step) => {
     if (!anyDone(done)) return same(p)

@@ -1,5 +1,5 @@
 import type { LiftKey, Rpe, Unit } from './logic/program'
-import { deloadSets, roundDown, stepOf, testResult, warmups } from './logic/program'
+import { deloadSets, pctAt, roundDown, stepOf, testResult, warmups } from './logic/program'
 import type { AfterResult, ProgramId } from './logic/programs'
 import { accNext, accessoriesOf } from './logic/accessory'
 import { shiftFor } from './logic/week'
@@ -202,6 +202,18 @@ export function finishTest(lift: LiftKey, attempts: { weight: number; ok: boolea
     rmHistory: [...x.rmHistory, { date: today(), lift, rm: newRM }],
   }))
   return id
+}
+
+/** GZCLP 원래 재시작: 10×1 다음엔 1RM이 아니라 5RM을 다시 재서 그 85%로 새 사이클 (5RM → 1RM은 RPE 표) */
+export function restartGz(lift: LiftKey, rm5: number) {
+  const s = getState()
+  const p = s.lifts[lift]
+  const rm = Math.round((rm5 / pctAt(5)) * 2) / 2
+  setState((x) => ({
+    ...x,
+    lifts: { ...x.lifts, [lift]: { ...initLift(x.settings.program, lift, rm, step(x)), cycleStart: today(), cycle: (p.cycle ?? 1) + 1 } },
+    rmHistory: [...x.rmHistory, { date: today(), lift, rm }],
+  }))
 }
 
 /** OHP 1RM 정하기 (처음 OHP 화면·설정의 다이얼) */
@@ -587,4 +599,9 @@ export function logWeight(w: number) {
 /** 넘긴 걸 모두 되돌려 오늘 계획으로 */
 export function backToday() {
   setState((x) => (x.daySkip ? aligned({ ...x, ...(x.settings.weekPlan ? { weekShift: (x.weekShift ?? 0) - x.daySkip } : { dayShift: (x.dayShift ?? 0) - x.daySkip }), daySkip: 0 }) : x))
+}
+
+/** 5/3/1 보조 세트 방식 (네 종목 모두) */
+export function set531Sup(sup: 'fsl' | 'bbb' | 'none') {
+  setState((x) => ({ ...x, lifts: Object.fromEntries(Object.entries(x.lifts).map(([k, v]) => [k, { ...v, sup }])) as typeof x.lifts }))
 }

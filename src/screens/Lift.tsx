@@ -4,10 +4,12 @@ import type { LiftKey } from '../logic/program'
 import { HYP_DEFAULT, deloadSets, firstAttempt, warmups } from '../logic/program'
 import type { Program } from '../logic/programs'
 import { atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle, volumeSets } from '../logic/programs'
-import { cancelWorkout, goNextStage, previewNextStage, startWorkout, volumeWeek } from '../actions'
+import { cancelWorkout, goNextStage, restartGz, previewNextStage, startWorkout, volumeWeek } from '../actions'
 import type { AppState, SessionLog } from '../store'
 import { progOf, step as stepOf, tabLifts, useApp } from '../store'
 import { OhpRmSheet } from './Ohp'
+import { Dial } from '../dial'
+import { pctAt, roundDown } from '../logic/program'
 import { LiftTabs } from './Etc'
 import { TH, fmt, md, rpeText } from '../theme'
 import { Confirm, LiftChart, ModeButton, RangeHold, Sheet, SummaryRows, ts } from '../ui'
@@ -387,7 +389,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             rows={[
               [`${L('웜업', 'Warm-up')} ${setsLabel(dlWarm.length)}`, dlWarm.map((w) => fmt(w.weight)).join(' → ')],
               [L('디로드', 'Deload'), `${fmt(dl[0].weight)}${u} × ${dl[0].reps} × ${dl.length}`],
-              [L('다음 훈련', 'Next workout'), test ? L('1RM 테스트', '1RM test') : L(`원래 무게 ${mainW}`, `Back to ${mainW}`)],
+              [L('다음 훈련', 'Next workout'), test ? (prog.id === 'gzclp' ? L('5RM 다시 재기', '5RM re-test') : L('1RM 테스트', '1RM test')) : L(`원래 무게 ${mainW}`, `Back to ${mainW}`)],
             ]}
           />
           {startButtons(true)}
@@ -403,7 +405,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             [L('지금', 'Now'), `${todayTitle(prog, lift, p)} · ${mainW}`],
             ...((atTest(prog, nextP)
               ? [
-                  [L('다음', 'Next'), L('1RM 테스트', '1RM test')],
+                  [L('다음', 'Next'), prog.id === 'gzclp' ? L('5RM 다시 재기', '5RM re-test') : L('1RM 테스트', '1RM test')],
                   [attemptLabel(1), `${fmt(fa)}${u}`],
                 ]
               : (() => {
@@ -422,7 +424,8 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           }}
         />
       )}
-      {pop === 'test' && (
+      {pop === 'test' && prog.id === 'gzclp' && <Gz5Sheet lift={lift} onClose={() => setPop(null)} />}
+      {pop === 'test' && prog.id !== 'gzclp' && (
         <Sheet onClose={() => setPop(null)} gap={18}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>1RM TEST</span>
@@ -514,5 +517,36 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** GZCLP 재시작: 지금 5번 들 수 있는 무게(5RM)를 다이얼로 넣으면 그 85%로 새 사이클 */
+function Gz5Sheet({ lift, onClose }: { lift: LiftKey; onClose: () => void }) {
+  const s = useApp()
+  const th = TH[lift]
+  const st = stepOf(s)
+  const [rm5, setRm5] = useState(() => roundDown(s.lifts[lift].oneRM * pctAt(5), st))
+  return (
+    <Sheet onClose={onClose} title={L('5RM을 다시 재요', 'Re-test your 5RM')} gap={20}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '40%', alignSelf: 'center' }}>
+        <div style={{ height: 76, borderRadius: 14, background: th.acc, color: th.on, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+          <span style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>5RM</span>
+          <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.9 }}>{th.name}</span>
+        </div>
+        <Dial lift={lift} value={rm5} step={st} unit={s.settings.unit} onChange={setRm5} />
+      </div>
+      <span style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--sub)', textAlign: 'center' }}>
+        {L('5번 들 수 있는 무게를 넣으면 그 85%로 5×3+을 다시 시작해요.', 'Enter a weight you can lift for 5; 5×3+ restarts at 85% of it.')}
+      </span>
+      <button
+        onClick={() => {
+          restartGz(lift, rm5)
+          onClose()
+        }}
+        style={{ height: 56, borderRadius: 14, background: th.acc, color: th.on, fontSize: 17, fontWeight: 700 }}
+      >
+        {L('저장하고 새 사이클', 'Save & start new cycle')}
+      </button>
+    </Sheet>
   )
 }
