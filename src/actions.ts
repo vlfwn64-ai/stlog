@@ -2,10 +2,11 @@ import type { LiftKey, Rpe, Unit } from './logic/program'
 import { deloadSets, roundDown, stepOf, testResult, warmups } from './logic/program'
 import type { AfterResult, ProgramId } from './logic/programs'
 import { accNext, accessoriesOf } from './logic/accessory'
+import { shiftFor } from './logic/week'
 import { atTest, programOf, volumeSets, weekFreqOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
-import { aligned, getState, initLift, progOf, setState, step, today, uid } from './store'
+import { aligned, daySlotOf, getState, initLift, progOf, setState, step, today, uid } from './store'
 
 const row = (type: SetRow['type'], weight: number, reps: number, extra?: Partial<SetRow>): SetRow => ({
   id: uid(),
@@ -129,8 +130,11 @@ export function finishWorkout(): string | null {
     }
     lifts = { ...lifts, [a.lift]: np }
   }
+  // 오늘 날에 없는 종목을 했으면 그 종목이 있는 다음 날을 오늘로 (템플릿 순서일 때. 내 주간 표는 계획에서 빼는 걸로 반영)
+  const slot = daySlotOf(s)
+  const n = !s.settings.weekPlan && !a.free && !a.deload ? shiftFor(prog.id, slot.i, a.lift) : 0
   // 넘긴 날에서 훈련하면 그 날이 기준이 된다 (더는 이전 날로 못 감)
-  setState((x) => aligned({ ...x, lifts, sessions: [...x.sessions, log], active: undefined, daySkip: 0 }))
+  setState((x) => aligned({ ...x, lifts, sessions: [...x.sessions, log], active: undefined, daySkip: 0, dayShift: (x.dayShift ?? 0) + n }))
   return log.id
 }
 
@@ -232,7 +236,7 @@ export function setProgram(id: ProgramId, days?: number[]) {
       return [k, { ...initLift(id, k, p.oneRM, st), cycleStart: today(), cycle: (p.cycle ?? 1) + 1 }]
     }),
   ) as typeof s.lifts
-  setState((x) => aligned({ ...x, settings: { ...x.settings, program: id, trainDays: days }, lifts }))
+  setState((x) => aligned({ ...x, settings: { ...x.settings, program: id, trainDays: days, weekPlan: undefined }, lifts }))
 }
 
 /** 성별·키·몸무게 */

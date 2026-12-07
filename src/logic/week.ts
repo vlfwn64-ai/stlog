@@ -74,17 +74,83 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
  * 앞으로의 계획: 오늘(오늘 이미 했으면 내일)부터 until까지 훈련 요일마다 다음 날 종목.
  * 기록·'다음 날로'가 바뀌면 다시 계산되므로 늘 지금 상태 기준.
  */
-export function planDates(sessions: { date: string; program?: string; free?: boolean }[], prog: ProgramId, shift: number, today: string, until: string, trainDays = TRAIN_DAYS[prog]): Map<string, LiftKey[]> {
+export function planDates(
+  sessions: { date: string; program?: string; free?: boolean; lift?: LiftKey }[],
+  prog: ProgramId,
+  shift: number,
+  today: string,
+  until: string,
+  trainDays = TRAIN_DAYS[prog],
+  /** 내 주간 표가 있으면 템플릿 대신 요일마다 그 종목 */
+  custom?: WeekPlan,
+): Map<string, LiftKey[]> {
   const { i, started } = todaySlot(sessions, prog, shift, today)
   const days = WEEK[prog]
   const out = new Map<string, LiftKey[]>()
   const [y, m, dd] = today.split('-').map(Number)
   const d = new Date(y, m - 1, dd + (started ? 1 : 0))
   for (let j = started ? i + 1 : i; ymd(d) <= until; d.setDate(d.getDate() + 1)) {
+    if (custom) {
+      if (custom[d.getDay()]?.length) out.set(ymd(d), custom[d.getDay()])
+      continue
+    }
     if (!trainDays.includes(d.getDay())) continue
     out.set(ymd(d), days[j++ % days.length].lifts)
   }
+  if (custom) {
+    // 계획에 없는 요일에 미리 한 종목은 그 뒤 한 주 안의 첫 계획에서 뺀다
+    const from = plusDays(today, -6)
+    for (const x of sessions) {
+      if (!x.lift || x.free || x.program !== prog || x.date < from || x.date > today) continue
+      if (custom[new Date(x.date + 'T12:00:00').getDay()]?.includes(x.lift)) continue
+      const hit = [...out.keys()].find((k) => k > x.date && k <= plusDays(x.date, 6) && out.get(k)?.includes(x.lift as LiftKey))
+      if (!hit) continue
+      const rest = (out.get(hit) as LiftKey[]).filter((k) => k !== x.lift)
+      if (rest.length) out.set(hit, rest)
+      else out.delete(hit)
+    }
+  }
   return out
+}
+
+/** 템플릿 순서에서 오늘 날에 없는 종목을 하면, 그 종목이 있는 다음 날을 오늘로 (몇 칸 넘길지, 없으면 0) */
+export function shiftFor(prog: ProgramId, i: number, lift: LiftKey): number {
+  const days = WEEK[prog]
+  if (days[i].lifts.includes(lift)) return 0
+  for (let n = 1; n < days.length; n++) if (days[(i + n) % days.length].lifts.includes(lift)) return n
+  return 0
+}
+
+/** 내 주간 표: 요일(0 일 ~ 6 토)마다 그 요일에 하는 종목. 빈 칸은 쉬는 날 */
+export type WeekPlan = LiftKey[][]
+
+const plusDays = (date: string, n: number) => {
+  const [y, m, dd] = date.split('-').map(Number)
+  return ymd(new Date(y, m - 1, dd + n))
+}
+
+/** 템플릿대로 앞으로 한 주를 요일 표로 (내 주간 표를 처음 짤 때 시작점) */
+export function weekOf(sessions: { date: string; program?: string; free?: boolean }[], prog: ProgramId, shift: number, today: string, trainDays = TRAIN_DAYS[prog]): WeekPlan {
+  const out: WeekPlan = [[], [], [], [], [], [], []]
+  const seen = new Set<number>()
+  for (const [date, lifts] of planDates(sessions, prog, shift, today, plusDays(today, 7), trainDays)) {
+    const wd = new Date(date + 'T12:00:00').getDay()
+    if (!seen.has(wd)) out[wd] = lifts
+    seen.add(wd)
+  }
+  return out
+}
+
+const WEEKDAY = () => [L('일요일', 'Sunday'), L('월요일', 'Monday'), L('화요일', 'Tuesday'), L('수요일', 'Wednesday'), L('목요일', 'Thursday'), L('금요일', 'Friday'), L('토요일', 'Saturday')]
+
+/** 내 주간 표로 오늘 할 것: 오늘 요일에 종목이 있으면 오늘, 없으면 다음 훈련 요일 */
+export function customSlot(plan: WeekPlan, today: string, started: boolean): { i: number; slot: DaySlot; started: boolean } {
+  const wd = new Date(today + 'T12:00:00').getDay()
+  for (let n = 0; n < 7; n++) {
+    const i = (wd + n) % 7
+    if (plan[i]?.length) return { i, slot: { name: () => WEEKDAY()[i], lifts: plan[i] }, started: started && n === 0 }
+  }
+  return { i: wd, slot: { name: () => L('쉬는 주', 'Rest week'), lifts: [] }, started: false }
 }
 
 /** 처방 상태를 그 날 종류에 맞춘다. Texas는 줄(stage), RTS는 블록 안 날(count, 앞으로만 넘겨 블록이 끝나지 않게 되돌리지 않음) */

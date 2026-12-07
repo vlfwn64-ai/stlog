@@ -4,7 +4,7 @@ import { cloudReady, endGuest, isAdmin, providerOf, signIn, signOut, useCloud } 
 import { L, getLang, isEn, timesLabel } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Big3, Unit } from '../logic/program'
+import type { Big3, LiftKey, Unit } from '../logic/program'
 import { HYP_DEFAULT, stepOf } from '../logic/program'
 import type { Level, ProgramId } from '../logic/programs'
 import { levelName, mainSet, programOf } from '../logic/programs'
@@ -15,9 +15,10 @@ import { OhpRmSheet } from './Ohp'
 import { PreviewTag } from './Home'
 import type { Body } from '../store'
 import { DayChips, LevelTabs, ProgramCards } from './ProgramPicker'
-import { GEAR, allGear, progOf, setState, trainDaysOf, useApp } from '../store'
+import { GEAR, aligned, allGear, progOf, setState, today, trainDaysOf, useApp } from '../store'
 import type { AppState } from '../store'
-import { TRAIN_DAYS } from '../logic/week'
+import { TRAIN_DAYS, weekOf } from '../logic/week'
+import type { WeekPlan } from '../logic/week'
 import { weekHead } from '../i18n'
 import { CARD_ORDER, TH, fmt, gearName } from '../theme'
 import { Confirm, SegToggle, Sheet, SummaryRows } from '../ui'
@@ -56,29 +57,72 @@ const saveBtn = { height: 56, borderRadius: 14, background: 'var(--ink)', color:
 /** 월요일부터 '월·수·금' */
 export const daysText = (days: number[]) => [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d)).map((d) => weekHead()[d]).join('·')
 
-/** 훈련 요일 바꾸기 (설정 · 홈의 오늘 할 날 줄). 바꾸면 기록 탭 계획에 바로 반영 */
+/** 주간 계획: 요일마다 종목 칩. 기본은 프로그램 템플릿, 하나라도 바꾸면 내 주간 표 (설정 · 홈의 오늘 할 날 줄) */
 export function TrainDaysSheet({ onClose }: { onClose: () => void }) {
   const s = useApp()
-  const [days, setDays] = useState(() => trainDaysOf(s))
-  const def = TRAIN_DAYS[progOf(s).id]
+  const prog = progOf(s)
+  const def = () => weekOf(s.sessions, prog.id, s.dayShift ?? 0, today(), trainDaysOf(s))
+  const [plan, setPlan] = useState<WeekPlan>(() => s.settings.weekPlan ?? def())
+  const [mine, setMine] = useState(!!s.settings.weekPlan)
+  const head = weekHead()
+  const toggle = (wd: number, k: LiftKey) => {
+    setPlan(plan.map((ls, i) => (i !== wd ? ls : ls.includes(k) ? ls.filter((x) => x !== k) : LIFT_ORDER.filter((x) => x === k || ls.includes(x)))))
+    setMine(true)
+  }
   return (
-    <Sheet onClose={onClose} title={L('훈련 요일', 'Training days')}>
-      <DayChips value={days} onChange={setDays} />
+    <Sheet onClose={onClose} title={L('주간 계획', 'Weekly plan')}>
+      <div role="group" aria-label={L('요일별 종목', 'Lifts by day')} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {[1, 2, 3, 4, 5, 6, 0].map((wd) => (
+          <div key={wd} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 28, fontSize: 15, fontWeight: 700, color: plan[wd].length ? 'var(--ink)' : 'var(--mute)' }}>{head[wd]}</span>
+            {LIFT_ORDER.map((k) => {
+              const on = plan[wd].includes(k)
+              return (
+                <button
+                  key={k}
+                  aria-pressed={on}
+                  aria-label={`${head[wd]} ${k === 'O' ? 'OHP' : k}`}
+                  onClick={() => toggle(wd, k)}
+                  style={{ flex: 1, height: 36, borderRadius: 10, fontSize: 14, fontWeight: 700, background: on ? TH[k].acc : 'var(--fill)', color: on ? TH[k].on : 'var(--faint)' }}
+                >
+                  {k === 'O' ? 'OHP' : k}
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
       <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--mute)', padding: '0 4px' }}>
-        {L(`${progOf(s).name()} 기본은 ${daysText(def)}이에요. 고른 요일마다 프로그램의 다음 날을 해요.`, `${progOf(s).name()} default: ${daysText(def)}. Each picked day runs the program's next day.`)}
+        {mine
+          ? L('내 주간 표: 매주 같은 요일에 같은 종목을 해요. 무게·세트는 종목마다 프로그램 순서대로 나와요.', 'Your own table: same lifts on the same weekdays. Weights and sets follow the program for each lift.')
+          : L(`${prog.name()} 순서대로 짠 이번 주예요. 칩을 누르면 내 주간 표로 바뀌어요.`, `This week from the ${prog.name()} order. Tap a chip to make your own table.`)}
       </span>
-      <button
-        onClick={() => {
-          setState((x: AppState) => ({ ...x, settings: { ...x.settings, trainDays: days.join() === def.join() ? undefined : days } }))
-          onClose()
-        }}
-        style={saveBtn}
-      >
-        {L('저장', 'Save')}
-      </button>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {mine && (
+          <button
+            onClick={() => {
+              setPlan(def())
+              setMine(false)
+            }}
+            style={{ width: 130, flexShrink: 0, height: 56, borderRadius: 14, background: 'var(--fill)', fontSize: 15, fontWeight: 700, color: 'var(--ink2)' }}
+          >
+            {L('기본으로', 'Reset')}
+          </button>
+        )}
+        <button
+          onClick={() => {
+            setState((x: AppState) => aligned({ ...x, settings: { ...x.settings, weekPlan: mine ? plan : undefined } }))
+            onClose()
+          }}
+          style={{ ...saveBtn, flex: 1 }}
+        >
+          {L('저장', 'Save')}
+        </button>
+      </div>
     </Sheet>
   )
 }
+const LIFT_ORDER: LiftKey[] = ['S', 'B', 'D', 'O']
 
 export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
   const s = useApp()
@@ -157,7 +201,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         </Section>
         <Section title={L('운동 환경', 'Training')}>
           <Row label={L('프로그램', 'Program')} value={`${levelName(prog.level)} · ${prog.name()} ›`} onClick={() => open('program')} />
-          <Row label={L('훈련 요일', 'Training days')} value={`${daysText(trainDaysOf(s))} ›`} onClick={() => open('days')} />
+          <Row label={L('주간 계획', 'Weekly plan')} value={`${st.weekPlan ? L('내 표', 'Custom') + ' · ' + daysText(st.weekPlan.flatMap((ls, i) => (ls.length ? [i] : []))) : daysText(trainDaysOf(s))} ›`} onClick={() => open('days')} />
           {prog.id === 'stlog' && (
             <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <span style={{ fontSize: 15 }}>{L('근비대 블록', 'Hypertrophy block')}</span>

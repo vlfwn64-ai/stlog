@@ -3,7 +3,7 @@ import type { Big3, LiftKey, LiftProgress, Rpe, SetType, Unit } from './logic/pr
 import { roundDown, stepOf } from './logic/program'
 import type { ProgramId, Sex } from './logic/programs'
 import { normProgram, programOf, recalcE1rm, withMain } from './logic/programs'
-import { TRAIN_DAYS, alignLifts } from './logic/week'
+import { TRAIN_DAYS, alignLifts, customSlot, planDates, todaySlot } from './logic/week'
 import type { Exercise, ExerciseRef } from './exercises'
 import { PREVIEW } from './config'
 
@@ -36,6 +36,8 @@ export interface Settings {
   program?: ProgramId
   /** 훈련 요일 (0 일 ~ 6 토). 없으면 프로그램 기본 (TRAIN_DAYS) */
   trainDays?: number[]
+  /** 내 주간 표 (요일마다 종목, 직접 짠 것). 있으면 프로그램 템플릿 대신 이걸로 */
+  weekPlan?: LiftKey[][]
   /** 성별·키(cm)·몸무게(설정 단위) */
   body?: Body
   /** OHP 1RM을 직접 정했는지 (안 정했으면 OHP 화면에 처음 들어갈 때 묻는다) */
@@ -269,6 +271,8 @@ export function prepare(s: AppState): AppState {
 
 /** 날마다 처방이 다른 프로그램(Texas·RTS)은 종목 처방을 요일 템플릿의 다음 날에 맞춘다 */
 export function aligned(s: AppState): AppState {
+  // 내 주간 표면 날 종류가 없으니 종목마다 자기 순서대로
+  if (s.settings.weekPlan) return s
   const lifts = alignLifts(s.lifts, s.sessions, programOf(s.settings.program).id, s.dayShift ?? 0, today(), stepOf(s.settings.minPlate))
   return lifts === s.lifts ? s : { ...s, lifts }
 }
@@ -283,6 +287,15 @@ export const tabLifts = (_s?: AppState): LiftKey[] => ['B', 'D', 'S', 'O']
 export const progOf = (s: AppState) => programOf(s.settings.program)
 /** 훈련 요일 (직접 정한 것, 없으면 프로그램 기본) */
 export const trainDaysOf = (s: AppState) => s.settings.trainDays ?? TRAIN_DAYS[progOf(s).id]
+/** 오늘(또는 다음) 할 날: 내 주간 표가 있으면 요일로, 없으면 템플릿 순서로 */
+export function daySlotOf(s: AppState) {
+  const prog = progOf(s).id
+  const t = today()
+  const w = s.settings.weekPlan
+  return w ? customSlot(w, t, s.sessions.some((x) => x.date === t && x.program === prog && !x.free)) : todaySlot(s.sessions, prog, s.dayShift ?? 0, t)
+}
+/** 앞으로의 계획 (오늘부터 until까지 날짜 → 종목) */
+export const planOf = (s: AppState, until: string) => planDates(s.sessions, progOf(s).id, s.dayShift ?? 0, today(), until, trainDaysOf(s), s.settings.weekPlan)
 
 function defaults(): AppState {
   const now = { S: 140, B: 100, D: 180 }

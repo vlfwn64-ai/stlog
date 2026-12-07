@@ -79,3 +79,32 @@ it('계획: 직접 정한 훈련 요일 (화·목)', () => {
   const p = planDates([], 'ss', 0, '2026-12-07', '2026-12-13', [2, 4])
   expect([...p.keys()]).toEqual(['2026-12-08', '2026-12-10'])
 })
+
+import { customSlot, shiftFor, weekOf } from './week'
+describe('내 주간 표', () => {
+  // 월 S·B, 수 D, 금 S·O
+  const W = [[], ['S', 'B'], [], ['D'], [], ['S', 'O'], []] as ('S' | 'B' | 'D' | 'O')[][]
+  it('요일마다 그 종목, 쉬는 날이면 다음 훈련 요일', () => {
+    expect(customSlot(W, '2026-12-07', false).slot.lifts).toEqual(['S', 'B']) // 월
+    expect(customSlot(W, '2026-12-08', false)).toMatchObject({ i: 3, started: false }) // 화 → 수
+    const p = planDates([], 'ss', 0, '2026-12-07', '2026-12-13', undefined, W)
+    expect([...p.entries()]).toEqual([['2026-12-07', ['S', 'B']], ['2026-12-09', ['D']], ['2026-12-11', ['S', 'O']]])
+  })
+  it('계획에 없는 날 미리 한 종목은 그 주 다음 계획에서 빠짐', () => {
+    // 월요일에 D를 미리 함 → 수요일 D 빠짐 (수요일은 비어서 계획 없음)
+    const done = [{ date: '2026-12-07', program: 'ss', lift: 'D' as const }]
+    const p = planDates(done, 'ss', 0, '2026-12-07', '2026-12-20', undefined, W)
+    expect(p.has('2026-12-09')).toBe(false)
+    expect(p.get('2026-12-16')).toEqual(['D']) // 다음 주는 그대로
+  })
+  it('템플릿으로 한 주 시작 표', () => {
+    expect(weekOf([], 'ss', 0, '2026-12-07')).toEqual([[], ['S', 'B', 'D'], [], ['S', 'O'], [], ['S', 'B', 'D'], []])
+  })
+})
+
+it('템플릿: 오늘 날에 없는 종목을 하면 그 종목이 있는 날로', () => {
+  expect(shiftFor('ss', 1, 'D')).toBe(1) // B날에 데드 → A날
+  expect(shiftFor('ss', 0, 'D')).toBe(0)
+  expect(shiftFor('stlog', 0, 'O')).toBe(0) // 어느 날에도 없으면 그대로
+  expect(shiftFor('531', 0, 'S')).toBe(3)
+})
