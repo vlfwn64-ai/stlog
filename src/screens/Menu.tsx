@@ -253,7 +253,7 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
         </Section>
         {/* 아직 다듬는 중인 기능: 켜 두어도 처방은 안 바뀌고, 언제든 끌 수 있다 */}
         <Section title={L('실험실', 'Labs')}>
-          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ minHeight: 48, padding: '6px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
               <span style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
                 {L('주 1회 종목 볼륨 세트', 'Extra weekly session as volume')}
@@ -262,6 +262,16 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
               <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('그 주에 한 번 더 하면 백오프만, 처방은 그대로', 'Same week again: back-offs only, program unchanged')}</span>
             </span>
             <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.volWeek ? L('켬', 'On') : L('끔', 'Off')} onChange={(v) => set({ volWeek: v === L('켬', 'On') })} minWidth={52} height={38} />
+          </div>
+          <div style={{ minHeight: 48, padding: '6px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+                {L('친구 탭', 'Friends tab')}
+                <span style={{ height: 20, padding: '0 6px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 11, fontWeight: 700, lineHeight: '20px' }}>{L('베타', 'Beta')}</span>
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('끄면 아래 탭에서 숨겨요', 'Off hides it from the bottom tabs')}</span>
+            </span>
+            <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.friendsOff ? L('끔', 'Off') : L('켬', 'On')} onChange={(v) => set({ friendsOff: v === L('끔', 'Off') })} minWidth={52} height={38} />
           </div>
         </Section>
         <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--faint)', padding: '4px 0' }}>ST LOG v0.6{PREVIEW ? L(' · 미리보기 (서버에 저장 안 됨)', ' · Preview (not saved to server)') : ''}</div>

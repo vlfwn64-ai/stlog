@@ -24,6 +24,8 @@ export interface Settings {
   themeChosen?: boolean
   /** 베타: 주 1회 종목을 그 주에 또 하면 볼륨 세트로 (기본 끔) */
   volWeek?: boolean
+  /** 실험실: 친구 탭 숨김 (기본은 보임) */
+  friendsOff?: boolean
   /** 쉬는 시간 끝 알림음 (기본 켬) */
   sound?: boolean
   /** 관리자가 준 미라클 티어 보이기 (끄면 원래 3대 티어) */

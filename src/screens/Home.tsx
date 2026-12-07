@@ -307,19 +307,22 @@ const noMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').mat
 
 export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?: CardSpec }) {
   const s = useApp()
-  const [tab, setTabRaw] = useState<Tab>(tab0 ?? (pendingInvite() ? 'friends' : 'home'))
+  // 실험실에서 친구 탭을 끌 수 있다
+  const tabs = s.settings.friendsOff ? TABS.filter((x) => x.k !== 'friends') : TABS
+  const first = tab0 ?? (pendingInvite() ? 'friends' : 'home')
+  const [tab, setTabRaw] = useState<Tab>(first === 'friends' && s.settings.friendsOff ? 'home' : first)
   const [slide, setSlide] = useState<'fromRight' | 'fromLeft' | null>(null)
   const [tierOpen, setTierOpen] = useState<false | 'all' | Big3>(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const setTab = (t: Tab) => {
     if (t === tab) return
-    const order = TABS.map((x) => x.k)
+    const order = tabs.map((x) => x.k)
     setSlide(order.indexOf(t) > order.indexOf(tab) ? 'fromRight' : 'fromLeft')
     setTabRaw(t)
   }
   /** 왼쪽으로 밀면 오른쪽 탭, 오른쪽으로 밀면 왼쪽 탭 */
   const shiftTab = (n: number) => {
-    const order = TABS.map((x) => x.k)
+    const order = tabs.map((x) => x.k)
     const i = order.indexOf(tab) + n
     if (i >= 0 && i < order.length) setTab(order[i])
   }
@@ -721,8 +724,8 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
       </main>
 
       )}
-      <nav ref={navRef} aria-label={L('탭', 'Tabs')} style={{ position: 'relative', zIndex: 7, display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)' }}>
-        {TABS.map((t) => {
+      <nav ref={navRef} aria-label={L('탭', 'Tabs')} style={{ position: 'relative', zIndex: 7, display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`, borderTop: '1px solid var(--line)', background: 'var(--bg)', padding: '6px 8px var(--safe-bot)' }}>
+        {tabs.map((t) => {
           const on = t.k === tab
           return (
             <button key={t.k} aria-current={on ? 'page' : undefined} onClick={() => (!card ? setTab(t.k) : t.k === 'home' ? closeCard() : (go({ name: 'home' }), setTab(t.k)))} style={{ height: 50, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, color: on ? 'var(--ink)' : 'var(--faint)' }}>
