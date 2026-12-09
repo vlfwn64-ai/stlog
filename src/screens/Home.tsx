@@ -617,27 +617,6 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
                 ))}
               </span>
             </button>
-            {daysOpen && <TrainDaysSheet onClose={() => setDaysOpen(false)} />}
-            {offPlan && (
-              <Confirm
-                lift={offPlan}
-                eyebrow={plan.slot.name()}
-                title={L(`${TH[offPlan].name}는 ${plan.started ? '오늘' : '이번'} 계획에 없어요`, `${TH[offPlan].title} isn't in ${plan.started ? "today's" : 'this'} plan`)}
-                rows={plan.slot.lifts.map((k) => [L(TH[k].name, TH[k].title), planText(s, k)])}
-                warn={
-                  s.settings.weekPlan
-                    ? L(`이번 주 다음 계획에서 ${TH[offPlan].name}를 빼요.`, `${TH[offPlan].title} comes off its next planned day this week.`)
-                    : L(`${TH[offPlan].name}가 있는 날로 계획을 다시 맞춰요.`, `The plan moves to the day with ${TH[offPlan].title}.`)
-                }
-                cta={L('그래도 하기', 'Do it anyway')}
-                onCancel={() => setOffPlan(null)}
-                onOk={() => {
-                  const k = offPlan
-                  setOffPlan(null)
-                  open(k)
-                }}
-              />
-            )}
             {!!s.daySkip && (
               <button onClick={prevDay} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: 'var(--mute)', padding: '4px 8px' }}>
                 ‹ {L('이전 날로', 'Back')}
@@ -832,6 +811,27 @@ export default function Home({ go, tab: tab0, card }: { go: Go; tab?: Tab; card?
             {wipe.label}
           </div>
         </>
+      )}
+      {daysOpen && <TrainDaysSheet onClose={() => setDaysOpen(false)} />}
+      {offPlan && (
+        <Confirm
+          lift={offPlan}
+          eyebrow={plan.slot.name()}
+          title={L(`${TH[offPlan].name}는 ${plan.started ? '오늘' : '이번'} 계획에 없어요`, `${TH[offPlan].title} isn't in ${plan.started ? "today's" : 'this'} plan`)}
+          rows={plan.slot.lifts.map((k) => [L(TH[k].name, TH[k].title), planText(s, k)])}
+          warn={
+            s.settings.weekPlan
+              ? L(`이번 주 다음 계획에서 ${TH[offPlan].name}를 빼요.`, `${TH[offPlan].title} comes off its next planned day this week.`)
+              : L(`${TH[offPlan].name}가 있는 날로 계획을 다시 맞춰요.`, `The plan moves to the day with ${TH[offPlan].title}.`)
+          }
+          cta={L('그래도 하기', 'Do it anyway')}
+          onCancel={() => setOffPlan(null)}
+          onOk={() => {
+            const k = offPlan
+            setOffPlan(null)
+            open(k)
+          }}
+        />
       )}
       {day && <DaySheet date={day} go={go} back={{ name: 'home', tab }} onClose={() => setDay(null)} />}
       {tierOpen && <TierSheet lift={tierOpen === 'all' ? undefined : tierOpen} onClose={() => setTierOpen(false)} />}
