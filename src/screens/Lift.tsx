@@ -12,7 +12,7 @@ import { Dial } from '../dial'
 import { pctAt, roundDown } from '../logic/program'
 import { LiftTabs } from './Etc'
 import { TH, fmt, md, rpeText } from '../theme'
-import { Confirm, LiftChart, ModeButton, RangeHold, SegToggle, Sheet, SummaryRows, ts } from '../ui'
+import { Confirm, LiftChart, ModeButton, RangeHold, Sheet, SummaryRows, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
 import { latestEst, liftPoints } from './Home'
@@ -378,7 +378,14 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
             ) : (
               <span />
             )}
-            {s.settings.labNoGear && <SegToggle options={[L('기어', 'Gear'), L('노기어', 'No gear')]} value={ng ? L('노기어', 'No gear') : L('기어', 'Gear')} onChange={(v) => setNg(v === L('노기어', 'No gear'))} minWidth={60} height={36} />}
+            {s.settings.labNoGear && (
+              <button type="button" role="switch" aria-checked={!ng} onClick={() => setNg(!ng)} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700 }}>
+                {ng ? L('노기어', 'No gear') : L('기어', 'Gear')}
+                <span style={{ width: 46, height: 28, borderRadius: 14, background: ng ? 'var(--line2)' : th.acc, position: 'relative', transition: 'background 150ms' }}>
+                  <span style={{ position: 'absolute', top: 3, left: ng ? 3 : 21, width: 22, height: 22, borderRadius: 11, background: '#fff', transition: 'left 150ms' }} />
+                </span>
+              </button>
+            )}
           </div>
           {startButtons(false)}
         </Sheet>
