@@ -24,6 +24,8 @@ export interface Settings {
   themeChosen?: boolean
   /** 베타: 주 1회 종목을 그 주에 또 하면 볼륨 세트로 (기본 끔) */
   volWeek?: boolean
+  /** 실험실: 훈련 시작 창의 노기어 토글 (기본 끔) */
+  labNoGear?: boolean
   /** 실험실: 친구 탭 숨김 (기본은 보임) */
   friendsOff?: boolean
   /** 쉬는 시간 끝 알림음 (기본 켬) */
@@ -83,6 +85,8 @@ export interface ActiveWorkout {
   free?: boolean
   /** 볼륨 세트 (주 1회 종목을 그 주에 또 할 때). free와 같이 쓰여 처방을 안 바꾼다 */
   vol?: boolean
+  /** 노기어 세션 */
+  ng?: boolean
   lift: LiftKey
   program?: ProgramId
   date: string
@@ -116,6 +120,8 @@ export interface SessionLog {
   vol?: boolean
   /** 본 종목 대신 한 변형 종목 id (Conjugate ME) */
   variant?: string
+  /** 노기어로 한 세션: 처방 무게의 95%, 추정 1RM·PR·다음 처방에 안 넣는다 */
+  ng?: boolean
   /** 훈련 시작·끝 시각 (ms) */
   start?: number
   end?: number

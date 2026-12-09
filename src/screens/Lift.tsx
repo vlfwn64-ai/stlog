@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import type { LiftKey } from '../logic/program'
 import { HYP_DEFAULT, deloadSets, firstAttempt, warmups } from '../logic/program'
 import type { Program } from '../logic/programs'
-import { atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle, volumeSets } from '../logic/programs'
+import { NOGEAR, atTest, groupSets, levelName, mainSet, programOf, repsText, todayTitle, volumeSets } from '../logic/programs'
 import { cancelWorkout, goNextStage, restartGz, previewNextStage, startWorkout, volumeWeek } from '../actions'
 import type { AppState, SessionLog } from '../store'
 import { progOf, step as stepOf, tabLifts, useApp } from '../store'
@@ -12,7 +12,7 @@ import { Dial } from '../dial'
 import { pctAt, roundDown } from '../logic/program'
 import { LiftTabs } from './Etc'
 import { TH, fmt, md, rpeText } from '../theme'
-import { Confirm, LiftChart, ModeButton, RangeHold, Sheet, SummaryRows, ts } from '../ui'
+import { Confirm, LiftChart, ModeButton, RangeHold, SegToggle, Sheet, SummaryRows, ts } from '../ui'
 import type { Range } from '../ui'
 import type { Go } from '../App'
 import { latestEst, liftPoints } from './Home'
@@ -122,7 +122,12 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const fa = firstAttempt(p.oneRM, st)
   const bar = s.settings.bar
   const testWarm = warmups(fa, { lift, step: st, bar, unit: u, heavy: true })
-  const todayWarm = vol ? warmups(work[0].weight, { lift, step: st, bar, unit: u, heavy: false }) : warmups((prog.warmFirst ? work[0]?.weight : main?.weight) ?? p.top, { lift, step: st, bar, unit: u, heavy: prog.heavy(p) })
+  // 실험실 노기어 토글: 켜면 시작 창의 무게가 95%로 (훈련 시작 때 같은 값으로 처방)
+  const [ngOn, setNg] = useState(false)
+  const ng = ngOn && !!s.settings.labNoGear
+  const sc = (w: number) => (ng ? roundDown(w * NOGEAR, st) : w)
+  const topW = vol ? work[0].weight : (prog.warmFirst ? work[0]?.weight : main?.weight) ?? p.top
+  const todayWarm = warmups(sc(topW), { lift, step: st, bar, unit: u, heavy: vol ? false : prog.heavy(p) })
   const nextWord = prog.nextWord?.() ?? L('다음 단계', 'Next stage')
   const dlWarm = warmups(dl[0].weight, { lift, step: st, bar, unit: u, heavy: false })
   const lastSession = [...s.sessions].reverse().find((x) => x.lift === lift && !x.deload && mainOf(x))
@@ -131,7 +136,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
 
   const begin = (deload: boolean) => {
     setPop(null)
-    if (!live) startWorkout(lift, deload)
+    if (!live) startWorkout(lift, deload, ng && !deload)
     go({ name: 'workout' })
   }
   const onStart = () => {
@@ -347,7 +352,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: th.text }}>Now</span>
             <span className="num" style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>
-              {vol ? `${fmt(work[0].weight)}${u} × ${work[0].reps} × ${work[0].count}` : mainW}
+              {vol ? `${fmt(sc(work[0].weight))}${u} × ${work[0].reps} × ${work[0].count}` : main ? `${fmt(sc(main.weight))}${u} × ${repsText(main)}` : mainW}
             </span>
             <span style={{ fontSize: 14, color: 'var(--sub)' }}>
               {th.name} · {vol ? L('볼륨 세트 · 이번 주 프로그램은 이미 했어요', 'Volume sets · this week’s program is done') : prog.id === 'stlog' ? (p.stage === 0 ? L(`근비대 ${(p.count ?? 0) + 1}/${s.settings.hypSessions ?? HYP_DEFAULT}회차 · 같은 무게 4세트 · RPE 8까지`, `Hypertrophy ${(p.count ?? 0) + 1}/${s.settings.hypSessions ?? HYP_DEFAULT} · 4 straight sets · up to RPE 8`) : L(`${p.stage}단계 탑세트 · RPE 9까지`, `Stage ${p.stage} top set · up to RPE 9`)) : `${prog.name()} · ${todayTitle(prog, lift, p)}`}
@@ -359,17 +364,22 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
               [`${L('웜업', 'Warm-up')} ${setsLabel(todayWarm.length)}`, todayWarm.map((w) => fmt(w.weight)).join(' → ')],
               ...work.map((x, i): [string, string] => [
                 x.type === 'B' ? L('백오프', 'Back-off') : x.type === 'A' ? L('암렙', 'AMRAP') : prog.topSet && x.type === 'T' ? L('탑세트', 'Top set') : `${x.type === 'M' ? L('메인세트', 'Main set') : L('본세트', 'Set')}${work.filter((y) => y.type !== 'B').length > 1 ? ` ${i + 1}` : ''}`,
-                `${fmt(x.weight)}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}${x.at !== undefined ? ` @${x.at}` : ''}`,
+                `${fmt(sc(x.weight))}${u} × ${x.reps}${x.type === 'A' ? '+' : ''}${x.count > 1 ? ` × ${x.count}` : ''}${x.at !== undefined ? ` @${x.at}` : ''}`,
               ]),
             ]}
           />
-          {lastSession && lastTop && (
-            <span className="num" style={{ fontSize: 13, color: 'var(--mute)' }}>
-              {L('지난번', 'Last')} {md(lastSession.date)} · {fmt(lastTop.weight)}
-              {u} × {lastTop.reps}
-              {lastTop.rpe !== undefined ? ` @${rpeText(lastTop)}` : ''}
-            </span>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            {lastSession && lastTop ? (
+              <span className="num" style={{ fontSize: 13, color: 'var(--mute)' }}>
+                {L('지난번', 'Last')} {md(lastSession.date)} · {fmt(lastTop.weight)}
+                {u} × {lastTop.reps}
+                {lastTop.rpe !== undefined ? ` @${rpeText(lastTop)}` : ''}
+              </span>
+            ) : (
+              <span />
+            )}
+            {s.settings.labNoGear && <SegToggle options={[L('기어', 'Gear'), L('노기어', 'No gear')]} value={ng ? L('노기어', 'No gear') : L('기어', 'Gear')} onChange={(v) => setNg(v === L('노기어', 'No gear'))} minWidth={60} height={36} />}
+          </div>
           {startButtons(false)}
         </Sheet>
       )}

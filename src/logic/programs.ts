@@ -868,9 +868,12 @@ export function roughE1rm(sets: DoneSet[]): number | null {
 }
 
 /** 저장된 세션 추정 1RM을 지금 공식으로 다시 계산 (예전 공식으로 저장된 기록·다른 기기 기록 맞춤) */
-export function recalcE1rm<T extends { sets: DoneSet[]; e1rm: number | null; variant?: string }>(ss: T): T {
-  // 변형 종목 기록은 본 종목 추정 1RM에 안 넣는다
-  if (ss.variant) return ss.e1rm === null ? ss : { ...ss, e1rm: null }
+/** 노기어 무게 = 처방의 95% */
+export const NOGEAR = 0.95
+
+export function recalcE1rm<T extends { sets: DoneSet[]; e1rm: number | null; variant?: string; ng?: boolean }>(ss: T): T {
+  // 변형 종목·노기어 기록은 본 종목 추정 1RM에 안 넣는다
+  if (ss.variant || ss.ng) return ss.e1rm === null ? ss : { ...ss, e1rm: null }
   const e = sessionE1rm(ss.sets) ?? (ss.e1rm !== null ? roughE1rm(ss.sets) : null)
   return e === ss.e1rm ? ss : { ...ss, e1rm: e }
 }
@@ -896,8 +899,8 @@ export function phaseChip(prog: Program, lift: LiftKey, stage: number): string {
 }
 
 /** 기록 한 줄 꼬리표: 디로드 / 자유 운동 / 프로그램 단계 */
-export const sessionTag = (x: { deload: boolean; free?: boolean; vol?: boolean; program?: ProgramId; lift: LiftKey; stage: number; variant?: string }) =>
-  x.deload ? L('디로드', 'Deload') : x.vol ? L('볼륨 세트', 'Volume sets') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage) + variantName(x)
+export const sessionTag = (x: { deload: boolean; free?: boolean; vol?: boolean; program?: ProgramId; lift: LiftKey; stage: number; variant?: string; ng?: boolean }) =>
+  x.deload ? L('디로드', 'Deload') : x.vol ? L('볼륨 세트', 'Volume sets') : x.free ? L('자유 운동', 'Free workout') : phaseTitle(programOf(x.program), x.lift, x.stage) + variantName(x) + (x.ng ? L(' · 노기어', ' · No gear') : '')
 /** 기록에 남은 변형 종목 이름 (' · 박스 스쿼트') */
 const variantName = (x: { lift: LiftKey; variant?: string }) => {
   const f = x.variant ? VARIANTS[asBig3(x.lift)].find((y) => y.id === x.variant) : undefined

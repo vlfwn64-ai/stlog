@@ -11,10 +11,10 @@ import type { Go } from '../App'
 function findPR(s: ReturnType<typeof useApp>, id: string) {
   const log = s.sessions.find((x) => x.id === id)
   // 변형 종목은 본 종목 PR과 비교하지 않는다
-  if (!log || log.variant) return null
+  if (!log || log.variant || log.ng) return null
   const i = s.sessions.indexOf(log)
   const prevSets = s.sessions
-    .filter((x, j) => x.lift === log.lift && !x.variant && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
+    .filter((x, j) => x.lift === log.lift && !x.variant && !x.ng && x.id !== id && (x.date < log.date || (x.date === log.date && j < i)))
     .flatMap((x) => x.sets.filter((r) => r.done && r.type !== 'W' && r.rpe !== 'fail').map((r) => ({ w: r.weight, n: solo(r) })))
   const prevTests = s.tests.filter((t) => t.lift === log.lift && t.date <= log.date).flatMap((t) => t.attempts.filter((a) => a.ok).map((a) => ({ w: a.weight, n: 1 })))
   const prev = [...prevSets, ...prevTests]

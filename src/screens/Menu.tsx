@@ -255,6 +255,16 @@ export default function Menu({ go, embedded }: { go: Go; embedded?: boolean }) {
           <div style={{ minHeight: 48, padding: '6px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
               <span style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+                {L('노기어 토글', 'No-gear toggle')}
+                <span style={{ height: 20, padding: '0 6px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 11, fontWeight: 700, lineHeight: '20px' }}>{L('베타', 'Beta')}</span>
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{L('훈련 시작 창에서 노기어 95%로 바꿔요. 기록은 PR·1RM·처방에 안 들어가요', 'Start sheet gets a 95% no-gear switch; not counted in PR, 1RM or progression')}</span>
+            </span>
+            <SegToggle options={[L('켬', 'On'), L('끔', 'Off')]} value={st.labNoGear ? L('켬', 'On') : L('끔', 'Off')} onChange={(v) => set({ labNoGear: v === L('켬', 'On') })} minWidth={52} height={38} />
+          </div>
+          <div style={{ minHeight: 48, padding: '6px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
                 {L('친구 탭', 'Friends tab')}
                 <span style={{ height: 20, padding: '0 6px', borderRadius: 6, background: 'var(--fill)', color: 'var(--sub)', fontSize: 11, fontWeight: 700, lineHeight: '20px' }}>{L('베타', 'Beta')}</span>
               </span>

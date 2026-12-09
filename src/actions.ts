@@ -3,7 +3,7 @@ import { deloadSets, pctAt, roundDown, stepOf, testResult, warmups } from './log
 import type { AfterResult, ProgramId } from './logic/programs'
 import { accNext, accessoriesOf } from './logic/accessory'
 import { shiftFor } from './logic/week'
-import { atTest, programOf, volumeSets, weekFreqOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
+import { NOGEAR, atTest, programOf, volumeSets, weekFreqOf, recalcE1rm, roughE1rm, sessionE1rm, toPlate, withMain } from './logic/programs'
 import type { AppState, Body, EtcItem, LiftState, RestState, SessionLog, SetRow } from './store'
 import type { Exercise } from './exercises'
 import { aligned, daySlotOf, getState, initLift, progOf, setState, step, today, uid } from './store'
@@ -34,7 +34,7 @@ export function volumeWeek(s: AppState, lift: LiftKey): boolean {
 }
 
 /** 오늘 훈련 시작 (정규 세션 또는 디로드). 주 1회 종목을 그 주에 또 하면 볼륨 세트 */
-export function startWorkout(lift: LiftKey, deload = false) {
+export function startWorkout(lift: LiftKey, deload = false, ng = false) {
   const s = getState()
   const p = s.lifts[lift]
   const prog = progOf(s)
@@ -42,8 +42,9 @@ export function startWorkout(lift: LiftKey, deload = false) {
   const { bar, unit } = s.settings
   let sets: SetRow[]
   const vol = !deload && volumeWeek(s, lift)
+  const sc = <T extends { weight: number }>(w: T): T => (ng ? { ...w, weight: roundDown(w.weight * NOGEAR, st) } : w)
   if (vol) {
-    const work = volumeSets(prog, lift, p, st)
+    const work = volumeSets(prog, lift, p, st).map(sc)
     sets = [
       ...warmups(work[0].weight, { lift, step: st, bar, unit, heavy: false }).map((w) => row('W', w.weight, w.reps)),
       ...work.map((w) => row('B', w.weight, w.reps, { goal: w.reps, noRpe: true })),
@@ -55,7 +56,7 @@ export function startWorkout(lift: LiftKey, deload = false) {
       ...work.map((w) => row('B', w.weight, w.reps)),
     ]
   } else {
-    const work = prog.sets(lift, p, st)
+    const work = prog.sets(lift, p, st).map(sc)
     // 본세트가 피라미드로 올라가는 프로그램은 첫 본세트까지만 웜업
     const top = prog.warmFirst ? work[0].weight : Math.max(...work.map((w) => w.weight))
     sets = [
@@ -63,7 +64,7 @@ export function startWorkout(lift: LiftKey, deload = false) {
       ...work.map((w) => row(w.type, w.weight, w.reps, { goal: w.reps, ...(w.rpe ? {} : { noRpe: true }), ...(prog.id === 'rts' && w.type === 'B' && w.at ? { target: w.at } : {}) })),
     ]
   }
-  setState((x) => ({ ...x, active: { start: Date.now(), lift, program: prog.id, date: today(), stage: p.stage, deload, sets, ...(vol ? { free: true, vol: true } : {}) } }))
+  setState((x) => ({ ...x, active: { start: Date.now(), lift, program: prog.id, date: today(), stage: p.stage, deload, sets, ...(vol ? { free: true, vol: true } : {}), ...(ng ? { ng: true } : {}) } }))
 }
 
 /** 프로그램 밖 자유 기록 시작 (OHP가 없는 프로그램의 OHP): 지난번 세트를 그대로, 없으면 1RM 70%로 3×5 */
@@ -123,10 +124,10 @@ export function finishWorkout(): string | null {
   const prog = programOf(a.program)
   const est = sessionE1rm(a.sets)
   const vr = !a.deload && !a.free ? prog.variant?.(a.lift, p) : null
-  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: vr ? null : a.free ? (est ?? roughE1rm(a.sets)) : est, ...(vr ? { variant: vr.id } : {}), cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.vol ? { vol: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
+  const log: SessionLog = { id: uid(), date: a.date, lift: a.lift, stage: a.stage, deload: a.deload, sets: a.sets, e1rm: vr || a.ng ? null : a.free ? (est ?? roughE1rm(a.sets)) : est, ...(vr ? { variant: vr.id } : {}), cycle: p.cycle ?? 1, program: prog.id, ...(a.free ? { free: true } : {}), ...(a.vol ? { vol: true } : {}), ...(a.ng ? { ng: true } : {}), ...(a.start ? { start: a.start, end: Date.now() } : {}) }
   let lifts = s.lifts
   // 자유 기록은 처방을 안 바꾼다
-  if (!a.deload && !a.free) {
+  if (!a.deload && !a.free && !a.ng) {
     const r = prog.after(a.lift, p, a.sets, st, s.settings.hypSessions)
     const np = applyResult(prog, a.lift, p, r, st)
     if (r.advanced || r.change !== 0 || r.next !== p) {
