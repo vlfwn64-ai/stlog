@@ -29,7 +29,7 @@ const mainText = (x: SessionLog) => {
   return m ? `${fmt(m.weight)}${m.type === 'A' ? `×${m.reps}` : ''}` : ''
 }
 
-type Box = { w: string; d: string; id: string; deload?: boolean }
+type Box = { w: string; d: string; id: string; deload?: boolean; ng?: boolean }
 
 /** 이번 사이클 줄별 기록 (디로드한 날도 그 줄에 날짜순으로) */
 function cycleRows(s: AppState, lift: LiftKey, prog: Program) {
@@ -41,7 +41,7 @@ function cycleRows(s: AppState, lift: LiftKey, prog: Program) {
       .filter((x) => x.stage === ph.n)
       .flatMap((x): Box[] => {
         const m = mainOf(x)
-        return m ? [{ w: fmt(m.weight), d: md(x.date), id: x.id, deload: x.deload }] : []
+        return m ? [{ w: fmt(m.weight), d: md(x.date), id: x.id, deload: x.deload, ng: x.ng }] : []
       }),
   }))
 }
@@ -285,18 +285,23 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
                     if (el) el.scrollLeft = el.scrollWidth
                   }}
                   data-nodrag
-                  style={{ display: 'flex', gap: 8, flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none', margin: '-2px 0', padding: '2px 0' }}
+                  style={{ display: 'flex', gap: 8, flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none', margin: '-8px 0 -2px', padding: '8px 0 2px' }}
                 >
                   {r.boxes.map((b, i) => (
                     <button
                       key={i}
                       onClick={() => setOpenId(b.id)}
-                      aria-label={b.deload ? L(`${b.d} 디로드 기록 보기`, `View deload ${b.d}`) : L(`${b.d} 기록 보기`, `View ${b.d}`)}
-                      style={{ width: 46, height: 44, flexShrink: 0, borderRadius: 10, border: `1.5px ${b.deload ? 'dashed' : 'solid'} ${th.boxLine}`, background: b.deload ? 'var(--fill2)' : 'var(--surface)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
+                      aria-label={b.deload ? L(`${b.d} 디로드 기록 보기`, `View deload ${b.d}`) : b.ng ? L(`${b.d} 노기어 기록 보기`, `View no-gear ${b.d}`) : L(`${b.d} 기록 보기`, `View ${b.d}`)}
+                      style={{ width: 46, height: 44, flexShrink: 0, borderRadius: 10, position: 'relative', border: `1.5px ${b.deload || b.ng ? 'dashed' : 'solid'} ${th.boxLine}`, background: b.deload || b.ng ? 'var(--fill2)' : 'var(--surface)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
                     >
-                      <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2, color: b.deload ? 'var(--sub)' : 'var(--ink)' }}>
+                      <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2, color: b.deload || b.ng ? 'var(--sub)' : 'var(--ink)' }}>
                         {b.w}
                       </span>
+                      {(b.deload || b.ng) && (
+                        <span aria-hidden="true" style={{ position: 'absolute', top: -6, right: -3, height: 14, padding: '0 4px', borderRadius: 7, background: b.deload ? 'var(--sub)' : th.acc, color: b.deload ? 'var(--bg)' : th.on, fontSize: 9, fontWeight: 800, lineHeight: '14px' }}>
+                          {b.deload ? L('디로드', 'DL') : L('노기어', 'NG')}
+                        </span>
+                      )}
                       <span className="num" style={{ fontSize: 11, color: 'var(--mute)' }}>
                         {b.d}
                       </span>

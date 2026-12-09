@@ -105,6 +105,8 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
 
   if (!a) return null
   const lift = a.lift
+  // 노기어로 하는 운동은 장비 칸을 못 쓴다
+  const noGear = !!(a as { ng?: boolean }).ng
   const th = etc ? ETC_TH : TH[lift]
   /** 자유 훈련은 운동(머신)마다 단위가 다를 수 있다 */
   const etcItem = etcCur ?? (draft && 'ex' in draft ? (draft as unknown as EtcItem) : undefined)
@@ -256,11 +258,11 @@ export default function Workout({ go, editId, add, back, etc }: { go: Go; editId
             )}
           </button>
           {r.gear.length ? (
-            <button onClick={() => setGearFor({ id: r.id, sel: r.gear, rest: true })} aria-label={`${L('장비', 'Gear')}: ${r.gear.map(gearName).join(', ')}`} style={{ justifySelf: 'center', width: 40, height: 40, borderRadius: 10, background: lit ? '#fff' : dOpen ? 'var(--fill2)' : 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button disabled={noGear} onClick={() => setGearFor({ id: r.id, sel: r.gear, rest: true })} aria-label={`${L('장비', 'Gear')}: ${r.gear.map(gearName).join(', ')}`} style={{ opacity: noGear ? 0.35 : 1, justifySelf: 'center', width: 40, height: 40, borderRadius: 10, background: lit ? '#fff' : dOpen ? 'var(--fill2)' : 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <BeltIcon color={lit ? '#191f28' : 'var(--ink2)'} />
             </button>
           ) : (
-            <button onClick={() => setGearFor({ id: r.id, sel: [], rest: true })} aria-label={L('장비 선택', 'Choose gear')} style={{ justifySelf: 'center', width: 40, height: 40, borderRadius: 10, border: `1.5px dashed ${lit ? '#fff' : 'var(--line2)'}`, background: lit ? '#fff' : dOpen ? 'var(--fill2)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button disabled={noGear} onClick={() => setGearFor({ id: r.id, sel: [], rest: true })} aria-label={L('장비 선택', 'Choose gear')} style={{ opacity: noGear ? 0.35 : 1, justifySelf: 'center', width: 40, height: 40, borderRadius: 10, border: `1.5px dashed ${lit ? '#fff' : 'var(--line2)'}`, background: lit ? '#fff' : dOpen ? 'var(--fill2)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style={{ stroke: lit ? '#191f28' : 'var(--mute)' }} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
