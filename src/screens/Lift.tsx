@@ -127,7 +127,7 @@ export default function Lift({ lift, go, enter, slide }: { lift: LiftKey; go: Go
   const ng = ngOn && !!s.settings.labNoGear
   const sc = (w: number) => (ng ? roundDown(w * NOGEAR, st) : w)
   const topW = vol ? work[0].weight : (prog.warmFirst ? work[0]?.weight : main?.weight) ?? p.top
-  const todayWarm = warmups(sc(topW), { lift, step: st, bar, unit: u, heavy: vol ? false : prog.heavy(p) })
+  const todayWarm = warmups(sc(topW), { lift, step: st, bar, unit: u, heavy: vol ? false : prog.heavy(p) || !!prog.topSet })
   const nextWord = prog.nextWord?.() ?? L('다음 단계', 'Next stage')
   const dlWarm = warmups(dl[0].weight, { lift, step: st, bar, unit: u, heavy: false })
   const lastSession = [...s.sessions].reverse().find((x) => x.lift === lift && !x.deload && mainOf(x))

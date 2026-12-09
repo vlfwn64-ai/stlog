@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LiftProgress } from './program'
 import type { DoneSet } from './programs'
-import { pctAt } from './program'
+import { pctAt, warmups } from './program'
 import { PROGRAMS, atTest, byLevel, normProgram, programOf, recalcE1rm, recommendLevel, roughE1rm, sessionE1rm, volumeSets, withMain } from './programs'
 
 const S = 5
@@ -336,5 +336,12 @@ describe('5/3/1 보조 세트 선택 · GZCLP 5RM', () => {
     const pr = programOf('gzclp')
     const rm = 100 / pctAt(5) // 5RM 100kg → 1RM
     expect(pr.init('S', rm, 2.5).top).toBe(85)
+  })
+})
+
+describe('탑세트 프로그램 웜업', () => {
+  it('탑세트 170 데드: 마지막 웜업이 92%대', () => {
+    const w = warmups(170, { lift: 'D', step: 2.5, bar: 20, unit: 'kg', heavy: true })
+    expect(w[w.length - 1].weight).toBeGreaterThanOrEqual(155)
   })
 })

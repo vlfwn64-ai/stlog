@@ -60,7 +60,7 @@ export function startWorkout(lift: LiftKey, deload = false, ng = false) {
     // 본세트가 피라미드로 올라가는 프로그램은 첫 본세트까지만 웜업
     const top = prog.warmFirst ? work[0].weight : Math.max(...work.map((w) => w.weight))
     sets = [
-      ...warmups(top, { lift, step: st, bar, unit, heavy: prog.heavy(p) }).map((w) => row('W', w.weight, w.reps)),
+      ...warmups(top, { lift, step: st, bar, unit, heavy: prog.heavy(p) || !!prog.topSet }).map((w) => row('W', w.weight, w.reps)),
       ...work.map((w) => row(w.type, w.weight, w.reps, { goal: w.reps, ...(w.rpe ? {} : { noRpe: true }), ...(prog.id === 'rts' && w.type === 'B' && w.at ? { target: w.at } : {}) })),
     ]
   }
